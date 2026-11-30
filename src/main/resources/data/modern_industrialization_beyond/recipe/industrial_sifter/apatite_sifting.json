@@ -1,0 +1,26 @@
+{
+  "type": "modern_industrialization_beyond:industrial_sifter",
+  "eu": 16,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:apatite_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:apatite_crystal",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:phosphorus_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization_beyond:fluorite_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ]
+}

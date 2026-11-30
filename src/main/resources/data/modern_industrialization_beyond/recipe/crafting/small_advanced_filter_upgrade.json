@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NBN",
+    "MUM",
+    "NTN"
+  ],
+  "key": {
+    "N": {
+      "item": "modern_industrialization_beyond:niobium_ingot"
+    },
+    "T": {
+      "item": "modern_industrialization_beyond:tantalum_ingot"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "M": {
+      "item": "modern_industrialization_beyond:photolithography_microprocessor"
+    },
+    "U": {
+      "item": "modern_industrialization:processing_unit"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_advanced_filter_upgrade",
+    "count": 1
+  }
+}

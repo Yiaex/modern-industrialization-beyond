@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization_beyond:spacetime_stabilized_alloy_plate" },
+    "B": { "item": "modern_industrialization_beyond:exotic_matter_core" },
+    "C": { "item": "modern_industrialization_beyond:st_machine_hull" }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:spacetime_industrial_frame",
+    "count": 4
+  }
+}

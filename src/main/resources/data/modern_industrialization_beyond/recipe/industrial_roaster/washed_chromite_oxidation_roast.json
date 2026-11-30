@@ -1,0 +1,26 @@
+{
+  "type": "modern_industrialization_beyond:industrial_roaster",
+  "eu": 48,
+  "duration": 130,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_chromite_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:chromium_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:manganese_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ]
+}

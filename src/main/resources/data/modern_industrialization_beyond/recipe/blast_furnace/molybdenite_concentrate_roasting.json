@@ -1,0 +1,29 @@
+{
+  "type": "modern_industrialization:blast_furnace",
+  "eu": 128,
+  "duration": 180,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:molybdenite_concentrate_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:oxygen",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:molybdenum_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 500
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "modern_industrialization:distillation_tower",
+  "eu": 512,
+  "duration": 240,
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:crude_oil", "amount": 2000 }
+  ],
+  "fluid_outputs": [
+    { "fluid": "modern_industrialization_beyond:photoresist_fluid", "amount": 500 },
+    { "fluid": "modern_industrialization_beyond:carbon_vapor_precursor", "amount": 500 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:machine_property", "property": "tower_height", "min_level": 2 }
+  ]
+}

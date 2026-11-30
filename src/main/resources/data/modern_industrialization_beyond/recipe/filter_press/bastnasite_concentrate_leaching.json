@@ -1,0 +1,37 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 512,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:bastnasite_concentrate_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 1000
+    },
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:rare_earth_concentrate_dust",
+      "amount": 5
+    },
+    {
+      "item": "modern_industrialization_beyond:cerium_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 1000
+    }
+  ]
+}

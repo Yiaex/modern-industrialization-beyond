@@ -1,0 +1,29 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:bastnasite_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:hydrochloric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:rare_earth_concentrate_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 500
+    }
+  ]
+}

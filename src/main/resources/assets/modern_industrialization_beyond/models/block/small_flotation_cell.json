@@ -1,0 +1,15 @@
+{
+  "casing": "mv",
+  "default_overlays": {
+    "back": "modern_industrialization_beyond:block/small_flotation_cell_back",
+    "bottom": "modern_industrialization_beyond:block/small_flotation_cell_bottom",
+    "fluid_auto": "modern_industrialization:block/overlays/fluid_auto",
+    "front": "modern_industrialization_beyond:block/small_flotation_cell_front",
+    "front_active": "modern_industrialization_beyond:block/small_flotation_cell_front_active",
+    "item_auto": "modern_industrialization:block/overlays/item_auto",
+    "output": "modern_industrialization:block/overlays/output",
+    "side": "modern_industrialization_beyond:block/small_flotation_cell_side",
+    "top": "modern_industrialization_beyond:block/small_flotation_cell_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

@@ -1,0 +1,15 @@
+{
+  "parent": "modern_industrialization_beyond:luv_nano",
+  "display": {
+    "icon": { "id": "modern_industrialization_beyond:large_fusion_reactor" },
+    "title": { "translate": "advancement.modern_industrialization_beyond.zpm_fusion.title" },
+    "description": { "translate": "advancement.modern_industrialization_beyond.zpm_fusion.desc" },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_fusion": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["modern_industrialization_beyond:large_fusion_reactor"] }] }
+    }
+  }
+}

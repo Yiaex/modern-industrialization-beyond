@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "FRF",
+    " F "
+  ],
+  "key": {
+    "F": { "item": "modern_industrialization:fire_clay_brick" },
+    "R": { "item": "modern_industrialization:rubber_sheet" }
+  },
+  "result": { "id": "modern_industrialization_beyond:refractory_gasket", "count": 2 }
+}

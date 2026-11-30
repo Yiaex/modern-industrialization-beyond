@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "ACA",
+    " A "
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization:steel_plate" },
+    "C": { "item": "modern_industrialization:basic_machine_hull" }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:lv_industrial_casing",
+    "count": 4
+  }
+}

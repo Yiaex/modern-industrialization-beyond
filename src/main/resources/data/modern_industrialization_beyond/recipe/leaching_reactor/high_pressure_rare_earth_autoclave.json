@@ -1,0 +1,39 @@
+{
+  "type": "modern_industrialization_beyond:leaching_reactor",
+  "eu": 512,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:bastnasite_concentrate_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:rare_earth_concentrate_dust",
+      "amount": 6
+    },
+    {
+      "item": "modern_industrialization_beyond:cerium_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 1000
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "ev"
+    }
+  ]
+}

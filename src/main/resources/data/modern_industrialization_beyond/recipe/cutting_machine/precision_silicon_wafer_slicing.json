@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:cutting_machine",
+  "eu": 128,
+  "duration": 180,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:high_purity_silicon_ingot", "amount": 1 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:lubricant", "amount": 150 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:monocrystalline_silicon_wafer", "amount": 4 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:machine_property", "property": "cutting_precision", "min_level": 1 }
+  ]
+}

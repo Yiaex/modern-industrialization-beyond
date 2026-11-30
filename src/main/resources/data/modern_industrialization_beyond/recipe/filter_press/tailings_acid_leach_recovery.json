@@ -1,0 +1,38 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 192,
+  "duration": 140,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:copper_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:rare_earth_concentrate_dust",
+      "amount": 1,
+      "probability": 0.45
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 400
+    }
+  ]
+}

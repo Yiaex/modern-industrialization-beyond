@@ -1,0 +1,21 @@
+{
+  "type": "modern_industrialization_beyond:quantum_manufacturing",
+  "eu": 4194304,
+  "duration": 200,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:quantum_compute_core", "amount": 2 },
+    { "item": "modern_industrialization:quantum_circuit", "amount": 2 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:uu_matter", "amount": 1000 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:dense_uu_crystal", "amount": 1 }
+  ],
+  "fluid_outputs": [
+    { "fluid": "modern_industrialization_beyond:dense_uu_matter", "amount": 500 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "qt" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "casing": "luv",
+  "default_overlays": {
+    "front": "modern_industrialization_beyond:block/nano_manufacturing_center_front",
+    "front_active": "modern_industrialization_beyond:block/nano_manufacturing_center_front_active",
+    "side": "modern_industrialization_beyond:block/nano_manufacturing_center_side",
+    "top": "modern_industrialization_beyond:block/nano_manufacturing_center_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

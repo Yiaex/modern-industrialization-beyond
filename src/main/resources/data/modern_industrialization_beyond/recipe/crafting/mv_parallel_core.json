@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EME",
+    "CHC",
+    "EME"
+  ],
+  "key": {
+    "E": { "item": "modern_industrialization:electronic_circuit" },
+    "M": { "item": "modern_industrialization:advanced_motor" },
+    "C": { "item": "modern_industrialization_beyond:lv_parallel_core" },
+    "H": { "item": "modern_industrialization:advanced_machine_hull" }
+  },
+  "result": { "id": "modern_industrialization_beyond:mv_parallel_core", "count": 1 }
+}

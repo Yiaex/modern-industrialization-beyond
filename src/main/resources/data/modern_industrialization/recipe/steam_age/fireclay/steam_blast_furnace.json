@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "EFE",
+    "BGB"
+  ],
+  "key": {
+    "B": { "item": "modern_industrialization:fire_clay_bricks" },
+    "G": { "item": "modern_industrialization_beyond:refractory_gasket" },
+    "E": { "item": "modern_industrialization_beyond:bronze_industrial_frame" },
+    "F": { "item": "minecraft:blast_furnace" }
+  },
+  "result": { "id": "modern_industrialization:steam_blast_furnace", "count": 1 }
+}

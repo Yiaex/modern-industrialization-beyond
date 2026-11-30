@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization_beyond:industrial_sifter",
+  "eu": 256,
+  "duration": 160,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:dimensional_crystal_shard",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:dimensional_shard_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iridium_dust",
+      "amount": 1,
+      "probability": 0.25
+    }
+  ]
+}

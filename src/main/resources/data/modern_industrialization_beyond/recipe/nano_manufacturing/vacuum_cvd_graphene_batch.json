@@ -1,0 +1,19 @@
+{
+  "type": "modern_industrialization_beyond:nano_manufacturing",
+  "eu": 65536,
+  "duration": 220,
+  "item_inputs": [
+    { "item": "modern_industrialization:carbon_dust", "amount": 8 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:carbon_vapor_precursor", "amount": 1000 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:graphene_sheet", "amount": 4 },
+    { "item": "modern_industrialization_beyond:carbon_nanotube_fiber", "amount": 2 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "luv" },
+    { "type": "modern_industrialization_beyond:machine_property", "property": "vacuum_tier", "min_level": 1 }
+  ]
+}

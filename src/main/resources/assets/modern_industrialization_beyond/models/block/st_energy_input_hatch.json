@@ -1,0 +1,7 @@
+{
+  "casing": "st",
+  "default_overlays": {
+    "side": "modern_industrialization_beyond:block/overlays/hatch_energy_st"
+  },
+  "loader": "modern_industrialization:machine"
+}

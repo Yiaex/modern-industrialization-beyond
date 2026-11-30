@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization_beyond:magnetic_separator",
+  "eu": 32,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "minecraft:raw_iron",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization:nickel_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ]
+}

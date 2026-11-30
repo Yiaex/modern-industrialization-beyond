@@ -1,0 +1,26 @@
+{
+  "type": "modern_industrialization:centrifuge",
+  "eu": 128,
+  "duration": 160,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:chromite_concentrate_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:chromium_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:manganese_tiny_dust",
+      "amount": 4,
+      "probability": 0.75
+    }
+  ]
+}

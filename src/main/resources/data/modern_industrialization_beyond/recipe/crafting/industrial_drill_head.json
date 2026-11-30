@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "STS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "modern_industrialization:steel_plate"
+    },
+    "T": {
+      "item": "modern_industrialization:tungsten_ingot"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:industrial_drill_head",
+    "count": 4
+  }
+}

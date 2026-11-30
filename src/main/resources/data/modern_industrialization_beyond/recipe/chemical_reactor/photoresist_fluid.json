@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 256,
+  "duration": 160,
+  "item_inputs": [
+    { "item": "modern_industrialization:silicon_ingot", "amount": 1 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:polyethylene", "amount": 500 }
+  ],
+  "fluid_outputs": [
+    { "fluid": "modern_industrialization_beyond:photoresist_fluid", "amount": 500 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "iv" }
+  ]
+}

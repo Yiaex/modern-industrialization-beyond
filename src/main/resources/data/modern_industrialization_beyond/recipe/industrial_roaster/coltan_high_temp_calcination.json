@@ -1,0 +1,39 @@
+{
+  "type": "modern_industrialization_beyond:industrial_roaster",
+  "eu": 512,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_concentrate_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:oxygen",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:niobium_dust",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:tantalum_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 500
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "ev"
+    }
+  ]
+}

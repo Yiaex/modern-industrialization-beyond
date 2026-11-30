@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DPD",
+    "MHM",
+    "DCD"
+  ],
+  "key": {
+    "D": { "item": "modern_industrialization:digital_circuit" },
+    "P": { "item": "modern_industrialization:advanced_pump" },
+    "M": { "item": "modern_industrialization:chemical_reactor" },
+    "H": { "item": "modern_industrialization:turbo_machine_hull" },
+    "C": { "item": "modern_industrialization_beyond:hv_parallel_core" }
+  },
+  "result": { "id": "modern_industrialization_beyond:large_industrial_chemical_reactor", "count": 1 }
+}

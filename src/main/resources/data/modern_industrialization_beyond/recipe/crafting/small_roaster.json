@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ARA",
+    "FHF",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization:aluminum_plate"
+    },
+    "R": {
+      "item": "modern_industrialization_beyond:refractory_gasket"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "H": {
+      "item": "modern_industrialization:advanced_machine_hull"
+    },
+    "C": {
+      "item": "modern_industrialization:electronic_circuit"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_roaster",
+    "count": 1
+  }
+}

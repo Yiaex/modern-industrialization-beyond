@@ -1,0 +1,15 @@
+{
+  "parent": "modern_industrialization_beyond:mv_large_machine",
+  "display": {
+    "icon": { "id": "modern_industrialization_beyond:industrial_assembly_line" },
+    "title": { "translate": "advancement.modern_industrialization_beyond.ev_assembly_line.title" },
+    "description": { "translate": "advancement.modern_industrialization_beyond.ev_assembly_line.desc" },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_line": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["modern_industrialization_beyond:industrial_assembly_line"] }] }
+    }
+  }
+}

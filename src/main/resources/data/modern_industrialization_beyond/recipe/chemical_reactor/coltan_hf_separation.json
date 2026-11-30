@@ -1,0 +1,32 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 128,
+  "duration": 220,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:niobium_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:tantalum_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1,
+      "probability": 0.5
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:zircon_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:zirconium_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:silicon_dust",
+      "amount": 1,
+      "probability": 0.5
+    }
+  ]
+}

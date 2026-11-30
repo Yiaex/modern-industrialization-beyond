@@ -1,0 +1,15 @@
+{
+  "parent": "modern_industrialization_beyond:zpm_fusion",
+  "display": {
+    "icon": { "id": "modern_industrialization_beyond:quantum_manufacturing_center" },
+    "title": { "translate": "advancement.modern_industrialization_beyond.qt_quantum.title" },
+    "description": { "translate": "advancement.modern_industrialization_beyond.qt_quantum.desc" },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_qt": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["modern_industrialization_beyond:quantum_manufacturing_center"] }] }
+    }
+  }
+}

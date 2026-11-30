@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization_beyond:industrial_sifter",
+  "eu": 24,
+  "duration": 120,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:graphite_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:carbon_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization:silicon_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ]
+}

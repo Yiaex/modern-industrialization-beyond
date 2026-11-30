@@ -1,0 +1,10 @@
+{
+  "casing": "superconductor",
+  "default_overlays": {
+    "front": "modern_industrialization_beyond:block/large_matter_replicator_front",
+    "front_active": "modern_industrialization_beyond:block/large_matter_replicator_front_active",
+    "side": "modern_industrialization_beyond:block/large_matter_replicator_side",
+    "top": "modern_industrialization_beyond:block/large_matter_replicator_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

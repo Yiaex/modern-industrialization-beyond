@@ -1,0 +1,34 @@
+{
+  "type": "modern_industrialization_beyond:ore_washer",
+  "eu": 32,
+  "duration": 120,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:chromite_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_chromite_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1,
+      "probability": 0.45
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 1000
+    }
+  ]
+}

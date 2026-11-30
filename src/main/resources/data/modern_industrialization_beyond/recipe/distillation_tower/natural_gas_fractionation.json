@@ -1,0 +1,29 @@
+{
+  "type": "modern_industrialization:distillation_tower",
+  "eu": 128,
+  "duration": 180,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:natural_gas",
+      "amount": 2000
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:methane",
+      "amount": 1000
+    },
+    {
+      "fluid": "modern_industrialization:ethylene",
+      "amount": 400
+    },
+    {
+      "fluid": "modern_industrialization:hydrogen",
+      "amount": 400
+    },
+    {
+      "fluid": "modern_industrialization:helium",
+      "amount": 200
+    }
+  ]
+}

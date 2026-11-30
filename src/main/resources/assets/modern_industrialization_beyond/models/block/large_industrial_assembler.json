@@ -1,0 +1,10 @@
+{
+  "casing": "mv",
+  "default_overlays": {
+    "front": "modern_industrialization_beyond:block/large_industrial_assembler_front",
+    "front_active": "modern_industrialization_beyond:block/large_industrial_assembler_front_active",
+    "side": "modern_industrialization_beyond:block/large_industrial_assembler_side",
+    "top": "modern_industrialization_beyond:block/large_industrial_assembler_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

@@ -1,0 +1,9 @@
+{
+  "casing": "ev",
+  "default_overlays": {
+    "bottom": "modern_industrialization_beyond:block/overlays/hatch_me_pattern_ev_top",
+    "side": "modern_industrialization_beyond:block/overlays/hatch_me_pattern_ev",
+    "top": "modern_industrialization_beyond:block/overlays/hatch_me_pattern_ev_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

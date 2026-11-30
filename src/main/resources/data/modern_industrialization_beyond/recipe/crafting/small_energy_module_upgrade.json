@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SWS",
+    "DMD",
+    "SWS"
+  ],
+  "key": {
+    "S": {
+      "item": "modern_industrialization:stainless_steel_plate"
+    },
+    "W": {
+      "item": "modern_industrialization:electrum_wire"
+    },
+    "D": {
+      "item": "modern_industrialization:digital_circuit"
+    },
+    "M": {
+      "item": "modern_industrialization_beyond:molybdenum_ingot"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_energy_module_upgrade",
+    "count": 1
+  }
+}

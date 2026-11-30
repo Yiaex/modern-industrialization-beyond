@@ -1,0 +1,39 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 64,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:silicon_dust",
+      "amount": 1,
+      "probability": 0.5
+    },
+    {
+      "item": "modern_industrialization:copper_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 900
+    }
+  ]
+}

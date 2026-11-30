@@ -1,0 +1,34 @@
+{
+  "type": "modern_industrialization_beyond:ore_washer",
+  "eu": 64,
+  "duration": 140,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:zircon_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_zircon_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:titanium_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 1000
+    }
+  ]
+}

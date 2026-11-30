@@ -1,0 +1,20 @@
+{
+  "type": "modern_industrialization_beyond:precision_manufacturing",
+  "eu": 4096,
+  "duration": 200,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:structural_frame", "amount": 2 },
+    { "item": "modern_industrialization_beyond:reaction_vessel_glass", "amount": 2 },
+    { "item": "modern_industrialization_beyond:photolithography_microprocessor", "amount": 1 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:soldering_alloy", "amount": 200 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:vacuum_chamber_module", "amount": 2 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "iv" },
+    { "type": "modern_industrialization_beyond:cleanroom_level", "level": 1 }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "casing": "lv",
+  "default_overlays": {
+    "back": "modern_industrialization_beyond:block/small_ore_washer_back",
+    "bottom": "modern_industrialization_beyond:block/small_ore_washer_bottom",
+    "fluid_auto": "modern_industrialization:block/overlays/fluid_auto",
+    "front": "modern_industrialization_beyond:block/small_ore_washer_front",
+    "front_active": "modern_industrialization_beyond:block/small_ore_washer_front_active",
+    "item_auto": "modern_industrialization:block/overlays/item_auto",
+    "output": "modern_industrialization:block/overlays/output",
+    "side": "modern_industrialization_beyond:block/small_ore_washer_side",
+    "top": "modern_industrialization_beyond:block/small_ore_washer_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

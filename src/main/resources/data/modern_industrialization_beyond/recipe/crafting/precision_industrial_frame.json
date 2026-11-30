@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate" },
+    "B": { "item": "modern_industrialization_beyond:monocrystalline_silicon_wafer" },
+    "C": { "item": "modern_industrialization_beyond:zpm_machine_hull" }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:precision_industrial_frame",
+    "count": 4
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "casing": "mv",
+  "default_overlays": {
+    "front": "modern_industrialization_beyond:block/large_industrial_compressor_front",
+    "front_active": "modern_industrialization_beyond:block/large_industrial_compressor_front_active",
+    "side": "modern_industrialization_beyond:block/large_industrial_compressor_side",
+    "top": "modern_industrialization_beyond:block/large_industrial_compressor_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

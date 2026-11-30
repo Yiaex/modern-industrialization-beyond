@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization:macerator",
+  "eu": 24,
+  "duration": 140,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:raw_scheelite",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:scheelite_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:molybdenite_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ]
+}

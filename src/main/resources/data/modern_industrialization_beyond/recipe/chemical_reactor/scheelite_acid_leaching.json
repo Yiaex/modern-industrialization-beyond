@@ -1,0 +1,32 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 64,
+  "duration": 180,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:scheelite_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:hydrochloric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:tungsten_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization_beyond:molybdenum_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:salt_dust",
+      "amount": 1,
+      "probability": 0.5
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization_beyond:nano_manufacturing",
+  "eu": 65536,
+  "duration": 440,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:zpm_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization:fusion_chamber", "amount": 4 },
+    { "item": "modern_industrialization_beyond:cryogenic_flux_cooling_module", "amount": 2 },
+    { "item": "modern_industrialization_beyond:luv_multicore_processor", "amount": 1 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:large_fusion_reactor", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "luv" }
+  ]
+}

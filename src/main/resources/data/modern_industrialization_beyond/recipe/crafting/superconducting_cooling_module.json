@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SDS",
+    "IHI",
+    "SPS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:stainless_steel_plate" },
+    "D": { "item": "modern_industrialization:digital_circuit" },
+    "I": { "item": "minecraft:packed_ice" },
+    "H": { "item": "modern_industrialization:turbo_machine_hull" },
+    "P": { "item": "modern_industrialization:advanced_pump" }
+  },
+  "result": { "id": "modern_industrialization_beyond:superconducting_cooling_module", "count": 1 }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "modern_industrialization_beyond:industrial_sifter",
+  "eu": 16,
+  "duration": 120,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:copper_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:silicon_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:gold_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ]
+}

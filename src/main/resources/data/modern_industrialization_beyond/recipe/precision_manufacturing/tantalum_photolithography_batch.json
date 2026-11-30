@@ -1,0 +1,45 @@
+{
+  "type": "modern_industrialization_beyond:precision_manufacturing",
+  "eu": 4096,
+  "duration": 220,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:monocrystalline_silicon_wafer",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:tantalum_ingot",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:cerium_ingot",
+      "amount": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:photoresist_fluid",
+      "amount": 500
+    },
+    {
+      "fluid": "modern_industrialization_beyond:electronic_etchant",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:photolithography_microprocessor",
+      "amount": 6
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "iv"
+    },
+    {
+      "type": "modern_industrialization_beyond:cleanroom_level",
+      "level": 1
+    }
+  ]
+}

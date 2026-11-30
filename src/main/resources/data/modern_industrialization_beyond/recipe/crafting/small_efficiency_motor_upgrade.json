@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "DGD",
+    "SMS"
+  ],
+  "key": {
+    "S": {
+      "item": "modern_industrialization:stainless_steel_plate"
+    },
+    "M": {
+      "item": "modern_industrialization:large_motor"
+    },
+    "D": {
+      "item": "modern_industrialization:digital_circuit"
+    },
+    "G": {
+      "item": "modern_industrialization:steel_gear"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_efficiency_motor_upgrade",
+    "count": 1
+  }
+}

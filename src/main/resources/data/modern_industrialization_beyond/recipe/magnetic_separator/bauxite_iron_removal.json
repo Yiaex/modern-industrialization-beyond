@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization_beyond:magnetic_separator",
+  "eu": 48,
+  "duration": 110,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:bauxite_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:aluminum_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1,
+      "probability": 0.45
+    },
+    {
+      "item": "modern_industrialization:titanium_dust",
+      "amount": 1,
+      "probability": 0.25
+    }
+  ]
+}

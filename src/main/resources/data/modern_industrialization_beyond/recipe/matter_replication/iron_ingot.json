@@ -1,0 +1,14 @@
+{
+  "type": "modern_industrialization_beyond:matter_replication",
+  "eu": 2097152,
+  "duration": 40,
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:uu_matter", "amount": 25 }
+  ],
+  "item_outputs": [
+    { "item": "minecraft:iron_ingot", "amount": 16 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "qt" }
+  ]
+}

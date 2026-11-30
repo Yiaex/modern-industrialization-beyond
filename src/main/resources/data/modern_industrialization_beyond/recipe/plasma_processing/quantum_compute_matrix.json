@@ -1,0 +1,20 @@
+{
+  "type": "modern_industrialization_beyond:plasma_processing",
+  "eu": 524288,
+  "duration": 260,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:fusion_control_core", "amount": 1 },
+    { "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate", "amount": 4 },
+    { "item": "modern_industrialization_beyond:structural_frame", "amount": 2 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:high_energy_plasma", "amount": 500 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:quantum_compute_matrix", "amount": 2 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" },
+    { "type": "modern_industrialization_beyond:coil_temperature", "kelvin": 5400 }
+  ]
+}

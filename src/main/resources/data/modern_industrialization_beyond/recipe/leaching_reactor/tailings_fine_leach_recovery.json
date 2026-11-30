@@ -1,0 +1,39 @@
+{
+  "type": "modern_industrialization_beyond:leaching_reactor",
+  "eu": 96,
+  "duration": 140,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:copper_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:gold_dust",
+      "amount": 1,
+      "probability": 0.4
+    },
+    {
+      "item": "modern_industrialization_beyond:rare_earth_concentrate_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 500
+    }
+  ]
+}

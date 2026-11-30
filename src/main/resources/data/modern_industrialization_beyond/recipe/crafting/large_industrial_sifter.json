@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GBG",
+    "PHP",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "modern_industrialization_beyond:grinding_gearbox"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "P": {
+      "item": "modern_industrialization_beyond:precision_conveyor_frame"
+    },
+    "H": {
+      "item": "modern_industrialization:basic_machine_hull"
+    },
+    "C": {
+      "item": "modern_industrialization_beyond:lv_parallel_core"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:large_industrial_sifter",
+    "count": 1
+  }
+}

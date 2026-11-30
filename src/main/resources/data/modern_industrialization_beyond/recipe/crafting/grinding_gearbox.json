@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "GMG",
+    "SGS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "G": { "item": "modern_industrialization:steel_gear" },
+    "M": { "item": "modern_industrialization:advanced_motor" }
+  },
+  "result": { "id": "modern_industrialization_beyond:grinding_gearbox", "count": 2 }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:macerator",
+  "eu": 12,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:fluorite_crystal",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:fluorite_dust",
+      "amount": 2
+    }
+  ]
+}

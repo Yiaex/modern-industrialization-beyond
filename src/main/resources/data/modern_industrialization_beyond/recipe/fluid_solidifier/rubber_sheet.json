@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization_beyond:fluid_solidifier",
+  "eu": 16,
+  "duration": 100,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:synthetic_rubber",
+      "amount": 100
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:rubber_sheet",
+      "amount": 2
+    }
+  ]
+}

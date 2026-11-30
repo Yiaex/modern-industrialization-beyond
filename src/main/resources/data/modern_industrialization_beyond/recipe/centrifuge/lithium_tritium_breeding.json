@@ -1,0 +1,34 @@
+{
+  "type": "modern_industrialization:centrifuge",
+  "eu": 256,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:deuterium",
+      "amount": 1000
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:tritium",
+      "amount": 1000
+    },
+    {
+      "fluid": "modern_industrialization:helium",
+      "amount": 500
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:machine_property",
+      "property": "rotor_tier",
+      "min_level": 1
+    }
+  ]
+}

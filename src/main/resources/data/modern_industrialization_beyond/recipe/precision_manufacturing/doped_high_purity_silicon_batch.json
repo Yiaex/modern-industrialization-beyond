@@ -1,0 +1,37 @@
+{
+  "type": "modern_industrialization_beyond:precision_manufacturing",
+  "eu": 1024,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:silicon_dust",
+      "amount": 8
+    },
+    {
+      "item": "modern_industrialization_beyond:phosphorus_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:electronic_etchant",
+      "amount": 250
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:high_purity_silicon_ingot",
+      "amount": 6
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "iv"
+    },
+    {
+      "type": "modern_industrialization_beyond:cleanroom_level",
+      "level": 1
+    }
+  ]
+}

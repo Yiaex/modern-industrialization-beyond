@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SRS",
+    "RMR",
+    "SRS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:stainless_steel_plate" },
+    "R": { "item": "modern_industrialization:stainless_steel_rotor" },
+    "M": { "item": "modern_industrialization:large_motor" }
+  },
+  "result": { "id": "modern_industrialization_beyond:centrifuge_rotor_casing", "count": 2 }
+}

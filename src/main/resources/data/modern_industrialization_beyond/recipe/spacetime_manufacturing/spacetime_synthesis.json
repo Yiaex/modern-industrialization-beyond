@@ -1,0 +1,25 @@
+{
+  "type": "modern_industrialization_beyond:spacetime_manufacturing",
+  "eu": 134217728,
+  "duration": 100,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:dense_uu_crystal", "amount": 2 },
+    { "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate", "amount": 4 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:dense_uu_matter", "amount": 1000 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:antimatter_containment_cell", "amount": 1 },
+    { "item": "modern_industrialization_beyond:exotic_matter_core", "amount": 1 },
+    { "item": "modern_industrialization_beyond:spacetime_stabilized_alloy_plate", "amount": 2 }
+  ],
+  "fluid_outputs": [
+    { "fluid": "modern_industrialization_beyond:liquid_antimatter", "amount": 500 },
+    { "fluid": "modern_industrialization_beyond:spacetime_flux", "amount": 500 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "st" },
+    { "type": "modern_industrialization_beyond:dimensional_anchor", "level": 1 }
+  ]
+}

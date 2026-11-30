@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "modern_industrialization_beyond:spodumene_ore",
+    "modern_industrialization_beyond:deepslate_spodumene_ore",
+    "modern_industrialization_beyond:chromite_ore",
+    "modern_industrialization_beyond:deepslate_chromite_ore",
+    "modern_industrialization_beyond:nether_chromite_ore",
+    "modern_industrialization_beyond:molybdenite_ore",
+    "modern_industrialization_beyond:deepslate_molybdenite_ore",
+    "modern_industrialization_beyond:nether_molybdenite_ore",
+    "modern_industrialization_beyond:apatite_ore",
+    "modern_industrialization_beyond:deepslate_apatite_ore",
+    "modern_industrialization_beyond:fluorite_ore",
+    "modern_industrialization_beyond:deepslate_fluorite_ore",
+    "modern_industrialization_beyond:nether_fluorite_ore",
+    "modern_industrialization_beyond:graphite_ore",
+    "modern_industrialization_beyond:deepslate_graphite_ore"
+  ]
+}

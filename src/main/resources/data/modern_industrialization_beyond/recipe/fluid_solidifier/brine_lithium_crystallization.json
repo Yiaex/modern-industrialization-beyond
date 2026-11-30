@@ -1,0 +1,21 @@
+{
+  "type": "modern_industrialization_beyond:fluid_solidifier",
+  "eu": 64,
+  "duration": 160,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_brine",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:salt_dust",
+      "amount": 2
+    }
+  ]
+}

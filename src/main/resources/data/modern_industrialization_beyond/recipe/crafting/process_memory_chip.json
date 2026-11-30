@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DTD",
+    "ECE",
+    "SRS"
+  ],
+  "key": {
+    "D": { "item": "modern_industrialization:diode" },
+    "T": { "item": "modern_industrialization:transistor" },
+    "E": { "item": "modern_industrialization:electronic_circuit" },
+    "C": { "item": "modern_industrialization:copper_wire" },
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "R": { "item": "minecraft:redstone" }
+  },
+  "result": { "id": "modern_industrialization_beyond:process_memory_chip", "count": 1 }
+}

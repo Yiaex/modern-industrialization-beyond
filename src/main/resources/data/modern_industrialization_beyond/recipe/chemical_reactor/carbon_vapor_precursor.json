@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 2048,
+  "duration": 200,
+  "item_inputs": [
+    { "item": "modern_industrialization:carbon_dust", "amount": 4 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:polyethylene", "amount": 1000 }
+  ],
+  "fluid_outputs": [
+    { "fluid": "modern_industrialization_beyond:carbon_vapor_precursor", "amount": 1000 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "luv" }
+  ]
+}

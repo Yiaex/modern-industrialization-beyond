@@ -1,0 +1,34 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 128,
+  "duration": 160,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:phosphorus_dust",
+      "amount": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 1000
+    },
+    {
+      "fluid": "modern_industrialization:chlorine",
+      "amount": 500
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:electronic_etchant",
+      "amount": 2000
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:machine_property",
+      "property": "pressure_tier",
+      "min_level": 1
+    }
+  ]
+}

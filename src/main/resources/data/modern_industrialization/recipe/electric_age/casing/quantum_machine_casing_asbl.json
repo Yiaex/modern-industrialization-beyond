@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NHN",
+    "NNN"
+  ],
+  "key": {
+    "N": { "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate" },
+    "H": { "item": "modern_industrialization_beyond:zpm_machine_hull" }
+  },
+  "result": { "id": "modern_industrialization:quantum_machine_casing" }
+}

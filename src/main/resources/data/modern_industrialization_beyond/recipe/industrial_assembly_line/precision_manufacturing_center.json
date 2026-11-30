@@ -1,0 +1,20 @@
+{
+  "type": "modern_industrialization_beyond:industrial_assembly_line",
+  "eu": 256,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:iv_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization:processing_unit", "amount": 4 },
+    { "item": "modern_industrialization_beyond:cleanroom_filter_module", "amount": 2 },
+    { "item": "modern_industrialization_beyond:ev_parallel_core", "amount": 1 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:soldering_alloy", "amount": 500 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:precision_manufacturing_center", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "ev" }
+  ]
+}

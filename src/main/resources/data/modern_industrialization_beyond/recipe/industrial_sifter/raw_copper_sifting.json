@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization_beyond:industrial_sifter",
+  "eu": 16,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "minecraft:raw_copper",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:copper_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization:gold_dust",
+      "amount": 1,
+      "probability": 0.25
+    },
+    {
+      "item": "modern_industrialization:tin_dust",
+      "amount": 1,
+      "probability": 0.25
+    }
+  ]
+}

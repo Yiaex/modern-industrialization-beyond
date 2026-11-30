@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MCM",
+    "QbQ",
+    "MCM"
+  ],
+  "key": {
+    "M": { "item": "modern_industrialization_beyond:photolithography_microprocessor" },
+    "C": { "item": "modern_industrialization_beyond:quantum_compute_core" },
+    "Q": { "item": "modern_industrialization:qubit" },
+    "b": { "item": "modern_industrialization:quantum_circuit_board" }
+  },
+  "result": { "id": "modern_industrialization:quantum_circuit" }
+}

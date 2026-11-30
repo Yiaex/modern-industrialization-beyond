@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AWA",
+    "MHM",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization:aluminum_plate"
+    },
+    "W": {
+      "item": "modern_industrialization:electrum_wire"
+    },
+    "M": {
+      "item": "modern_industrialization:advanced_motor"
+    },
+    "H": {
+      "item": "modern_industrialization:advanced_machine_hull"
+    },
+    "C": {
+      "item": "modern_industrialization:electronic_circuit"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_magnetic_separator",
+    "count": 1
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 512,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_concentrate_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:niobium_dust",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:tantalum_dust",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 1
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 800
+    }
+  ]
+}

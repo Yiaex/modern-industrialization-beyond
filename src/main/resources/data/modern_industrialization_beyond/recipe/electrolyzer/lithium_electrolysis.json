@@ -1,0 +1,28 @@
+{
+  "type": "modern_industrialization:electrolyzer",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:carbon_dust",
+      "amount": 1,
+      "probability": 0.5
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:oxygen",
+      "amount": 1000
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SGS", "ACA", "SWS"],
+  "key": {
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "G": { "item": "minecraft:glass_pane" },
+    "A": { "item": "modern_industrialization:analog_circuit" },
+    "C": { "item": "modern_industrialization:copper_wire" },
+    "W": { "item": "modern_industrialization:wrench" }
+  },
+  "result": { "id": "modern_industrialization_beyond:industrial_engineering_terminal", "count": 1 }
+}

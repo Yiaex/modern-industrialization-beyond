@@ -1,0 +1,21 @@
+{
+  "type": "modern_industrialization_beyond:spacetime_manufacturing",
+  "eu": 268435456,
+  "duration": 440,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:qt_multicore_processor", "amount": 1 },
+    { "item": "modern_industrialization_beyond:st_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:exotic_matter_core", "amount": 4 },
+    { "item": "modern_industrialization_beyond:antimatter_containment_cell", "amount": 2 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:spacetime_flux", "amount": 1000 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:st_multicore_processor", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "st" },
+    { "type": "modern_industrialization_beyond:dimensional_anchor", "level": 1 }
+  ]
+}

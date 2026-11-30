@@ -1,0 +1,1 @@
+{"neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"ae2"}],"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"modern_industrialization_beyond:zpm_me_pattern_hatch"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

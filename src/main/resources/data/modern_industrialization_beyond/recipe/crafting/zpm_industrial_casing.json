@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "ACA",
+    " A "
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate" },
+    "C": { "item": "modern_industrialization_beyond:zpm_machine_hull" }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:zpm_industrial_casing",
+    "count": 4
+  }
+}

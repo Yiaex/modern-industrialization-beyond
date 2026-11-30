@@ -1,0 +1,31 @@
+{
+  "type": "modern_industrialization:electrolyzer",
+  "eu": 128,
+  "duration": 200,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_brine",
+      "amount": 2000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:salt_dust",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:chlorine",
+      "amount": 500
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ]
+}

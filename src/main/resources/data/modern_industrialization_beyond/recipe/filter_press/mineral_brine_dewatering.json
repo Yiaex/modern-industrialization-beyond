@@ -1,0 +1,33 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 64,
+  "duration": 120,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_brine",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization_beyond:fluorite_dust",
+      "amount": 1,
+      "probability": 0.45
+    },
+    {
+      "item": "modern_industrialization_beyond:phosphorus_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 800
+    }
+  ]
+}

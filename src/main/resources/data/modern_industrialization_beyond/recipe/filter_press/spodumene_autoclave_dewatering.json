@@ -1,0 +1,33 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 256,
+  "duration": 160,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_spodumene_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization:aluminum_dust",
+      "amount": 1
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 800
+    }
+  ]
+}

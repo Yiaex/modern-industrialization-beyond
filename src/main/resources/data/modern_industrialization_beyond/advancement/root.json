@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "modern_industrialization_beyond:large_industrial_assembler" },
+    "title": { "translate": "advancement.modern_industrialization_beyond.root.title" },
+    "description": { "translate": "advancement.modern_industrialization_beyond.root.desc" },
+    "background": "modern_industrialization_beyond:textures/block/iv_machine_hull.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_hull": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["modern_industrialization:basic_machine_hull"] }] }
+    }
+  }
+}

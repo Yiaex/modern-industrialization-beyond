@@ -1,0 +1,16 @@
+{
+  "type": "modern_industrialization_beyond:quantum_manufacturing",
+  "eu": 8388608,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization:superconductor_energy_input_hatch", "amount": 1 },
+    { "item": "modern_industrialization_beyond:st_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:dense_uu_crystal", "amount": 4 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:st_energy_input_hatch", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "qt" }
+  ]
+}

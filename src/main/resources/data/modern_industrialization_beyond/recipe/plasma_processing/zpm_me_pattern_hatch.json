@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "ae2" }],
+  "type": "modern_industrialization_beyond:plasma_processing",
+  "eu": 262144,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:iv_me_pattern_hatch", "amount": 1 },
+    { "item": "modern_industrialization_beyond:zpm_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:fusion_control_core", "amount": 2 },
+    { "item": "ae2:pattern_provider", "amount": 4 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:high_energy_plasma", "amount": 500 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:zpm_me_pattern_hatch", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" },
+    { "type": "modern_industrialization_beyond:coil_temperature", "kelvin": 5400 }
+  ]
+}

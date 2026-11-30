@@ -1,0 +1,16 @@
+{
+  "type": "modern_industrialization:assembler",
+  "eu": 65536,
+  "duration": 600,
+  "item_inputs": [
+    { "item": "modern_industrialization:fusion_chamber", "amount": 6 },
+    { "item": "modern_industrialization_beyond:zpm_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:fusion_control_core", "amount": 2 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization:fusion_reactor", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" }
+  ]
+}

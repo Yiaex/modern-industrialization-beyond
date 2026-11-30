@@ -1,0 +1,15 @@
+{
+  "type": "modern_industrialization:macerator",
+  "eu": 32,
+  "duration": 140,
+  "item_inputs": [
+    { "item": "modern_industrialization:steel_dust", "amount": 2 },
+    { "item": "modern_industrialization:aluminum_dust", "amount": 2 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:ultrafine_industrial_slurry_dust", "amount": 4 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:machine_property", "property": "grinding_tier", "min_level": 1 }
+  ]
+}

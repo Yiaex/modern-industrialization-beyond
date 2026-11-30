@@ -1,0 +1,34 @@
+{
+  "type": "modern_industrialization_beyond:leaching_reactor",
+  "eu": 96,
+  "duration": 150,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_scheelite_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:hydrochloric_acid",
+      "amount": 750
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:tungsten_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization_beyond:molybdenum_dust",
+      "amount": 1,
+      "probability": 0.4
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 750
+    }
+  ]
+}

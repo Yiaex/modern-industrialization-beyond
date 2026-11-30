@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ACA",
+    "SPS",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization:aluminum_plate"
+    },
+    "C": {
+      "item": "modern_industrialization:electronic_circuit"
+    },
+    "S": {
+      "item": "modern_industrialization:steel_plate"
+    },
+    "P": {
+      "item": "modern_industrialization_beyond:basic_ore_prospector"
+    },
+    "D": {
+      "item": "modern_industrialization:digital_circuit"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:advanced_vein_scanner",
+    "count": 1
+  }
+}

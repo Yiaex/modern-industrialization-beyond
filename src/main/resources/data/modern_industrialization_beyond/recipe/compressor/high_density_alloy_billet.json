@@ -1,0 +1,15 @@
+{
+  "type": "modern_industrialization:compressor",
+  "eu": 64,
+  "duration": 160,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:ultrafine_industrial_slurry_dust", "amount": 4 },
+    { "item": "modern_industrialization:stainless_steel_dust", "amount": 2 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:high_density_alloy_billet", "amount": 2 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:machine_property", "property": "pressure_tier", "min_level": 1 }
+  ]
+}

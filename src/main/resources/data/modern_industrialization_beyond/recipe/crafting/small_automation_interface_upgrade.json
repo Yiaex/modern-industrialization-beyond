@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SRS",
+    "DHD",
+    "SPS"
+  ],
+  "key": {
+    "S": {
+      "item": "modern_industrialization:stainless_steel_plate"
+    },
+    "R": {
+      "item": "modern_industrialization:robot_arm"
+    },
+    "D": {
+      "item": "modern_industrialization:digital_circuit"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "P": {
+      "item": "modern_industrialization:advanced_pump"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_automation_interface_upgrade",
+    "count": 1
+  }
+}

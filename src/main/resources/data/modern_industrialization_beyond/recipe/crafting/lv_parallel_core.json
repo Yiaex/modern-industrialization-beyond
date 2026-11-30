@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "AHA",
+    "SMS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "M": { "item": "modern_industrialization:motor" },
+    "A": { "item": "modern_industrialization:analog_circuit" },
+    "H": { "item": "modern_industrialization:basic_machine_hull" }
+  },
+  "result": { "id": "modern_industrialization_beyond:lv_parallel_core", "count": 1 }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "EHE",
+    "PPP"
+  ],
+  "key": {
+    "P": { "item": "modern_industrialization:processing_unit" },
+    "E": { "item": "modern_industrialization:ev_energy_input_hatch" },
+    "H": { "item": "modern_industrialization_beyond:iv_machine_hull" }
+  },
+  "result": { "id": "modern_industrialization_beyond:iv_energy_input_hatch", "count": 1 }
+}

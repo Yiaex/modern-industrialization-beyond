@@ -1,0 +1,7 @@
+{
+  "casing": "zpm",
+  "default_overlays": {
+    "side": "modern_industrialization_beyond:block/overlays/hatch_energy_zpm"
+  },
+  "loader": "modern_industrialization:machine"
+}

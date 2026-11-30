@@ -1,0 +1,23 @@
+{
+  "type": "modern_industrialization:blast_furnace",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:cerium_dust",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:cerium_ingot",
+      "amount": 1
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:coil_temperature",
+      "kelvin": 2700
+    }
+  ]
+}

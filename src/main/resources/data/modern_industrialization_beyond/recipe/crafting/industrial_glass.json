@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGP",
+    "G G",
+    "PGS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "G": { "item": "minecraft:glass" },
+    "P": { "item": "modern_industrialization:aluminum_plate" }
+  },
+  "result": { "id": "modern_industrialization_beyond:industrial_glass", "count": 4 }
+}

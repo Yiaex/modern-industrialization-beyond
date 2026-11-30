@@ -1,0 +1,33 @@
+{
+  "type": "modern_industrialization:chemical_reactor",
+  "eu": 64,
+  "duration": 180,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:spodumene_dust",
+      "amount": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:silicon_dust",
+      "amount": 1,
+      "probability": 0.4
+    },
+    {
+      "item": "modern_industrialization:bauxite_dust",
+      "amount": 1,
+      "probability": 0.3
+    }
+  ]
+}

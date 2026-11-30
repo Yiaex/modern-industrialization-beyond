@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "ae2" }],
+  "type": "modern_industrialization_beyond:precision_manufacturing",
+  "eu": 2048,
+  "duration": 240,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:ev_me_pattern_hatch", "amount": 1 },
+    { "item": "modern_industrialization_beyond:iv_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:photolithography_microprocessor", "amount": 2 },
+    { "item": "ae2:pattern_provider", "amount": 2 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:iv_me_pattern_hatch", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "iv" },
+    { "type": "modern_industrialization_beyond:cleanroom_level", "level": 1 }
+  ]
+}

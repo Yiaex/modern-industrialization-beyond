@@ -1,0 +1,10 @@
+{
+  "casing": "zpm",
+  "default_overlays": {
+    "front": "modern_industrialization_beyond:block/large_fusion_reactor_front",
+    "front_active": "modern_industrialization_beyond:block/large_fusion_reactor_front_active",
+    "side": "modern_industrialization_beyond:block/large_fusion_reactor_side",
+    "top": "modern_industrialization_beyond:block/large_fusion_reactor_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SRS",
+    "R R",
+    "SRS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "R": { "item": "modern_industrialization:steel_rod" }
+  },
+  "result": { "id": "modern_industrialization_beyond:structural_frame", "count": 4 }
+}

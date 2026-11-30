@@ -1,0 +1,37 @@
+{
+  "type": "modern_industrialization_beyond:flotation_cell",
+  "eu": 256,
+  "duration": 180,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:flotation_reagent",
+      "amount": 750
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_concentrate_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:tin_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 1
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 750
+    }
+  ]
+}

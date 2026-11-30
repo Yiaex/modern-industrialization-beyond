@@ -1,0 +1,29 @@
+{
+  "type": "modern_industrialization:macerator",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:dimensional_crystal_shard",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:dimensional_shard_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iridium_tiny_dust",
+      "amount": 2,
+      "probability": 0.35
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:machine_property",
+      "property": "grinding_tier",
+      "min_level": 2
+    }
+  ]
+}

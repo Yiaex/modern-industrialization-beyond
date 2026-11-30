@@ -1,0 +1,20 @@
+{
+  "type": "modern_industrialization_beyond:spacetime_manufacturing",
+  "eu": 134217728,
+  "duration": 320,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:qt_parallel_core", "amount": 1 },
+    { "item": "modern_industrialization_beyond:st_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:spacetime_stabilized_alloy_plate", "amount": 4 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:spacetime_flux", "amount": 500 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:st_parallel_core", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "st" },
+    { "type": "modern_industrialization_beyond:dimensional_anchor", "level": 1 }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "modern_industrialization_beyond:luv_energy_input_hatch" }
+  ],
+  "result": { "id": "modern_industrialization_beyond:luv_energy_output_hatch", "count": 1 }
+}

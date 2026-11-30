@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "FHF",
+    "CCC"
+  ],
+  "key": {
+    "C": { "item": "modern_industrialization:fusion_chamber" },
+    "H": { "item": "modern_industrialization_beyond:zpm_machine_hull" },
+    "F": { "item": "modern_industrialization_beyond:fusion_control_core" }
+  },
+  "result": { "id": "modern_industrialization:fusion_reactor" }
+}

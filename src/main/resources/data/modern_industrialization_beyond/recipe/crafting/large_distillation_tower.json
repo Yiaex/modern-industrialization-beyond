@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UPU",
+    "MHM",
+    "UCU"
+  ],
+  "key": {
+    "U": { "item": "modern_industrialization:processing_unit" },
+    "P": { "item": "modern_industrialization:large_advanced_pump" },
+    "M": { "item": "modern_industrialization:distillation_tower" },
+    "H": { "item": "modern_industrialization:highly_advanced_machine_hull" },
+    "C": { "item": "modern_industrialization_beyond:ev_parallel_core" }
+  },
+  "result": { "id": "modern_industrialization_beyond:large_distillation_tower", "count": 1 }
+}

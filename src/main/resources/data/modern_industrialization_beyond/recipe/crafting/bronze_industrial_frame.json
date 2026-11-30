@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PRP",
+    "R R",
+    "PRP"
+  ],
+  "key": {
+    "P": { "item": "modern_industrialization:bronze_plate" },
+    "R": { "item": "modern_industrialization:bronze_rod" }
+  },
+  "result": { "id": "modern_industrialization_beyond:bronze_industrial_frame", "count": 2 }
+}

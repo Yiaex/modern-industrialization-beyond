@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization_beyond:plasma_processing",
+  "eu": 524288,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization:titanium_drill", "amount": 1 },
+    { "item": "modern_industrialization_beyond:ultrafine_industrial_slurry_dust", "amount": 8 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:high_energy_plasma", "amount": 250 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization:tungsten_dust", "amount": 16 },
+    { "item": "modern_industrialization:platinum_dust", "amount": 8 },
+    { "item": "modern_industrialization:iridium_dust", "amount": 4 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" },
+    { "type": "modern_industrialization_beyond:coil_temperature", "kelvin": 5400 },
+    { "type": "modern_industrialization_beyond:machine_property", "property": "magnetic_confinement", "min_level": 1 }
+  ]
+}

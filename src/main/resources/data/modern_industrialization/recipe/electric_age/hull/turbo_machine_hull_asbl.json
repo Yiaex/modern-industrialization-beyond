@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ScS",
+    "BCB",
+    "Hpp"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization_beyond:precision_servo_assembly" },
+    "c": { "item": "modern_industrialization:digital_circuit" },
+    "B": { "item": "modern_industrialization:sodium_battery" },
+    "C": { "item": "modern_industrialization:turbo_machine_casing" },
+    "H": { "item": "modern_industrialization_beyond:high_density_alloy_billet" },
+    "p": { "item": "modern_industrialization:aluminum_cable" }
+  },
+  "result": { "id": "modern_industrialization:turbo_machine_hull", "count": 1 }
+}

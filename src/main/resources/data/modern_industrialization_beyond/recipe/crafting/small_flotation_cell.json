@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AGA",
+    "PHP",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization:aluminum_plate"
+    },
+    "G": {
+      "item": "modern_industrialization_beyond:industrial_glass"
+    },
+    "P": {
+      "item": "modern_industrialization:advanced_pump"
+    },
+    "H": {
+      "item": "modern_industrialization:advanced_machine_hull"
+    },
+    "C": {
+      "item": "modern_industrialization:electronic_circuit"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_flotation_cell",
+    "count": 1
+  }
+}

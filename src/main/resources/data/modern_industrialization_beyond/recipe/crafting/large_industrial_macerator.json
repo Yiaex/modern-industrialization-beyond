@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EAE",
+    "MHM",
+    "ECE"
+  ],
+  "key": {
+    "E": { "item": "modern_industrialization:electronic_circuit" },
+    "A": { "item": "modern_industrialization:advanced_motor" },
+    "M": { "item": "modern_industrialization:electric_macerator" },
+    "H": { "item": "modern_industrialization:advanced_machine_hull" },
+    "C": { "item": "modern_industrialization_beyond:mv_parallel_core" }
+  },
+  "result": { "id": "modern_industrialization_beyond:large_industrial_macerator", "count": 1 }
+}

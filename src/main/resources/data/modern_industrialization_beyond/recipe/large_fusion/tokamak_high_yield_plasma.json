@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization_beyond:large_fusion",
+  "eu": 1048576,
+  "duration": 200,
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:deuterium", "amount": 1000 },
+    { "fluid": "modern_industrialization:tritium", "amount": 1000 }
+  ],
+  "fluid_outputs": [
+    { "fluid": "modern_industrialization_beyond:high_energy_plasma", "amount": 2500 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" },
+    { "type": "modern_industrialization_beyond:cooling_level", "level": 2 },
+    { "type": "modern_industrialization_beyond:machine_property", "property": "magnetic_confinement", "min_level": 1 }
+  ]
+}

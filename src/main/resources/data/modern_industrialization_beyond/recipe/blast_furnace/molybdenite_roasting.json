@@ -1,0 +1,35 @@
+{
+  "type": "modern_industrialization:blast_furnace",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:molybdenite_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:oxygen",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:molybdenum_ingot",
+      "amount": 2
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:sulfuric_acid",
+      "amount": 500
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:coil_temperature",
+      "kelvin": 1800
+    }
+  ]
+}

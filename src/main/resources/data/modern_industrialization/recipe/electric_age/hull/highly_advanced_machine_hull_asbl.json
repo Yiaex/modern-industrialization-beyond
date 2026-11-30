@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EcR",
+    "BCB",
+    "ppp"
+  ],
+  "key": {
+    "E": { "item": "modern_industrialization_beyond:electrode_array" },
+    "c": { "item": "modern_industrialization:processing_unit" },
+    "R": { "item": "modern_industrialization_beyond:centrifuge_rotor_casing" },
+    "B": { "item": "modern_industrialization:cadmium_battery" },
+    "C": { "item": "modern_industrialization:highly_advanced_machine_casing" },
+    "p": { "item": "modern_industrialization:annealed_copper_cable" }
+  },
+  "result": { "id": "modern_industrialization:highly_advanced_machine_hull", "count": 1 }
+}

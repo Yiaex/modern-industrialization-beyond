@@ -1,0 +1,20 @@
+{
+  "type": "modern_industrialization_beyond:industrial_assembly_line",
+  "eu": 512,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization:highly_advanced_machine_hull", "amount": 2 },
+    { "item": "modern_industrialization:processing_unit", "amount": 3 },
+    { "item": "modern_industrialization:tungsten_plate", "amount": 6 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:soldering_alloy", "amount": 400 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:iv_machine_hull", "amount": 2 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "ev" },
+    { "type": "modern_industrialization_beyond:machine_property", "property": "assembly_stations", "min_level": 2 }
+  ]
+}

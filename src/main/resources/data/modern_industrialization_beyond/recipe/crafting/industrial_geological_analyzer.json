@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "SAS",
+    "TBT"
+  ],
+  "key": {
+    "T": {
+      "item": "modern_industrialization:titanium_plate"
+    },
+    "C": {
+      "item": "modern_industrialization:processing_unit"
+    },
+    "S": {
+      "item": "modern_industrialization:stainless_steel_plate"
+    },
+    "A": {
+      "item": "modern_industrialization_beyond:advanced_vein_scanner"
+    },
+    "B": {
+      "item": "modern_industrialization_beyond:geological_survey_report"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:industrial_geological_analyzer",
+    "count": 1
+  }
+}

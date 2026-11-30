@@ -1,0 +1,15 @@
+{
+  "type": "modern_industrialization:blast_furnace",
+  "eu": 128,
+  "duration": 240,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:nichrome_coil", "amount": 1 },
+    { "item": "modern_industrialization:tungsten_plate", "amount": 4 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:superalloy_coil", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:coil_temperature", "kelvin": 3600 }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "type": "minecraft:block",
+  "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "modern_industrialization_beyond:large_industrial_electrolyzer"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]
+}

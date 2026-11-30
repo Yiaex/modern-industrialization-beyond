@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "APA",
+    "CMC",
+    "APA"
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization:aluminum_plate" },
+    "P": { "item": "modern_industrialization:conveyor" },
+    "C": { "item": "modern_industrialization:steel_rod" },
+    "M": { "item": "modern_industrialization:motor" }
+  },
+  "result": { "id": "modern_industrialization_beyond:precision_conveyor_frame", "count": 2 }
+}

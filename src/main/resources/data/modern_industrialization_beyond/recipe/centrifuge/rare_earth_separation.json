@@ -1,0 +1,33 @@
+{
+  "type": "modern_industrialization:centrifuge",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:rare_earth_concentrate_dust",
+      "amount": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:neodymium_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:cerium_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization_beyond:apatite_dust",
+      "amount": 1,
+      "probability": 0.25
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:machine_property",
+      "property": "rotor_tier",
+      "min_level": 1
+    }
+  ]
+}

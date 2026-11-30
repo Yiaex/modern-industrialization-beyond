@@ -1,0 +1,15 @@
+{
+  "parent": "modern_industrialization_beyond:mv_large_machine",
+  "display": {
+    "icon": { "id": "modern_industrialization_beyond:process_memory_chip" },
+    "title": { "translate": "advancement.modern_industrialization_beyond.memory_chip.title" },
+    "description": { "translate": "advancement.modern_industrialization_beyond.memory_chip.desc" },
+    "frame": "task"
+  },
+  "criteria": {
+    "has_chip": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["modern_industrialization_beyond:process_memory_chip"] }] }
+    }
+  }
+}

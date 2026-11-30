@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FAF",
+    "BCB",
+    "ccc"
+  ],
+  "key": {
+    "F": { "item": "modern_industrialization_beyond:bronze_industrial_frame" },
+    "A": { "item": "modern_industrialization:analog_circuit" },
+    "B": { "item": "modern_industrialization:redstone_battery" },
+    "C": { "item": "modern_industrialization:steel_machine_casing" },
+    "c": { "item": "modern_industrialization:tin_cable" }
+  },
+  "result": { "id": "modern_industrialization:basic_machine_hull", "count": 1 }
+}

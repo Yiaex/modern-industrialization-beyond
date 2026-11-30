@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PTP",
+    "CHC",
+    "PTP"
+  ],
+  "key": {
+    "P": { "item": "modern_industrialization:processing_unit" },
+    "T": { "item": "modern_industrialization:titanium_plate" },
+    "C": { "item": "modern_industrialization_beyond:hv_parallel_core" },
+    "H": { "item": "modern_industrialization:highly_advanced_machine_hull" }
+  },
+  "result": { "id": "modern_industrialization_beyond:ev_parallel_core", "count": 1 }
+}

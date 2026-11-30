@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "QMQ",
+    "IAI",
+    "QSQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "modern_industrialization_beyond:photolithography_microprocessor"
+    },
+    "M": {
+      "item": "modern_industrialization:tungsten_plate"
+    },
+    "I": {
+      "item": "modern_industrialization_beyond:iv_machine_hull"
+    },
+    "A": {
+      "item": "modern_industrialization_beyond:industrial_geological_analyzer"
+    },
+    "S": {
+      "item": "modern_industrialization_beyond:geological_survey_report"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:regional_geological_surveyor",
+    "count": 1
+  }
+}

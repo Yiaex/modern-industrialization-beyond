@@ -1,0 +1,21 @@
+{
+  "type": "modern_industrialization_beyond:plasma_processing",
+  "eu": 524288,
+  "duration": 480,
+  "item_inputs": [
+    { "item": "modern_industrialization:quantum_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:quantum_compute_core", "amount": 4 },
+    { "item": "modern_industrialization:quantum_circuit", "amount": 2 },
+    { "item": "modern_industrialization_beyond:zpm_multicore_processor", "amount": 1 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:high_energy_plasma", "amount": 1000 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:quantum_manufacturing_center", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" },
+    { "type": "modern_industrialization_beyond:coil_temperature", "kelvin": 5400 }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "modern_industrialization_beyond:precision_manufacturing",
+  "eu": 1024,
+  "duration": 240,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:high_purity_silicon_ingot", "amount": 2 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:photoresist_fluid", "amount": 100 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:monocrystalline_silicon_wafer", "amount": 4 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "iv" },
+    { "type": "modern_industrialization_beyond:cleanroom_level", "level": 1 }
+  ]
+}

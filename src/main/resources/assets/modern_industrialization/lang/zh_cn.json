@@ -1,0 +1,14 @@
+{
+  "cable_tier_short.modern_industrialization.iv": "IV",
+  "cable_tier_long.modern_industrialization.iv": "精密电压 (IV)",
+  "cable_tier_short.modern_industrialization.luv": "LuV",
+  "cable_tier_long.modern_industrialization.luv": "纳米电压 (LuV)",
+  "cable_tier_short.modern_industrialization.zpm": "ZPM",
+  "cable_tier_long.modern_industrialization.zpm": "聚变电压 (ZPM)",
+  "cable_tier_short.modern_industrialization.st": "ST",
+  "cable_tier_long.modern_industrialization.st": "时空电压 (ST)",
+  "machine_casing.modern_industrialization.iv": "IV",
+  "machine_casing.modern_industrialization.luv": "LuV",
+  "machine_casing.modern_industrialization.zpm": "ZPM",
+  "machine_casing.modern_industrialization.st": "ST"
+}

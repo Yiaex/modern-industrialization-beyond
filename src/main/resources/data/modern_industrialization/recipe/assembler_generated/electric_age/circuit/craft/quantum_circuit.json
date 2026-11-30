@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:assembler",
+  "eu": 131072,
+  "duration": 600,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:photolithography_microprocessor", "amount": 4 },
+    { "item": "modern_industrialization_beyond:quantum_compute_core", "amount": 2 },
+    { "item": "modern_industrialization:qubit", "amount": 2 },
+    { "item": "modern_industrialization:quantum_circuit_board", "amount": 1 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization:quantum_circuit", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" }
+  ]
+}

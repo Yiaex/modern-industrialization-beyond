@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "APA",
+    "SFS",
+    "APA"
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization:aluminum_plate" },
+    "P": { "item": "modern_industrialization:piston" },
+    "S": { "item": "modern_industrialization:steel_plate" },
+    "F": { "item": "modern_industrialization_beyond:structural_frame" }
+  },
+  "result": { "id": "modern_industrialization_beyond:hydraulic_press_cylinder", "count": 2 }
+}

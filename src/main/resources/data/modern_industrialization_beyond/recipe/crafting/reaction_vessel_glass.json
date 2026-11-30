@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "GBG",
+    "SGS"
+  ],
+  "key": {
+    "S": { "item": "modern_industrialization:stainless_steel_plate" },
+    "G": { "item": "modern_industrialization_beyond:industrial_glass" },
+    "B": { "item": "modern_industrialization:rubber_sheet" }
+  },
+  "result": { "id": "modern_industrialization_beyond:reaction_vessel_glass", "count": 4 }
+}

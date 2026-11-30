@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization_beyond:magnetic_separator",
+  "eu": 64,
+  "duration": 140,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:coltan_concentrate_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:tin_dust",
+      "amount": 1,
+      "probability": 0.4
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ]
+}

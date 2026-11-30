@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PWP",
+    "MHM",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "modern_industrialization:steel_plate"
+    },
+    "W": {
+      "item": "minecraft:bucket"
+    },
+    "M": {
+      "item": "modern_industrialization:pump"
+    },
+    "H": {
+      "item": "modern_industrialization:basic_machine_hull"
+    },
+    "C": {
+      "item": "modern_industrialization:analog_circuit"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_ore_washer",
+    "count": 1
+  }
+}

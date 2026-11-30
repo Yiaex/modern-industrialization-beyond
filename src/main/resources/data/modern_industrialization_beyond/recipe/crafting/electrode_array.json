@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CEC",
+    "AFA",
+    "CEC"
+  ],
+  "key": {
+    "C": { "item": "modern_industrialization:electrum_wire" },
+    "E": { "item": "modern_industrialization:stainless_steel_rod" },
+    "A": { "item": "modern_industrialization:electronic_circuit" },
+    "F": { "item": "modern_industrialization_beyond:structural_frame" }
+  },
+  "result": { "id": "modern_industrialization_beyond:electrode_array", "count": 2 }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "modern_industrialization_beyond:industrial_assembly_line",
+  "eu": 128,
+  "duration": 200,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:iv_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization:air_intake", "amount": 4 },
+    { "item": "modern_industrialization:titanium_plate", "amount": 4 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:soldering_alloy", "amount": 200 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:cleanroom_filter_module", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "ev" }
+  ]
+}

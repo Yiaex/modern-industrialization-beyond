@@ -1,0 +1,867 @@
+package com.mib.modern_industrialization_beyond.processing;
+
+import aztech.modern_industrialization.machines.components.EnergyComponent;
+import aztech.modern_industrialization.machines.components.MultiblockInventoryComponent;
+import aztech.modern_industrialization.machines.recipe.MachineRecipe;
+import aztech.modern_industrialization.machines.recipe.MachineRecipeType;
+import aztech.modern_industrialization.machines.recipe.condition.MachineProcessCondition;
+import aztech.modern_industrialization.util.Simulation;
+import com.mib.modern_industrialization_beyond.MIB;
+import com.mib.modern_industrialization_beyond.core.SafeLongMath;
+import com.mib.modern_industrialization_beyond.energy.PowerDistributor;
+import com.mib.modern_industrialization_beyond.machine.LubricantConsumerComponent;
+import com.mib.modern_industrialization_beyond.machine.MachineUserConfig;
+import com.mib.modern_industrialization_beyond.memory.EfficiencyCalculator;
+import com.mib.modern_industrialization_beyond.memory.RecipeMemoryDatabase;
+import com.mib.modern_industrialization_beyond.multiblock.StructureCapabilities;
+import com.mib.modern_industrialization_beyond.progression.TierGateValidator;
+import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
+import com.mib.modern_industrialization_beyond.scheduler.IsolatedInputPool;
+import com.mib.modern_industrialization_beyond.scheduler.LogicalThreadSlot;
+import com.mib.modern_industrialization_beyond.scheduler.RecipeTaskQueue;
+import com.mib.modern_industrialization_beyond.scheduler.SchedulingPolicy;
+import com.mib.modern_industrialization_beyond.scheduler.ThreadScheduler;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Transaction-safe multi-threaded logical processing engine (1..32 independent LogicalThreadSlots).
+ *
+ * Enforced guarantees:
+ * - Zero OS threads: pure server-tick state machine with at most 32 LogicalThreadSlots and 32 ProcessingBatches.
+ * - Strict recipe uniqueness lock: no two logical threads execute the same recipeId concurrently.
+ * - Independent per-thread parallel cap: idle threads NEVER lend parallel capacity to busy threads.
+ * - Shared controller RecipeMemoryDatabase: 100% efficiency retention across recipe & thread switches, +1/batch.
+ * - Fair proportional multi-thread power allocation via {@link PowerDistributor}, never exceeding power cap or stored EU.
+ * - Atomic input consumption and once-only output materialization into persistent {@link PendingOutputBuffer}.
+ */
+public final class BeyondProcessingEngine {
+    private final ThreadScheduler scheduler = new ThreadScheduler();
+    @Nullable
+    private ResourceLocation lastActiveRecipeId;
+    private PauseReason machinePauseReason = PauseReason.NONE;
+    private long lastTickTotalPower = 0L;
+
+    // Idle physical recipe scan cache (keyed by inventory hash, structure rev, config rev, active recipe count)
+    private int lastIdleInvHash = Integer.MIN_VALUE;
+    private long lastIdleStructureRev = -1L;
+    private long lastIdleConfigRev = -1L;
+    private int lastIdleActiveCount = -1;
+    private boolean lastIdleNoPhysicalMatch = false;
+
+    public ThreadScheduler getThreadScheduler() {
+        return scheduler;
+    }
+
+    /**
+     * Convenience accessor returning the first active batch (slot 0 if active, else first busy slot).
+     */
+    @Nullable
+    public ProcessingBatch getActiveBatch() {
+        for (LogicalThreadSlot slot : scheduler.getSlots()) {
+            if (slot.hasActiveBatch()) {
+                return slot.getActiveBatch();
+            }
+        }
+        return null;
+    }
+
+    public int getActiveThreadCount() {
+        return scheduler.getActiveBatchCount();
+    }
+
+    public long getTotalActiveParallelOperations() {
+        return scheduler.getTotalActiveParallelOperations();
+    }
+
+    public Set<ResourceLocation> getActiveRecipeIds() {
+        return scheduler.getActiveRecipeIds();
+    }
+
+    @Nullable
+    public ResourceLocation getLastActiveRecipeId() {
+        return lastActiveRecipeId;
+    }
+
+    public PauseReason getPauseReason() {
+        return machinePauseReason;
+    }
+
+    public long getLastTickTotalPower() {
+        return lastTickTotalPower;
+    }
+
+    public BatchState getCurrentState() {
+        boolean anyDelivering = false;
+        boolean anyPausedStructure = false;
+        boolean anyPausedPower = false;
+        for (LogicalThreadSlot slot : scheduler.getSlots()) {
+            BatchState st = slot.getState();
+            if (st == BatchState.RUNNING) {
+                return BatchState.RUNNING;
+            }
+            if (st == BatchState.DELIVERING) {
+                anyDelivering = true;
+            } else if (st == BatchState.PAUSED_STRUCTURE) {
+                anyPausedStructure = true;
+            } else if (st == BatchState.PAUSED_NO_POWER) {
+                anyPausedPower = true;
+            }
+        }
+        if (anyDelivering) {
+            return BatchState.DELIVERING;
+        }
+        if (anyPausedStructure) {
+            return BatchState.PAUSED_STRUCTURE;
+        }
+        if (anyPausedPower) {
+            return BatchState.PAUSED_NO_POWER;
+        }
+        return BatchState.IDLE;
+    }
+
+    public void invalidateScanCache() {
+        lastIdleNoPhysicalMatch = false;
+        lastIdleInvHash = Integer.MIN_VALUE;
+    }
+
+    public void handleStructureBroken() {
+        invalidateScanCache();
+        lastTickTotalPower = 0L;
+        machinePauseReason = PauseReason.STRUCTURE_INVALID;
+        scheduler.pauseAllForBrokenStructure();
+    }
+
+    public void handleStructureRestored() {
+        invalidateScanCache();
+        scheduler.resumeAllAfterStructureRestored();
+        if (machinePauseReason == PauseReason.STRUCTURE_INVALID) {
+            machinePauseReason = PauseReason.NONE;
+        }
+    }
+
+    /**
+     * Advances all logical thread slots by one server tick.
+     *
+     * @return true if at least one logical thread actively consumed energy this tick
+     */
+    public boolean tick(
+            ServerLevel level,
+            MachineProcessCondition.Context conditionContext,
+            MachineRecipeType recipeType,
+            StructureCapabilities caps,
+            long structureRevision,
+            MultiblockInventoryComponent inventory,
+            List<EnergyComponent> energyInputs,
+            RecipeMemoryDatabase memoryDb,
+            MachineUserConfig userConfig,
+            LubricantConsumerComponent fallbackLubricant,
+            boolean redstoneAllowed,
+            Runnable markDirty) {
+        return tick(level, conditionContext, List.of(recipeType), caps, structureRevision, inventory,
+                energyInputs, memoryDb, userConfig, fallbackLubricant, redstoneAllowed, markDirty);
+    }
+
+    public boolean tick(
+            ServerLevel level,
+            MachineProcessCondition.Context conditionContext,
+            List<MachineRecipeType> recipeTypes,
+            StructureCapabilities caps,
+            long structureRevision,
+            MultiblockInventoryComponent inventory,
+            List<EnergyComponent> energyInputs,
+            RecipeMemoryDatabase memoryDb,
+            MachineUserConfig userConfig,
+            LubricantConsumerComponent fallbackLubricant,
+            boolean redstoneAllowed,
+            Runnable markDirty) {
+
+        if (!caps.valid()) {
+            handleStructureBroken();
+            return false;
+        }
+
+        int allowedThreads = scheduler.computeAllowedThreads(caps, userConfig);
+        scheduler.ensureSlotCapacity(allowedThreads);
+        scheduler.resumeAllAfterStructureRestored();
+
+        int slotCount = scheduler.getAllocatedSlotCount();
+        boolean[] completedDeliveryThisTick = new boolean[slotCount];
+
+        // Phase A: Drain DELIVERING batches across ALL allocated slots (prevents duplication & clears blocked slots)
+        boolean anyBlockedDelivery = false;
+        for (int i = 0; i < slotCount; i++) {
+            LogicalThreadSlot slot = scheduler.getSlot(i);
+            ProcessingBatch batch = slot.getActiveBatch();
+            if (batch != null && batch.getState() == BatchState.DELIVERING) {
+                slot.setLastTickPower(0L);
+                if (tryDeliverBatchOutputs(level, batch, inventory)) {
+                    finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
+                    completedDeliveryThisTick[i] = true;
+                } else {
+                    slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
+                    anyBlockedDelivery = true;
+                }
+            }
+        }
+
+        // Phase B: Respect master switch and redstone control (zero efficiency decay)
+        if (!userConfig.isEnabled()) {
+            pauseAllRunningSlots(PauseReason.DISABLED_BY_USER);
+            machinePauseReason = PauseReason.DISABLED_BY_USER;
+            lastTickTotalPower = 0L;
+            return false;
+        }
+        if (!redstoneAllowed) {
+            pauseAllRunningSlots(PauseReason.REDSTONE_DISABLED);
+            machinePauseReason = PauseReason.REDSTONE_DISABLED;
+            lastTickTotalPower = 0L;
+            return false;
+        }
+
+        // Phase C: Schedule idle slots within [0 .. allowedThreads - 1]
+        long availableEuForStart = computeAvailableEu(energyInputs);
+        PauseReason dispatchFailure = PauseReason.NONE;
+        if (availableEuForStart > 0L) {
+            int independentParallelCap = scheduler.computeIndependentParallelLimit(caps, userConfig);
+            for (int i = 0; i < allowedThreads; i++) {
+                LogicalThreadSlot slot = scheduler.getSlot(i);
+                if (!slot.isIdle() || completedDeliveryThisTick[i]) {
+                    continue;
+                }
+                PauseReason attempt = tryDispatchQueuedTask(
+                        slot, level, conditionContext, recipeTypes, caps, inventory, memoryDb, userConfig, independentParallelCap, markDirty);
+                if (attempt == PauseReason.NONE && !slot.isIdle()) {
+                    continue;
+                }
+                PauseReason physicalAttempt = tryDispatchPhysicalRecipe(
+                        slot, level, conditionContext, recipeTypes, caps, structureRevision, inventory, memoryDb, userConfig, independentParallelCap, markDirty);
+                if (physicalAttempt == PauseReason.NONE && !slot.isIdle()) {
+                    continue;
+                }
+                PauseReason slotFail = physicalAttempt.ordinal() >= attempt.ordinal() ? physicalAttempt : attempt;
+                slot.setPauseReason(slotFail);
+                if (slotFail.ordinal() > dispatchFailure.ordinal()) {
+                    dispatchFailure = slotFail;
+                }
+            }
+        } else {
+            for (int i = 0; i < allowedThreads; i++) {
+                LogicalThreadSlot slot = scheduler.getSlot(i);
+                if (slot.isIdle()) {
+                    slot.setPauseReason(PauseReason.INSUFFICIENT_POWER);
+                }
+            }
+            dispatchFailure = PauseReason.INSUFFICIENT_POWER;
+        }
+
+        // Phase D: Collect demands across ALL running/paused-power slots and allocate fairly via PowerDistributor
+        long[] demands = new long[slotCount];
+        @SuppressWarnings("unchecked")
+        RecipeHolder<MachineRecipe>[] resolvedHolders = new RecipeHolder[slotCount];
+        int[] maxEffs = new int[slotCount];
+        int[] curEffs = new int[slotCount];
+        long[] singleEus = new long[slotCount];
+        int runnableSlots = 0;
+        PauseReason runFailure = PauseReason.NONE;
+
+        for (int i = 0; i < slotCount; i++) {
+            LogicalThreadSlot slot = scheduler.getSlot(i);
+            ProcessingBatch batch = slot.getActiveBatch();
+            if (batch == null || batch.getState() == BatchState.DELIVERING || batch.getState() == BatchState.PAUSED_STRUCTURE) {
+                continue;
+            }
+            RecipeHolder<MachineRecipe> holder = RecipeLookupCache.getById(level, recipeTypes, batch.getRecipeId());
+            if (holder == null) {
+                MIB.LOGGER.warn("Active recipe {} no longer exists after reload; releasing thread slot {}.", batch.getRecipeId(), i);
+                scheduler.releaseSlot(i);
+                markDirty.run();
+                continue;
+            }
+            MachineRecipe recipe = holder.value();
+            if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
+                batch.setState(BatchState.PAUSED_NO_POWER);
+                slot.setLastTickPower(0L);
+                slot.setPauseReason(PauseReason.TIER_TOO_LOW);
+                runFailure = maxPauseReason(runFailure, PauseReason.TIER_TOO_LOW);
+                continue;
+            }
+            if (!recipe.conditionsMatch(conditionContext)) {
+                batch.setState(BatchState.PAUSED_NO_POWER);
+                slot.setLastTickPower(0L);
+                slot.setPauseReason(PauseReason.CONDITION_FAILED);
+                runFailure = maxPauseReason(runFailure, PauseReason.CONDITION_FAILED);
+                continue;
+            }
+
+            int maxEff = EfficiencyCalculator.computeMaxEfficiencyTicks(
+                    batch.getRecipeEu(),
+                    batch.getSingleTotalEu(),
+                    caps.baseRecipeEu(),
+                    caps.singleRecipeMaxEu());
+            int effTicks = memoryDb.getEffectiveEfficiencyTicks(
+                    batch.getRecipeId(),
+                    batch.getRecipeFingerprint(),
+                    maxEff);
+            long singleEu = EfficiencyCalculator.computeSingleRecipeEuPerTick(
+                    batch.getRecipeEu(),
+                    batch.getSingleTotalEu(),
+                    caps.baseRecipeEu(),
+                    caps.singleRecipeMaxEu(),
+                    effTicks);
+            long batchMaxEu = EfficiencyCalculator.computeBatchEuPerTick(singleEu, batch.getBatchParallel());
+            long desired = Math.min(batchMaxEu, batch.getRemainingEnergy());
+
+            resolvedHolders[i] = holder;
+            maxEffs[i] = maxEff;
+            curEffs[i] = effTicks;
+            singleEus[i] = singleEu;
+            demands[i] = desired;
+            if (desired > 0L) {
+                runnableSlots++;
+            }
+        }
+
+        if (runnableSlots == 0) {
+            lastTickTotalPower = 0L;
+            if (anyBlockedDelivery) {
+                machinePauseReason = PauseReason.OUTPUT_BLOCKED;
+            } else if (runFailure != PauseReason.NONE) {
+                machinePauseReason = runFailure;
+            } else if (scheduler.getActiveBatchCount() == 0) {
+                machinePauseReason = dispatchFailure;
+            } else {
+                machinePauseReason = PauseReason.NONE;
+            }
+            return false;
+        }
+
+        long availableEu = computeAvailableEu(energyInputs);
+        long powerCap = userConfig.effectivePowerCap(caps);
+        long budget = Math.min(powerCap, availableEu);
+
+        PowerDistributor.AllocationResult allocation = PowerDistributor.allocate(
+                demands,
+                budget,
+                scheduler.getPowerRoundRobinCursor());
+        scheduler.setPowerRoundRobinCursor(allocation.nextRoundRobinIndex());
+
+        long actualConsumed = consumeEuFromHatches(energyInputs, allocation.totalAllocated());
+        if (actualConsumed < allocation.totalAllocated()) {
+            allocation = PowerDistributor.allocate(demands, actualConsumed, scheduler.getPowerRoundRobinCursor());
+        }
+        lastTickTotalPower = actualConsumed;
+
+        boolean anyActive = false;
+        boolean anyStarved = false;
+
+        for (int i = 0; i < slotCount; i++) {
+            if (resolvedHolders[i] == null) {
+                continue;
+            }
+            LogicalThreadSlot slot = scheduler.getSlot(i);
+            ProcessingBatch batch = slot.getActiveBatch();
+            if (batch == null) {
+                continue;
+            }
+            long give = allocation.allocations()[i];
+            batch.setLastTickEffectiveEfficiency(curEffs[i]);
+            batch.setLastTickMaxEfficiency(maxEffs[i]);
+            batch.setLastTickSingleRecipeEu(singleEus[i]);
+            slot.setLastTickPower(give);
+
+            if (give <= 0L && batch.getRemainingEnergy() > 0L) {
+                batch.setState(BatchState.PAUSED_NO_POWER);
+                slot.setPauseReason(PauseReason.INSUFFICIENT_POWER);
+                anyStarved = true;
+                continue;
+            }
+
+            anyActive = true;
+            batch.setState(BatchState.RUNNING);
+            slot.setPauseReason(PauseReason.NONE);
+            batch.addUsedEnergy(give);
+            markDirty.run();
+
+            if (give > 0L) {
+                boolean boosted = slot.getLubricantConsumer().tickActiveBatch(
+                        batch,
+                        curEffs[i],
+                        maxEffs[i],
+                        inventory.getFluidInputs(),
+                        memoryDb,
+                        userConfig,
+                        level.getGameTime());
+                if (boosted) {
+                    batch.setLastTickEffectiveEfficiency(memoryDb.getEffectiveEfficiencyTicks(
+                            batch.getRecipeId(),
+                            batch.getRecipeFingerprint(),
+                            maxEffs[i]));
+                }
+            }
+
+            if (batch.getUsedEnergy() >= batch.getBatchTotalEu()) {
+                batch.materializeOutputsOnce(resolvedHolders[i].value(), ThreadLocalRandom.current());
+                if (tryDeliverBatchOutputs(level, batch, inventory)) {
+                    finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
+                } else {
+                    slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
+                    anyBlockedDelivery = true;
+                    markDirty.run();
+                }
+            }
+        }
+
+        if (anyActive) {
+            machinePauseReason = anyBlockedDelivery ? PauseReason.OUTPUT_BLOCKED : PauseReason.NONE;
+        } else if (anyBlockedDelivery) {
+            machinePauseReason = PauseReason.OUTPUT_BLOCKED;
+        } else if (anyStarved) {
+            machinePauseReason = PauseReason.INSUFFICIENT_POWER;
+        } else {
+            machinePauseReason = runFailure != PauseReason.NONE ? runFailure : dispatchFailure;
+        }
+
+        return anyActive;
+    }
+
+    private void pauseAllRunningSlots(PauseReason reason) {
+        for (LogicalThreadSlot slot : scheduler.getSlots()) {
+            slot.setLastTickPower(0L);
+            if (slot.getState() != BatchState.DELIVERING) {
+                slot.setPauseReason(reason);
+            }
+        }
+    }
+
+    private void finalizeCompletedSlot(
+            LogicalThreadSlot slot,
+            ServerLevel level,
+            StructureCapabilities caps,
+            RecipeMemoryDatabase memoryDb,
+            Runnable markDirty) {
+        ProcessingBatch batch = slot.getActiveBatch();
+        if (batch == null) {
+            return;
+        }
+        int maxEff = EfficiencyCalculator.computeMaxEfficiencyTicks(
+                batch.getRecipeEu(),
+                batch.getSingleTotalEu(),
+                caps.baseRecipeEu(),
+                caps.singleRecipeMaxEu());
+        memoryDb.recordBatchCompletion(
+                batch.getRecipeId(),
+                batch.getRecipeFingerprint(),
+                batch.getBatchParallel(),
+                maxEff,
+                level.getGameTime());
+        lastActiveRecipeId = batch.getRecipeId();
+        scheduler.releaseSlot(slot.getSlotIndex());
+        invalidateScanCache();
+        markDirty.run();
+    }
+
+    private PauseReason tryDispatchQueuedTask(
+            LogicalThreadSlot slot,
+            ServerLevel level,
+            MachineProcessCondition.Context conditionContext,
+            List<MachineRecipeType> recipeTypes,
+            StructureCapabilities caps,
+            MultiblockInventoryComponent inventory,
+            RecipeMemoryDatabase memoryDb,
+            MachineUserConfig userConfig,
+            int independentParallelCap,
+            Runnable markDirty) {
+        if (scheduler.getQueuedRecipeCount() == 0) {
+            return PauseReason.NONE;
+        }
+
+        ResourceLocation locked = userConfig.getLockedRecipeId();
+        List<RecipeTaskQueue> eligible = new ArrayList<>();
+        for (RecipeTaskQueue q : scheduler.getQueuedRecipes().values()) {
+            if (q.getPendingOperations() <= 0L) {
+                continue;
+            }
+            if (locked != null && !locked.equals(q.getRecipeId())) {
+                continue;
+            }
+            if (scheduler.isRecipeActive(q.getRecipeId())) {
+                continue;
+            }
+            eligible.add(q);
+        }
+        if (eligible.isEmpty()) {
+            return PauseReason.NONE;
+        }
+
+        sortQueuedCandidates(eligible, level, recipeTypes, memoryDb, userConfig.getSchedulingPolicy());
+
+        PauseReason bestFailure = PauseReason.NO_RECIPE_MATCH;
+        for (RecipeTaskQueue q : eligible) {
+            RecipeHolder<MachineRecipe> holder = RecipeLookupCache.getById(level, recipeTypes, q.getRecipeId());
+            if (holder == null) {
+                continue;
+            }
+            MachineRecipe recipe = holder.value();
+            if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.TIER_TOO_LOW);
+                continue;
+            }
+            if (!recipe.conditionsMatch(conditionContext)) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.CONDITION_FAILED);
+                continue;
+            }
+
+            int maxForBatch = (int) Math.min(independentParallelCap, q.getPendingOperations());
+            if (maxForBatch <= 0) {
+                continue;
+            }
+
+            int chosenParallel;
+            IsolatedInputPool isolated = q.getIsolatedInputs();
+            if (!isolated.isEmpty()) {
+                chosenParallel = isolated.computeMaxAffordableParallel(recipe, maxForBatch);
+                if (chosenParallel <= 0) {
+                    bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
+                    continue;
+                }
+                if (!isolated.consumeAtomic(recipe, chosenParallel, ThreadLocalRandom.current())) {
+                    bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
+                    continue;
+                }
+            } else {
+                int affordable = InventoryBatchAccessor.computeMaxAffordableParallel(
+                        recipe, inventory.getItemInputs(), inventory.getFluidInputs(), maxForBatch);
+                if (affordable <= 0) {
+                    bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
+                    continue;
+                }
+                int fittable = InventoryBatchAccessor.computeMaxFittableParallel(
+                        recipe, inventory.getItemOutputs(), inventory.getFluidOutputs(), affordable);
+                if (fittable <= 0) {
+                    bestFailure = maxPauseReason(bestFailure, PauseReason.OUTPUT_BLOCKED);
+                    continue;
+                }
+                if (!InventoryBatchAccessor.consumeInputsAtomic(
+                        recipe, inventory.getItemInputs(), inventory.getFluidInputs(), fittable, ThreadLocalRandom.current())) {
+                    bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
+                    continue;
+                }
+                chosenParallel = fittable;
+            }
+
+            q.consumeScheduledOperations(chosenParallel);
+            scheduler.cleanupExhaustedQueue(q.getRecipeId());
+
+            long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, holder);
+            memoryDb.getOrValidate(holder.id(), fp);
+            long singleTotalEu = recipe.getTotalEu();
+            long batchTotalEu = EfficiencyCalculator.computeBatchTotalEu(singleTotalEu, chosenParallel);
+            ProcessingBatch batch = new ProcessingBatch(
+                    holder.id(), fp, recipe.eu, singleTotalEu, chosenParallel, batchTotalEu);
+            batch.setReturnBridgePos(q.getReturnBridgePos());
+            if (scheduler.assignBatchToSlot(slot.getSlotIndex(), batch)) {
+                lastActiveRecipeId = holder.id();
+                invalidateScanCache();
+                markDirty.run();
+                return PauseReason.NONE;
+            }
+        }
+        return bestFailure;
+    }
+
+    private void sortQueuedCandidates(
+            List<RecipeTaskQueue> eligible,
+            ServerLevel level,
+            List<MachineRecipeType> recipeTypes,
+            RecipeMemoryDatabase memoryDb,
+            SchedulingPolicy policy) {
+        switch (policy) {
+            case ROUND_ROBIN -> eligible.sort(Comparator.comparingLong(RecipeTaskQueue::getLastServedOrder)
+                    .thenComparingLong(RecipeTaskQueue::getEnqueuedOrder));
+            case HIGHEST_EFFICIENCY -> eligible.sort(Comparator.comparingInt((RecipeTaskQueue q) -> {
+                        RecipeHolder<MachineRecipe> h = RecipeLookupCache.getById(level, recipeTypes, q.getRecipeId());
+                        if (h == null) {
+                            return 0;
+                        }
+                        long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, h);
+                        return memoryDb.getRawEfficiencyTicks(q.getRecipeId(), fp);
+                    }).reversed().thenComparingLong(RecipeTaskQueue::getEnqueuedOrder));
+            case SHORTEST_JOB_FIRST -> eligible.sort(Comparator.comparingLong((RecipeTaskQueue q) -> {
+                        RecipeHolder<MachineRecipe> h = RecipeLookupCache.getById(level, recipeTypes, q.getRecipeId());
+                        return h != null ? h.value().getTotalEu() : Long.MAX_VALUE;
+                    }).thenComparingLong(RecipeTaskQueue::getEnqueuedOrder));
+            case FIFO -> eligible.sort(Comparator.comparingLong(RecipeTaskQueue::getEnqueuedOrder));
+        }
+    }
+
+    private PauseReason tryDispatchPhysicalRecipe(
+            LogicalThreadSlot slot,
+            ServerLevel level,
+            MachineProcessCondition.Context conditionContext,
+            List<MachineRecipeType> recipeTypes,
+            StructureCapabilities caps,
+            long structureRevision,
+            MultiblockInventoryComponent inventory,
+            RecipeMemoryDatabase memoryDb,
+            MachineUserConfig userConfig,
+            int independentParallelCap,
+            Runnable markDirty) {
+
+        int invHash = inventory.hash();
+        long configRev = userConfig.getRevision();
+        int activeCount = scheduler.getActiveBatchCount();
+        if (lastIdleNoPhysicalMatch
+                && invHash == lastIdleInvHash
+                && structureRevision == lastIdleStructureRev
+                && configRev == lastIdleConfigRev
+                && activeCount == lastIdleActiveCount) {
+            return slot.getPauseReason() != PauseReason.NONE ? slot.getPauseReason() : PauseReason.NO_RECIPE_MATCH;
+        }
+
+        // 1. Locked recipe path
+        ResourceLocation locked = userConfig.getLockedRecipeId();
+        if (locked != null) {
+            if (scheduler.isRecipeActive(locked)) {
+                return PauseReason.NONE;
+            }
+            RecipeHolder<MachineRecipe> holder = RecipeLookupCache.getById(level, recipeTypes, locked);
+            if (holder == null) {
+                cacheNoPhysicalMatch(invHash, structureRevision, configRev, activeCount);
+                return PauseReason.NO_RECIPE_MATCH;
+            }
+            PauseReason res = attemptStartPhysicalRecipe(
+                    slot, level, conditionContext, recipeTypes, holder, caps, inventory, memoryDb, independentParallelCap, markDirty);
+            if (res != PauseReason.NONE) {
+                cacheNoPhysicalMatch(invHash, structureRevision, configRev, activeCount);
+            }
+            return res;
+        }
+
+        // 2. Gather all runnable physical candidates not currently active on another thread
+        record PhysicalCandidate(RecipeHolder<MachineRecipe> holder, int fittableParallel, long fingerprint) {}
+
+        Collection<RecipeHolder<MachineRecipe>> allRecipes = RecipeLookupCache.getAll(level, recipeTypes);
+        List<PhysicalCandidate> candidates = new ArrayList<>();
+        PauseReason bestFailure = PauseReason.NO_RECIPE_MATCH;
+
+        for (RecipeHolder<MachineRecipe> holder : allRecipes) {
+            if (scheduler.isRecipeActive(holder.id())) {
+                continue;
+            }
+            MachineRecipe recipe = holder.value();
+            int affordable = InventoryBatchAccessor.computeMaxAffordableParallel(
+                    recipe, inventory.getItemInputs(), inventory.getFluidInputs(), independentParallelCap);
+            if (affordable <= 0) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
+                continue;
+            }
+            if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.TIER_TOO_LOW);
+                continue;
+            }
+            if (!recipe.conditionsMatch(conditionContext)) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.CONDITION_FAILED);
+                continue;
+            }
+            int fittable = InventoryBatchAccessor.computeMaxFittableParallel(
+                    recipe, inventory.getItemOutputs(), inventory.getFluidOutputs(), affordable);
+            if (fittable <= 0) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.OUTPUT_BLOCKED);
+                continue;
+            }
+            long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, holder);
+            candidates.add(new PhysicalCandidate(holder, fittable, fp));
+        }
+
+        if (candidates.isEmpty()) {
+            cacheNoPhysicalMatch(invHash, structureRevision, configRev, activeCount);
+            return bestFailure;
+        }
+
+        // Order candidates by SchedulingPolicy
+        SchedulingPolicy policy = userConfig.getSchedulingPolicy();
+        switch (policy) {
+            case ROUND_ROBIN -> candidates.sort(Comparator.comparingLong((PhysicalCandidate c) ->
+                    scheduler.getLastServedOrder(c.holder().id()))
+                    .thenComparing(c -> c.holder().id().toString()));
+            case HIGHEST_EFFICIENCY -> candidates.sort(Comparator.comparingInt((PhysicalCandidate c) ->
+                    memoryDb.getRawEfficiencyTicks(c.holder().id(), c.fingerprint())).reversed()
+                    .thenComparing(c -> c.holder().id().toString()));
+            case SHORTEST_JOB_FIRST -> candidates.sort(Comparator.comparingLong((PhysicalCandidate c) ->
+                    c.holder().value().getTotalEu())
+                    .thenComparing(c -> c.holder().id().toString()));
+            case FIFO -> candidates.sort(Comparator.comparing(c -> c.holder().id().toString()));
+        }
+
+        for (PhysicalCandidate chosen : candidates) {
+            PauseReason res = startPhysicalBatch(
+                    slot, chosen.holder(), chosen.fingerprint(), chosen.fittableParallel(), inventory, memoryDb, markDirty);
+            if (res == PauseReason.NONE) {
+                return PauseReason.NONE;
+            }
+        }
+        cacheNoPhysicalMatch(invHash, structureRevision, configRev, activeCount);
+        return bestFailure;
+    }
+
+    private PauseReason attemptStartPhysicalRecipe(
+            LogicalThreadSlot slot,
+            ServerLevel level,
+            MachineProcessCondition.Context conditionContext,
+            List<MachineRecipeType> recipeTypes,
+            RecipeHolder<MachineRecipe> holder,
+            StructureCapabilities caps,
+            MultiblockInventoryComponent inventory,
+            RecipeMemoryDatabase memoryDb,
+            int independentParallelCap,
+            Runnable markDirty) {
+        if (scheduler.isRecipeActive(holder.id())) {
+            return PauseReason.NONE;
+        }
+        MachineRecipe recipe = holder.value();
+        int affordable = InventoryBatchAccessor.computeMaxAffordableParallel(
+                recipe, inventory.getItemInputs(), inventory.getFluidInputs(), independentParallelCap);
+        if (affordable <= 0) {
+            return PauseReason.MISSING_INPUT;
+        }
+        if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
+            return PauseReason.TIER_TOO_LOW;
+        }
+        if (!recipe.conditionsMatch(conditionContext)) {
+            return PauseReason.CONDITION_FAILED;
+        }
+        int fittable = InventoryBatchAccessor.computeMaxFittableParallel(
+                recipe, inventory.getItemOutputs(), inventory.getFluidOutputs(), affordable);
+        if (fittable <= 0) {
+            return PauseReason.OUTPUT_BLOCKED;
+        }
+        long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, holder);
+        return startPhysicalBatch(slot, holder, fp, fittable, inventory, memoryDb, markDirty);
+    }
+
+    private PauseReason startPhysicalBatch(
+            LogicalThreadSlot slot,
+            RecipeHolder<MachineRecipe> holder,
+            long fingerprint,
+            int batchParallel,
+            MultiblockInventoryComponent inventory,
+            RecipeMemoryDatabase memoryDb,
+            Runnable markDirty) {
+        MachineRecipe recipe = holder.value();
+        if (!InventoryBatchAccessor.consumeInputsAtomic(
+                recipe, inventory.getItemInputs(), inventory.getFluidInputs(), batchParallel, ThreadLocalRandom.current())) {
+            return PauseReason.MISSING_INPUT;
+        }
+        memoryDb.getOrValidate(holder.id(), fingerprint);
+        long singleTotalEu = recipe.getTotalEu();
+        long batchTotalEu = EfficiencyCalculator.computeBatchTotalEu(singleTotalEu, batchParallel);
+        ProcessingBatch batch = new ProcessingBatch(
+                holder.id(), fingerprint, recipe.eu, singleTotalEu, batchParallel, batchTotalEu);
+        if (!scheduler.assignBatchToSlot(slot.getSlotIndex(), batch)) {
+            return PauseReason.NO_RECIPE_MATCH;
+        }
+        lastActiveRecipeId = holder.id();
+        lastIdleNoPhysicalMatch = false;
+        markDirty.run();
+        return PauseReason.NONE;
+    }
+
+    private boolean tryDeliverBatchOutputs(
+            ServerLevel level,
+            ProcessingBatch batch,
+            MultiblockInventoryComponent inventory) {
+        net.minecraft.core.BlockPos bridgePos = batch.getReturnBridgePos();
+        if (bridgePos != null && level.isLoaded(bridgePos)) {
+            net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(bridgePos);
+            if (be instanceof com.mib.modern_industrialization_beyond.integration.IPatternBridge bridge) {
+                bridge.enqueueReturnOutputs(batch.getPendingOutputs());
+                return batch.getPendingOutputs().isEmpty();
+            }
+        }
+        return batch.getPendingOutputs().tryDeliverTo(inventory.getItemOutputs(), inventory.getFluidOutputs());
+    }
+
+    private void cacheNoPhysicalMatch(int invHash, long structureRevision, long configRev, int activeCount) {
+        lastIdleInvHash = invHash;
+        lastIdleStructureRev = structureRevision;
+        lastIdleConfigRev = configRev;
+        lastIdleActiveCount = activeCount;
+        lastIdleNoPhysicalMatch = true;
+    }
+
+    private static PauseReason maxPauseReason(PauseReason a, PauseReason b) {
+        return b.ordinal() > a.ordinal() ? b : a;
+    }
+
+    public static long computeAvailableEu(List<EnergyComponent> energyInputs) {
+        long total = 0L;
+        for (EnergyComponent energy : energyInputs) {
+            total = SafeLongMath.addClamped(total, Math.max(0L, energy.getEu()));
+        }
+        return total;
+    }
+
+    public static long consumeEuFromHatches(List<EnergyComponent> energyInputs, long amount) {
+        if (amount <= 0L) {
+            return 0L;
+        }
+        long consumed = 0L;
+        for (EnergyComponent energy : energyInputs) {
+            long rem = amount - consumed;
+            if (rem <= 0L) {
+                break;
+            }
+            consumed += energy.consumeEu(rem, Simulation.ACT);
+        }
+        return consumed;
+    }
+
+    public CompoundTag toNbt(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put("scheduler", scheduler.toNbt(registries));
+        if (lastActiveRecipeId != null) {
+            tag.putString("lastActiveRecipeId", lastActiveRecipeId.toString());
+        }
+        tag.putInt("pauseReason", machinePauseReason.ordinal());
+        return tag;
+    }
+
+    public void loadNbt(CompoundTag tag, HolderLookup.Provider registries) {
+        lastActiveRecipeId = null;
+        machinePauseReason = PauseReason.NONE;
+        lastTickTotalPower = 0L;
+        invalidateScanCache();
+
+        if (tag == null) {
+            scheduler.loadNbt(null, registries);
+            return;
+        }
+        if (tag.contains("scheduler")) {
+            scheduler.loadNbt(tag.getCompound("scheduler"), registries);
+        } else {
+            // Backward-compatible migration from Phase 2 single-batch save format
+            scheduler.loadNbt(null, registries);
+            if (tag.contains("activeBatch")) {
+                ProcessingBatch legacy = ProcessingBatch.fromNbt(tag.getCompound("activeBatch"), registries);
+                if (legacy != null) {
+                    scheduler.assignBatchToSlot(0, legacy);
+                }
+            }
+        }
+        if (tag.contains("lastActiveRecipeId")) {
+            lastActiveRecipeId = ResourceLocation.tryParse(tag.getString("lastActiveRecipeId"));
+        }
+        machinePauseReason = PauseReason.byOrdinal(tag.getInt("pauseReason"));
+    }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TDT",
+    "SHS",
+    "TPT"
+  ],
+  "key": {
+    "T": {
+      "item": "modern_industrialization:titanium_plate"
+    },
+    "D": {
+      "item": "modern_industrialization_beyond:industrial_drill_head"
+    },
+    "S": {
+      "item": "modern_industrialization:stainless_steel_plate"
+    },
+    "H": {
+      "item": "modern_industrialization:turbo_machine_hull"
+    },
+    "P": {
+      "item": "modern_industrialization_beyond:precision_servo_assembly"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:deep_vein_miner",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization_beyond:industrial_roaster",
+  "eu": 64,
+  "duration": 150,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_spodumene_dust",
+      "amount": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:lithium_carbonate_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:aluminum_dust",
+      "amount": 1,
+      "probability": 0.45
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": { "item": "modern_industrialization:stainless_steel_plate" },
+    "B": { "item": "modern_industrialization:titanium_plate" },
+    "C": { "item": "modern_industrialization:turbo_machine_hull" }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:reinforced_industrial_frame",
+    "count": 4
+  }
+}

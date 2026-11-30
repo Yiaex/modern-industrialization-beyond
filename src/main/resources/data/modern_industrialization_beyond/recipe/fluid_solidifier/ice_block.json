@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization_beyond:fluid_solidifier",
+  "eu": 8,
+  "duration": 60,
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "minecraft:ice",
+      "amount": 1
+    }
+  ]
+}

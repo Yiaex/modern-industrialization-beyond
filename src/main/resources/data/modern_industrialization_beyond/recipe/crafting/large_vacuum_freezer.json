@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DSD",
+    "MHM",
+    "DCD"
+  ],
+  "key": {
+    "D": { "item": "modern_industrialization:digital_circuit" },
+    "S": { "item": "modern_industrialization_beyond:superconducting_cooling_module" },
+    "M": { "item": "modern_industrialization:vacuum_freezer" },
+    "H": { "item": "modern_industrialization:turbo_machine_hull" },
+    "C": { "item": "modern_industrialization_beyond:hv_parallel_core" }
+  },
+  "result": { "id": "modern_industrialization_beyond:large_vacuum_freezer", "count": 1 }
+}

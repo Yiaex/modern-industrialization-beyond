@@ -1,0 +1,10 @@
+{
+  "casing": "hv",
+  "default_overlays": {
+    "front": "modern_industrialization_beyond:block/large_industrial_chemical_reactor_front",
+    "front_active": "modern_industrialization_beyond:block/large_industrial_chemical_reactor_front_active",
+    "side": "modern_industrialization_beyond:block/large_industrial_chemical_reactor_side",
+    "top": "modern_industrialization_beyond:block/large_industrial_chemical_reactor_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

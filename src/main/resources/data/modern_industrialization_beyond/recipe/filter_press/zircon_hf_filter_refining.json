@@ -1,0 +1,33 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 256,
+  "duration": 160,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:washed_zircon_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:hydrofluoric_acid",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:zirconium_dust",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization:titanium_dust",
+      "amount": 1
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 800
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization_beyond:spacetime_manufacturing",
+  "eu": 134217728,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:antimatter_containment_cell", "amount": 1 },
+    { "item": "modern_industrialization_beyond:high_density_alloy_billet", "amount": 8 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:spacetime_flux", "amount": 250 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization:iridium_ingot", "amount": 32 },
+    { "item": "modern_industrialization:tungsten_ingot", "amount": 32 },
+    { "item": "modern_industrialization_beyond:high_purity_silicon_ingot", "amount": 32 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "st" },
+    { "type": "modern_industrialization_beyond:dimensional_anchor", "level": 1 },
+    { "type": "modern_industrialization_beyond:machine_property", "property": "quantum_compute_tier", "min_level": 2 }
+  ]
+}

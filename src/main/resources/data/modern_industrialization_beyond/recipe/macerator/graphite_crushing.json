@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization:macerator",
+  "eu": 16,
+  "duration": 120,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:raw_graphite",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:graphite_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:carbon_dust",
+      "amount": 1,
+      "probability": 0.5
+    },
+    {
+      "item": "minecraft:diamond",
+      "amount": 1,
+      "probability": 0.05
+    }
+  ]
+}

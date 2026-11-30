@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "APA",
+    "SHS",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization:aluminum_plate"
+    },
+    "P": {
+      "item": "modern_industrialization:advanced_pump"
+    },
+    "S": {
+      "item": "modern_industrialization:steel_plate"
+    },
+    "H": {
+      "item": "modern_industrialization:advanced_machine_hull"
+    },
+    "D": {
+      "item": "modern_industrialization_beyond:industrial_drill_head"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:industrial_fluid_derrick",
+    "count": 1
+  }
+}

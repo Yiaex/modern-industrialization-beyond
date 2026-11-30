@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization:blast_furnace",
+  "eu": 64,
+  "duration": 200,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:kanthal_coil",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:titanium_plate",
+      "amount": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:nichrome_coil",
+      "amount": 1
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:coil_temperature",
+      "kelvin": 2700
+    }
+  ]
+}

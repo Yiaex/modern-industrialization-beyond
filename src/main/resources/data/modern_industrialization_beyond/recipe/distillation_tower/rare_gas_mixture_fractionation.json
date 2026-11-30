@@ -1,0 +1,36 @@
+{
+  "type": "modern_industrialization:distillation_tower",
+  "eu": 512,
+  "duration": 240,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:rare_gas_mixture",
+      "amount": 2000
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:nitrogen",
+      "amount": 800
+    },
+    {
+      "fluid": "modern_industrialization:argon",
+      "amount": 600
+    },
+    {
+      "fluid": "modern_industrialization:helium",
+      "amount": 450
+    },
+    {
+      "fluid": "modern_industrialization:helium_3",
+      "amount": 150
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:machine_property",
+      "property": "tower_height",
+      "min_level": 2
+    }
+  ]
+}

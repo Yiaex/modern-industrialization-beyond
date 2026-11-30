@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:assembler",
+  "eu": 16,
+  "duration": 160,
+  "item_inputs": [
+    { "item": "modern_industrialization:electronic_circuit", "amount": 2 },
+    { "item": "modern_industrialization:transistor", "amount": 1 },
+    { "item": "modern_industrialization:diode", "amount": 2 },
+    { "item": "modern_industrialization:steel_plate", "amount": 2 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization:soldering_alloy", "amount": 50 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:process_memory_chip", "amount": 1 }
+  ]
+}

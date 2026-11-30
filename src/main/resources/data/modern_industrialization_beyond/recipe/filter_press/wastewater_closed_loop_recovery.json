@@ -1,0 +1,28 @@
+{
+  "type": "modern_industrialization_beyond:filter_press",
+  "eu": 128,
+  "duration": 100,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 2000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:mineral_tailings_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:iron_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1800
+    }
+  ]
+}

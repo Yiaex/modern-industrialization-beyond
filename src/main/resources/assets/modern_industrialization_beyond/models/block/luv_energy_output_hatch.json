@@ -1,0 +1,8 @@
+{
+  "casing": "luv",
+  "default_overlays": {
+    "output": "modern_industrialization:block/overlays/output_energy",
+    "side": "modern_industrialization_beyond:block/overlays/hatch_energy_luv"
+  },
+  "loader": "modern_industrialization:machine"
+}

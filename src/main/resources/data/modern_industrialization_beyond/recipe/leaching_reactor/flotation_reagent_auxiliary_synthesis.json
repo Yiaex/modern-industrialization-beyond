@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization_beyond:leaching_reactor",
+  "eu": 32,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:graphite_dust",
+      "amount": 1
+    },
+    {
+      "item": "modern_industrialization:sulfur_dust",
+      "amount": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:flotation_reagent",
+      "amount": 1500
+    }
+  ]
+}

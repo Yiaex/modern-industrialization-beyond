@@ -1,0 +1,16 @@
+{
+  "type": "modern_industrialization_beyond:nano_manufacturing",
+  "eu": 65536,
+  "duration": 300,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:luv_machine_hull", "amount": 1 },
+    { "item": "modern_industrialization_beyond:nano_superconductor_wire", "amount": 4 },
+    { "item": "modern_industrialization_beyond:carbon_nanotube_fiber", "amount": 4 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:zpm_machine_hull", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "luv" }
+  ]
+}

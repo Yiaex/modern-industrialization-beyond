@@ -1,0 +1,9 @@
+{
+  "casing": "zpm",
+  "default_overlays": {
+    "bottom": "modern_industrialization_beyond:block/overlays/hatch_me_pattern_zpm_top",
+    "side": "modern_industrialization_beyond:block/overlays/hatch_me_pattern_zpm",
+    "top": "modern_industrialization_beyond:block/overlays/hatch_me_pattern_zpm_top"
+  },
+  "loader": "modern_industrialization:machine"
+}

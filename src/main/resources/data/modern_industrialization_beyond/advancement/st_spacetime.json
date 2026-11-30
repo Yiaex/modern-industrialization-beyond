@@ -1,0 +1,15 @@
+{
+  "parent": "modern_industrialization_beyond:qt_quantum",
+  "display": {
+    "icon": { "id": "modern_industrialization_beyond:spacetime_manufacturing_center" },
+    "title": { "translate": "advancement.modern_industrialization_beyond.st_spacetime.title" },
+    "description": { "translate": "advancement.modern_industrialization_beyond.st_spacetime.desc" },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "has_st": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["modern_industrialization_beyond:spacetime_manufacturing_center"] }] }
+    }
+  }
+}

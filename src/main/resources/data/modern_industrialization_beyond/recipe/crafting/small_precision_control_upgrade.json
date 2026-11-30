@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TZT",
+    "UPU",
+    "TZT"
+  ],
+  "key": {
+    "T": {
+      "item": "modern_industrialization:titanium_plate"
+    },
+    "Z": {
+      "item": "modern_industrialization_beyond:zirconium_ingot"
+    },
+    "U": {
+      "item": "modern_industrialization:processing_unit"
+    },
+    "P": {
+      "item": "modern_industrialization_beyond:precision_servo_assembly"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:small_precision_control_upgrade",
+    "count": 1
+  }
+}

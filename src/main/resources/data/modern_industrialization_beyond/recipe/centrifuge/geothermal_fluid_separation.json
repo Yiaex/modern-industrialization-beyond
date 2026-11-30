@@ -1,0 +1,27 @@
+{
+  "type": "modern_industrialization:centrifuge",
+  "eu": 64,
+  "duration": 160,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:geothermal_fluid",
+      "amount": 2000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:sulfur_dust",
+      "amount": 2
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:high_pressure_steam",
+      "amount": 1500
+    },
+    {
+      "fluid": "modern_industrialization_beyond:mineral_brine",
+      "amount": 500
+    }
+  ]
+}

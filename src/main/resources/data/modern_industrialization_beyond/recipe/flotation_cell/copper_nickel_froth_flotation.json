@@ -1,0 +1,39 @@
+{
+  "type": "modern_industrialization_beyond:flotation_cell",
+  "eu": 64,
+  "duration": 120,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:raw_nickel",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:flotation_reagent",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization:nickel_dust",
+      "amount": 3
+    },
+    {
+      "item": "modern_industrialization:copper_dust",
+      "amount": 1,
+      "probability": 0.45
+    },
+    {
+      "item": "modern_industrialization:platinum_dust",
+      "amount": 1,
+      "probability": 0.2
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization_beyond:mineral_wastewater",
+      "amount": 500
+    }
+  ]
+}

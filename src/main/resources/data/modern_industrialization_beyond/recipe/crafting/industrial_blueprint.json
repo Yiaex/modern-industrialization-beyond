@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["PDP", "DLD", "PDP"],
+  "key": {
+    "P": { "item": "minecraft:paper" },
+    "D": { "item": "minecraft:blue_dye" },
+    "L": { "item": "modern_industrialization:steel_rod" }
+  },
+  "result": { "id": "modern_industrialization_beyond:industrial_blueprint", "count": 1 }
+}

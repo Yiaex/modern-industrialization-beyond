@@ -1,0 +1,17 @@
+{
+  "type": "modern_industrialization:assembler",
+  "eu": 16384,
+  "duration": 400,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:superalloy_coil", "amount": 4 },
+    { "item": "modern_industrialization_beyond:nano_superconductor_wire", "amount": 2 },
+    { "item": "modern_industrialization:nuclear_alloy_large_plate", "amount": 2 },
+    { "item": "modern_industrialization_beyond:luv_machine_hull", "amount": 1 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization:fusion_chamber", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "luv" }
+  ]
+}

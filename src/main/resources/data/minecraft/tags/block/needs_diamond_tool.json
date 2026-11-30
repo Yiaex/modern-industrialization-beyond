@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "modern_industrialization_beyond:bastnasite_ore",
+    "modern_industrialization_beyond:deepslate_bastnasite_ore",
+    "modern_industrialization_beyond:coltan_ore",
+    "modern_industrialization_beyond:deepslate_coltan_ore",
+    "modern_industrialization_beyond:scheelite_ore",
+    "modern_industrialization_beyond:deepslate_scheelite_ore",
+    "modern_industrialization_beyond:nether_scheelite_ore",
+    "modern_industrialization_beyond:zircon_ore",
+    "modern_industrialization_beyond:deepslate_zircon_ore",
+    "modern_industrialization_beyond:dimensional_crystal_ore"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "modern_industrialization:macerator",
+  "eu": 16,
+  "duration": 120,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:raw_spodumene",
+      "amount": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:spodumene_dust",
+      "amount": 2
+    },
+    {
+      "item": "modern_industrialization:bauxite_dust",
+      "amount": 1,
+      "probability": 0.35
+    }
+  ]
+}

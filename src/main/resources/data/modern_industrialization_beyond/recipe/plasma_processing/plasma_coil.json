@@ -1,0 +1,19 @@
+{
+  "type": "modern_industrialization_beyond:plasma_processing",
+  "eu": 524288,
+  "duration": 260,
+  "item_inputs": [
+    { "item": "modern_industrialization_beyond:superalloy_coil", "amount": 1 },
+    { "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate", "amount": 4 }
+  ],
+  "fluid_inputs": [
+    { "fluid": "modern_industrialization_beyond:high_energy_plasma", "amount": 500 }
+  ],
+  "item_outputs": [
+    { "item": "modern_industrialization_beyond:plasma_coil", "amount": 1 }
+  ],
+  "process_conditions": [
+    { "type": "modern_industrialization_beyond:min_tier", "tier": "zpm" },
+    { "type": "modern_industrialization_beyond:coil_temperature", "kelvin": 5400 }
+  ]
+}
