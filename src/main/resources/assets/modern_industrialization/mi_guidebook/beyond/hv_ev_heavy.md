@@ -29,7 +29,7 @@ Start collecting heavy water before building the machine. The native electric ce
 - **Copper and batteries:** Budget at least **19 annealed copper cables**, four cadmium batteries, four platinum plates and 1,500 mB PVC for one hull through the native processing-unit board recipe. This counts the batteries and board, not any machine, power line or other processing-unit components.
 - **PVC:** React acetylene with hydrochloric acid in the native Chemical Reactor to make vinyl chloride. Then polymerize it with tiny chromium dust. Three batches turn 1,500 mB vinyl chloride and three tiny chromium dust into 2,100 mB PVC. Use your earlier chromite line for the chromium.
 - **Platinum:** Mine raw platinum from rare deposits in the nickel–chromite or tungsten–molybdenite veins. Leach with sulfuric acid, centrifuge the solution, then electrolyze it. Collect the sulfuric acid output for reuse. Smelt the recovered dust into hot ingots and cool them in the native Vacuum Freezer before pressing into plates.
-- Assemble the processing unit, then use it with the batteries, casing, HV electrode array, rotor casing and annealed copper cables in the shaped EV hull recipe.
+- Assemble the processing unit, then use it with the batteries, casing, HV electrode array, rotor casing and annealed copper cables in the EV hull recipe. Both the crafting table and the assembler require the electrode array and rotor casing.
 
 <Recipe id="modern_industrialization:materials/centrifuge/mozanite_dust" />
 <Recipe id="modern_industrialization:electric_age/battery/cadmium_battery_asbl" />
@@ -37,6 +37,17 @@ Start collecting heavy water before building the machine. The native electric ce
 <Recipe id="modern_industrialization:petrochem/polymerization/vinyl_chloride_chromium" />
 <Recipe id="modern_industrialization:electric_age/circuit/assembler/processing_unit_board" />
 <Recipe id="modern_industrialization:electric_age/hull/highly_advanced_machine_hull_asbl" />
+
+### Start the platinum acid loop
+
+For the initial 10,000 mB of sulfuric acid, centrifuge two buckets of lava for sulfur dust and electrolyze 12,000 mB water for 4,000 mB oxygen. Mix the oxygen with 20 sulfur dust and another 4,000 mB water in the Chemical Reactor. Keep the 8,000 mB hydrogen byproduct for making hydrochloric acid.
+
+Feed 9,000 mB of acid to the first raw platinum. Purifying and electrolyzing all nine buckets returns **8,100 mB sulfuric acid** and makes **27 tiny platinum dust**. Combine the return with 900 mB from the startup stock to leach the second raw platinum. At those yields, two raw platinum give six full dust and leave **8,200 mB of acid** total. Leave room for the acid output before turning on the electrolyzer. Smelt at **128 EU/t** in an Electric Blast Furnace with Kanthal coils or better and an input hatch that can deliver that power. Select the Kanthal structure in the furnace controls when changing from Cupronickel. Cool the hot ingots at 32 EU/t, then compress them into plates.
+
+<Recipe id="modern_industrialization:materials/chemical_reactor/sulfuric_acid" />
+<Recipe id="modern_industrialization:materials/chemical_reactor/platinum_sulfuric_solution" />
+<Recipe id="modern_industrialization:materials/centrifuge/purified_platinum_sulfuric_solution" />
+<Recipe id="modern_industrialization:materials/electrolyzer/platinum_tiny_dust" />
 
 ## Power the first EV load from HV
 

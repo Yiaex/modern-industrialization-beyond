@@ -29,7 +29,7 @@ navigation:
 - **线缆和电池：** 走原版处理单元电路板路线，做一个 EV 框架至少备 **19 根退火铜线缆**、4 个镉电池、4 块铂板和 1,500 mB PVC。这个预算含电池和电路板，不含机器、外部布线以及处理单元的其他零件。
 - **PVC：** 用原版化学反应釜把乙炔和盐酸制成氯乙烯，再用小撮铬粉聚合。三批消耗 1,500 mB 氯乙烯和三份小撮铬粉，产出 2,100 mB PVC。铬粉可以走前面已经搭好的铬铁矿产线。
 - **铂：** 粗铂可从镍–铬铁矿脉或钨–辉钼矿脉的稀有矿拿到。用硫酸浸出，离心提纯溶液，再电解。记得回收电解输出的硫酸。铂粉在电力高炉炼成热锭，经原版真空冷却机冷却后再压成板。
-- 做出处理单元，配上镉电池、外壳、电极阵列、离心机转子外壳和退火铜线缆，按工作台配方合成 EV 框架。
+- 做出处理单元，配上镉电池、外壳、电极阵列、离心机转子外壳和退火铜线缆，合成 EV 框架。工作台和组装机都必须投入电极阵列和转子外壳。
 
 <Recipe id="modern_industrialization:materials/centrifuge/mozanite_dust" />
 <Recipe id="modern_industrialization:electric_age/battery/cadmium_battery_asbl" />
@@ -37,6 +37,17 @@ navigation:
 <Recipe id="modern_industrialization:petrochem/polymerization/vinyl_chloride_chromium" />
 <Recipe id="modern_industrialization:electric_age/circuit/assembler/processing_unit_board" />
 <Recipe id="modern_industrialization:electric_age/hull/highly_advanced_machine_hull_asbl" />
+
+### 铂产线：启动硫酸并回收
+
+首批 10,000 mB 硫酸可用 LV 设备准备：离心两桶熔岩取硫粉，再电解 12,000 mB 水取得 4,000 mB 氧气。在化学反应釜中用这些氧气、20 份硫粉和另外 4,000 mB 水制酸。水电解得到的 8,000 mB 氢气可以留给盐酸产线。
+
+第一份粗铂加入 9,000 mB 硫酸。九桶溶液全部提纯、电解后，产出 **27 份小撮铂粉**，回收 **8,100 mB 硫酸**。回收液补上启动库存中的 900 mB，就能浸出第二份粗铂。按此产率，两份粗铂共出六份整铂粉，最终剩 **8,200 mB 硫酸**。开机前先留出回收酸的出液空间。用坎塔尔线圈或更高等级的电力高炉、能供足 **128 EU/t** 的能源仓炼出热锭，从白铜升级时，在控制器里切换到坎塔尔结构，再以 32 EU/t 冷却热锭，最后压成铂板。
+
+<Recipe id="modern_industrialization:materials/chemical_reactor/sulfuric_acid" />
+<Recipe id="modern_industrialization:materials/chemical_reactor/platinum_sulfuric_solution" />
+<Recipe id="modern_industrialization:materials/centrifuge/purified_platinum_sulfuric_solution" />
+<Recipe id="modern_industrialization:materials/electrolyzer/platinum_tiny_dust" />
 
 ## 用 HV 电网启动 EV 负载
 
