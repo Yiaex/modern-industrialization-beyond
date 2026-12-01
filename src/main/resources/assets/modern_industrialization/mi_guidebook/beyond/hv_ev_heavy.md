@@ -23,6 +23,30 @@ Start collecting heavy water before building the machine. The native electric ce
 <Recipe id="modern_industrialization:materials/centrifuge/heavy_water" />
 <Recipe id="modern_industrialization_beyond:electrolyzer/industrial_deuterium_enrichment" />
 
+## Prepare the first EV machine hull
+
+- **Cadmium:** Process monazite dust in the native electric centrifuge. Three batches take 27 dust and return 9 cadmium dust, plus neodymium and yttrium. Each cadmium battery needs **two** cadmium dust.
+- **Copper and batteries:** Budget at least **19 annealed copper cables**, four cadmium batteries, four platinum plates and 1,500 mB PVC for one hull through the native processing-unit board recipe. This counts the batteries and board, not any machine, power line or other processing-unit components.
+- **PVC:** React acetylene with hydrochloric acid in the native Chemical Reactor to make vinyl chloride. Then polymerize it with tiny chromium dust. Three batches turn 1,500 mB vinyl chloride and three tiny chromium dust into 2,100 mB PVC. Use your earlier chromite line for the chromium.
+- **Platinum:** Mine raw platinum from rare deposits in the nickel–chromite or tungsten–molybdenite veins. Leach with sulfuric acid, centrifuge the solution, then electrolyze it. Collect the sulfuric acid output for reuse. Smelt the recovered dust into hot ingots and cool them in the native Vacuum Freezer before pressing into plates.
+- Assemble the processing unit, then use it with the batteries, casing, HV electrode array, rotor casing and annealed copper cables in the shaped EV hull recipe.
+
+<Recipe id="modern_industrialization:materials/centrifuge/mozanite_dust" />
+<Recipe id="modern_industrialization:electric_age/battery/cadmium_battery_asbl" />
+<Recipe id="modern_industrialization:oil/chemical_reactor/vinyl_chloride" />
+<Recipe id="modern_industrialization:petrochem/polymerization/vinyl_chloride_chromium" />
+<Recipe id="modern_industrialization:electric_age/circuit/assembler/processing_unit_board" />
+<Recipe id="modern_industrialization:electric_age/hull/highly_advanced_machine_hull_asbl" />
+
+## Power the first EV load from HV
+
+A native **HV to EV Transformer** lets you use existing HV generation. Connect **aluminum cable** to the HV side and run **annealed copper cable** from the marked EV output to the EV input hatch. The transformer changes cable tier; it does not create energy. A single native HV steam turbine still supplies at most 512 EU/t, before any shortfall in steam supply.
+
+The Large Distillation Tower can turn 2,000 mB crude oil into 500 mB photoresist and 500 mB carbon vapor precursor at **512 EU/t** with tower height level ≥ 2. Start with one recipe copy, and leave separate room for both outputs.
+
+<Recipe id="modern_industrialization:electric_age/transformer/hv_ev/up_asbl" />
+<Recipe id="modern_industrialization_beyond:distillation_tower/high_purity_lithography_cracking" />
+
 ## Expand into heavy industry
 - **HV (T3 — 1,024 EU/t, 1×8)**: Deploy the **Large Industrial Blast Furnace** (upgrade coils 1800K → 2700K → 3600K Nichrome), **Large Vacuum Freezer**, **Large Electrolyzer** (`electrode_tier >= 1`), **Large Centrifuge** (`rotor_tier >= 1`), and **Large Chemical Reactor** (`pressure_tier >= 1`, synthesizing **Electronic-Grade Etchant**!).
 - **EV (T4 — 8,192 EU/t, 1×16 — Strictly Single-Threaded)**:
