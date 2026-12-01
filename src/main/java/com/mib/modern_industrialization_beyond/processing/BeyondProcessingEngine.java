@@ -15,6 +15,7 @@ import com.mib.modern_industrialization_beyond.memory.RecipeMemoryDatabase;
 import com.mib.modern_industrialization_beyond.multiblock.StructureCapabilities;
 import com.mib.modern_industrialization_beyond.progression.TierGateValidator;
 import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
+import com.mib.modern_industrialization_beyond.recipe.RecipeFingerprint;
 import com.mib.modern_industrialization_beyond.scheduler.IsolatedInputPool;
 import com.mib.modern_industrialization_beyond.scheduler.LogicalThreadSlot;
 import com.mib.modern_industrialization_beyond.scheduler.RecipeTaskQueue;
@@ -207,7 +208,7 @@ public final class BeyondProcessingEngine {
                 slot.setLastTickPower(0L);
                 long previousOutputRevision = batch.getPendingOutputs().mutationRevision();
                 if (tryDeliverBatchOutputs(level, batch, inventory)) {
-                    finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
+                    finalizeCompletedSlot(slot, level, recipeTypes, caps, memoryDb, markDirty);
                     completedDeliveryThisTick[i] = true;
                 } else {
                     if (batch.getPendingOutputs().mutationRevision() != previousOutputRevision) markDirty.run();
@@ -312,7 +313,7 @@ public final class BeyondProcessingEngine {
             if (batch.getRemainingEnergy() == 0L) {
                 batch.materializeOutputsOnce(recipe, ThreadLocalRandom.current());
                 if (tryDeliverBatchOutputs(level, batch, inventory)) {
-                    finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
+                    finalizeCompletedSlot(slot, level, recipeTypes, caps, memoryDb, markDirty);
                 } else {
                     anyBlockedDelivery = true;
                     slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
@@ -410,7 +411,7 @@ public final class BeyondProcessingEngine {
             batch.addUsedEnergy(give);
             markDirty.run();
 
-            if (give > 0L) {
+            if (give > 0L && isCurrentRecipe(level, recipeTypes, batch.getRecipeId(), batch.getRecipeFingerprint())) {
                 boolean boosted = slot.getLubricantConsumer().tickActiveBatch(
                         batch,
                         curEffs[i],
@@ -430,7 +431,7 @@ public final class BeyondProcessingEngine {
             if (batch.getUsedEnergy() >= batch.getBatchTotalEu()) {
                 batch.materializeOutputsOnce(runningRecipes[i], ThreadLocalRandom.current());
                 if (tryDeliverBatchOutputs(level, batch, inventory)) {
-                    finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
+                    finalizeCompletedSlot(slot, level, recipeTypes, caps, memoryDb, markDirty);
                 } else {
                     slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
                     anyBlockedDelivery = true;
@@ -464,6 +465,7 @@ public final class BeyondProcessingEngine {
     private void finalizeCompletedSlot(
             LogicalThreadSlot slot,
             ServerLevel level,
+            List<MachineRecipeType> recipeTypes,
             StructureCapabilities caps,
             RecipeMemoryDatabase memoryDb,
             Runnable markDirty) {
@@ -476,12 +478,10 @@ public final class BeyondProcessingEngine {
                 batch.getSingleTotalEu(),
                 caps.baseRecipeEu(),
                 caps.singleRecipeMaxEu());
-        memoryDb.recordBatchCompletion(
-                batch.getRecipeId(),
-                batch.getRecipeFingerprint(),
-                batch.getBatchParallel(),
-                maxEff,
-                level.getGameTime());
+        if (isCurrentRecipe(level, recipeTypes, batch.getRecipeId(), batch.getRecipeFingerprint())) {
+            memoryDb.recordBatchCompletion(batch.getRecipeId(), batch.getRecipeFingerprint(), batch.getBatchParallel(),
+                    maxEff, level.getGameTime());
+        }
         lastActiveRecipeId = batch.getRecipeId();
         scheduler.releaseSlot(slot.getSlotIndex());
         invalidateScanCache();
@@ -525,11 +525,12 @@ public final class BeyondProcessingEngine {
 
         PauseReason bestFailure = PauseReason.NO_RECIPE_MATCH;
         for (RecipeTaskQueue q : eligible) {
-            RecipeHolder<MachineRecipe> holder = RecipeLookupCache.getById(level, recipeTypes, q.getRecipeId());
-            if (holder == null) {
+            var snapshot = resolveQueuedRecipe(q, level, recipeTypes);
+            if (snapshot == null) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.RECIPE_UNAVAILABLE);
                 continue;
             }
-            MachineRecipe recipe = holder.value();
+            MachineRecipe recipe = snapshot.recipe();
             if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
                 bestFailure = maxPauseReason(bestFailure, PauseReason.TIER_TOO_LOW);
                 continue;
@@ -544,11 +545,6 @@ public final class BeyondProcessingEngine {
                 continue;
             }
 
-            var snapshot = RecipeLookupCache.getBatchSnapshot(level, holder);
-            if (snapshot == null) {
-                bestFailure = maxPauseReason(bestFailure, PauseReason.RECIPE_UNAVAILABLE);
-                continue;
-            }
             int chosenParallel;
             IsolatedInputPool isolated = q.getIsolatedInputs();
             if (q.getReturnAddress() != null || !isolated.isEmpty()) {
@@ -591,22 +587,38 @@ public final class BeyondProcessingEngine {
             }
             scheduler.cleanupExhaustedQueue(q);
 
-            long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, holder);
-            memoryDb.getOrValidate(holder.id(), fp);
+            long fp = RecipeFingerprint.compute(recipe);
+            if (isCurrentRecipe(level, recipeTypes, q.getRecipeId(), fp)) {
+                memoryDb.getOrValidate(q.getRecipeId(), fp);
+            }
             long singleTotalEu = recipe.getTotalEu();
             long batchTotalEu = EfficiencyCalculator.computeBatchTotalEu(singleTotalEu, chosenParallel);
             ProcessingBatch batch = new ProcessingBatch(
-                    holder.id(), fp, recipe.eu, singleTotalEu, chosenParallel, batchTotalEu);
+                    q.getRecipeId(), fp, recipe.eu, singleTotalEu, chosenParallel, batchTotalEu);
             batch.setRecipeSnapshot(snapshot);
             batch.setReturnAddress(address);
-            if (scheduler.assignBatchToSlot(slot.getSlotIndex(), batch)) {
-                lastActiveRecipeId = holder.id();
+            if (scheduler.assignBatchToSlot(slot.getSlotIndex(), batch, q)) {
+                lastActiveRecipeId = q.getRecipeId();
                 invalidateScanCache();
                 markDirty.run();
                 return PauseReason.NONE;
             }
         }
         return bestFailure;
+    }
+
+    private static boolean isCurrentRecipe(ServerLevel level, List<MachineRecipeType> recipeTypes,
+            ResourceLocation recipeId, long fingerprint) {
+        var current = RecipeLookupCache.getById(level, recipeTypes, recipeId);
+        return current != null && RecipeLookupCache.getFingerprint(level, recipeTypes, current) == fingerprint;
+    }
+
+    @Nullable
+    private static BatchRecipeSnapshot resolveQueuedRecipe(RecipeTaskQueue queue, ServerLevel level, List<MachineRecipeType> recipeTypes) {
+        var snapshot = queue.admittedSnapshot(level.registryAccess(), recipeTypes);
+        if (snapshot != null || queue.requiresAdmittedRecipe()) return snapshot;
+        var current = RecipeLookupCache.getById(level, recipeTypes, queue.getRecipeId());
+        return current == null ? null : RecipeLookupCache.getBatchSnapshot(level, current);
     }
 
     private void sortQueuedCandidates(
@@ -619,16 +631,13 @@ public final class BeyondProcessingEngine {
             case ROUND_ROBIN -> eligible.sort(Comparator.comparingLong(RecipeTaskQueue::getLastServedOrder)
                     .thenComparingLong(RecipeTaskQueue::getEnqueuedOrder));
             case HIGHEST_EFFICIENCY -> eligible.sort(Comparator.comparingInt((RecipeTaskQueue q) -> {
-                        RecipeHolder<MachineRecipe> h = RecipeLookupCache.getById(level, recipeTypes, q.getRecipeId());
-                        if (h == null) {
-                            return 0;
-                        }
-                        long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, h);
-                        return memoryDb.getRawEfficiencyTicks(q.getRecipeId(), fp);
+                        var snapshot = resolveQueuedRecipe(q, level, recipeTypes);
+                        return snapshot == null ? 0
+                                : memoryDb.getRawEfficiencyTicks(q.getRecipeId(), RecipeFingerprint.compute(snapshot.recipe()));
                     }).reversed().thenComparingLong(RecipeTaskQueue::getEnqueuedOrder));
             case SHORTEST_JOB_FIRST -> eligible.sort(Comparator.comparingLong((RecipeTaskQueue q) -> {
-                        RecipeHolder<MachineRecipe> h = RecipeLookupCache.getById(level, recipeTypes, q.getRecipeId());
-                        return h != null ? h.value().getTotalEu() : Long.MAX_VALUE;
+                        var snapshot = resolveQueuedRecipe(q, level, recipeTypes);
+                        return snapshot != null ? snapshot.recipe().getTotalEu() : Long.MAX_VALUE;
                     }).thenComparingLong(RecipeTaskQueue::getEnqueuedOrder));
             case FIFO -> eligible.sort(Comparator.comparingLong(RecipeTaskQueue::getEnqueuedOrder));
         }

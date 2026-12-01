@@ -210,7 +210,20 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
     public boolean cancelQueuedRecipe(ResourceLocation recipeId) {
         if (!(level instanceof ServerLevel serverLevel)) return false;
         var cancelled = processingEngine.getThreadScheduler().cancelQueuedRecipe(recipeId);
-        if (cancelled.isEmpty()) return false;
+        refundCancelledQueues(serverLevel, cancelled);
+        return !cancelled.isEmpty();
+    }
+
+    public int refundLegacyPatternQueues() {
+        if (!(level instanceof ServerLevel serverLevel)) return 0;
+        var cancelled = processingEngine.getThreadScheduler().cancelLegacyPatternQueues();
+        refundCancelledQueues(serverLevel, cancelled);
+        return cancelled.size();
+    }
+
+    private void refundCancelledQueues(ServerLevel serverLevel,
+            List<com.mib.modern_industrialization_beyond.scheduler.RecipeTaskQueue> cancelled) {
+        if (cancelled.isEmpty()) return;
         for (var queue : cancelled) {
             var materials = queue.getIsolatedInputs();
             if (materials.isEmpty()) continue;
@@ -230,7 +243,6 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
             }
         }
         setChanged();
-        return true;
     }
 
     @Override

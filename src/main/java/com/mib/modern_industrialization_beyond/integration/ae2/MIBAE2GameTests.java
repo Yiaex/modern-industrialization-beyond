@@ -56,6 +56,8 @@ public final class MIBAE2GameTests {
                 test("phase4_ae2_reencoded_pattern_shares_memory", MIBAE2GameTests::verifyReencodedPatternSharesMemory),
                 test("phase4_ae2_duplicate_patterns_single_thread", MIBAE2GameTests::verifyDuplicatePatternsSingleThread),
                 test("phase4_ae2_cancel_no_duplication_or_loss", MIBAE2GameTests::verifyCancelNoDuplicationOrLoss),
+                test("ae2_queued_recipe_epoch_survives_reload", MIBAE2GameTests::verifyQueuedRecipeEpoch),
+                test("ae2_legacy_queued_escrow_is_refundable", MIBAE2GameTests::verifyLegacyQueuedEscrow),
                 test("ae2_durable_refund_rejects_wrong_hatch", MIBAE2GameTests::verifyRefundEscrowOwnership),
                 test("phase4_ae2_disconnect_reconnect_returns_outputs", MIBAE2GameTests::verifyDisconnectReconnectReturnsOutputs),
                 test("phase4_ae2_terminal_group_and_probabilistic_guard", MIBAE2GameTests::verifyTerminalGroupAndProbabilisticGuard),
@@ -252,6 +254,129 @@ public final class MIBAE2GameTests {
                         + " recipe=" + recipe.id());
                 return;
             }
+            helper.succeed();
+        });
+    }
+
+    private static void verifyQueuedRecipeEpoch(GameTestHelper helper) {
+        var original = findDeterministicItemAssemblerRecipe(helper);
+        if (original == null) return;
+        var rig = buildAe2AssemblerRig(helper, TechTier.IV, TechTier.IV, TechTier.IV,
+                MIBAE2Hatches.IV_ME_PATTERN_HATCH.block().get(), null);
+        if (rig == null) return;
+        helper.runAfterDelay(6, () -> {
+            var level = helper.getLevel();
+            var hatch = rig.primaryHatch;
+            var scheduler = rig.controller.getThreadScheduler();
+            var manager = level.getRecipeManager();
+            var recipes = List.copyOf(manager.getRecipes());
+            var oldStack = encodeProcessingPattern(original.value(), 1);
+            hatch.getPatternInventory().setItemDirect(0, oldStack);
+            var oldPattern = PatternDetailsHelper.decodePattern(oldStack, level);
+            helper.assertTrue(oldPattern != null && hatch.isNetworkOnline(), "Original pattern hatch is not ready");
+            helper.assertTrue(hatch.pushPattern(oldPattern, buildKeyCounterInputs(original.value(), 1)),
+                    "Initial recipe was not admitted");
+            helper.assertTrue(scheduler.getActiveBatchCount() == 0 && scheduler.getQueuedRecipeCount() == 1,
+                    "Initial input needs to be escrowed but not dispatched");
+
+            var changed = com.mib.modern_industrialization_beyond.processing.BatchRecipeSnapshot
+                    .capture(original.value(), level.registryAccess()).recipe();
+            var newOutput = aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant
+                    .of(net.minecraft.world.item.Items.DRAGON_EGG);
+            changed.itemOutputs = List.of(new MachineRecipe.ItemOutput(newOutput, 2, 1));
+            var replacement = new ArrayList<RecipeHolder<?>>();
+            for (var r : recipes) replacement.add(r.id().equals(original.id()) ? new RecipeHolder<>(original.id(), changed) : r);
+            try {
+                manager.replaceRecipes(replacement);
+                RecipeLookupCache.invalidateAll();
+                helper.assertTrue(!hatch.pushPattern(oldPattern, buildKeyCounterInputs(original.value(), 1)),
+                        "Stale encoded pattern was accepted after its output changed");
+                var newStack = encodeProcessingPattern(changed, 1);
+                hatch.getPatternInventory().setItemDirect(1, newStack);
+                var newPattern = PatternDetailsHelper.decodePattern(newStack, level);
+                helper.assertTrue(newPattern != null && hatch.pushPattern(newPattern, buildKeyCounterInputs(changed, 1)),
+                        "New recipe version was not admitted");
+                helper.assertTrue(scheduler.getQueuedRecipeCount() == 2, "Different versions merged before save");
+
+                // No live definition can help either queue after a scheduler save/load.
+                manager.replaceRecipes(recipes.stream().filter(r -> !r.id().equals(original.id())).toList());
+                RecipeLookupCache.invalidateAll();
+                scheduler.loadNbt(scheduler.toNbt(level.registryAccess()), level.registryAccess());
+                helper.assertTrue(scheduler.getQueuedRecipeCount() == 2, "Versioned queues merged after save/load");
+                var memory = rig.controller.getMemoryDatabase();
+                long changedFingerprint = com.mib.modern_industrialization_beyond.recipe.RecipeFingerprint.compute(changed);
+                memory.recordBatchCompletion(original.id(), changedFingerprint, 1, 20, level.getGameTime());
+                if (!runUntilIdle(helper, rig, 600)) return;
+                helper.assertTrue(memory.getRawEfficiencyTicks(original.id(), changedFingerprint) == 1,
+                        "Historical orders replaced the current recipe process memory");
+                for (var output : original.value().itemOutputs) {
+                    helper.assertTrue(getStoredInGrid(hatch, AEItemKey.of(output.variant().toStack(1))) == output.amount(),
+                            "Original output was lost or replaced across reload");
+                }
+                helper.assertTrue(getStoredInGrid(hatch, AEItemKey.of(newOutput.toStack(1))) == 2,
+                        "Replacement order did not use its own output exactly once");
+            } finally {
+                manager.replaceRecipes(recipes);
+                RecipeLookupCache.invalidateAll();
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void verifyLegacyQueuedEscrow(GameTestHelper helper) {
+        var original = findDeterministicItemAssemblerRecipe(helper);
+        if (original == null) return;
+        var rig = buildAe2AssemblerRig(helper, TechTier.IV, TechTier.IV, TechTier.IV,
+                MIBAE2Hatches.IV_ME_PATTERN_HATCH.block().get(), null);
+        if (rig == null) return;
+        helper.runAfterDelay(6, () -> {
+            var level = helper.getLevel();
+            var hatch = rig.primaryHatch;
+            var scheduler = rig.controller.getThreadScheduler();
+            var stack = encodeProcessingPattern(original.value(), 1);
+            hatch.getPatternInventory().setItemDirect(0, stack);
+            var pattern = PatternDetailsHelper.decodePattern(stack, level);
+            var materials = buildKeyCounterInputs(original.value(), 1);
+            helper.assertTrue(hatch.isNetworkOnline() && pattern != null && hatch.pushPattern(pattern, materials),
+                    "Fixture pattern was not admitted");
+            var saved = scheduler.toNbt(level.registryAccess());
+            saved.getList("queues", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).remove("admittedRecipe");
+            scheduler.loadNbt(saved, level.registryAccess());
+            for (int i = 0; i < 40; i++) {
+                refillEnergy(rig.energyInput);
+                rig.controller.tick();
+            }
+            helper.assertTrue(scheduler.getQueuedRecipeCount() == 1 && scheduler.getActiveBatchCount() == 0,
+                    "Legacy queue must not guess a recipe version");
+            helper.assertTrue(hatch.pushPattern(pattern, buildKeyCounterInputs(original.value(), 1))
+                            && scheduler.getQueuedRecipeCount() == 2,
+                    "Fresh queue should coexist with unversioned escrow");
+            var pos = rig.controller.getBlockPos();
+            String command = "mib_refund_legacy_queue " + pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            var source = level.getServer().createCommandSourceStack().withLevel(level);
+            var dispatcher = level.getServer().getCommands().getDispatcher();
+            try {
+                helper.assertTrue(!dispatcher.getRoot().getChild("mib_refund_legacy_queue").canUse(source.withPermission(0)),
+                        "Refund command must require operator permission");
+                helper.assertTrue(dispatcher.execute(command, source) == 1, "Legacy escrow was not refunded by command");
+                helper.assertTrue(dispatcher.execute(command, source) == 0, "Repeating refund command returned the same order");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+                throw new AssertionError("Legacy refund command failed", ex);
+            }
+            var expected = new KeyCounter();
+            for (var counter : materials) {
+                for (var entry : counter) expected.add(entry.getKey(), entry.getLongValue());
+            }
+            var stored = hatch.getGrid().getStorageService().getInventory().getAvailableStacks();
+            for (var entry : expected) {
+                helper.assertTrue(stored.get(entry.getKey()) == entry.getLongValue(),
+                        "Legacy input was not returned exactly once: " + entry.getKey());
+            }
+            helper.assertTrue(scheduler.getQueuedRecipeCount() == 1, "Legacy refund should keep the fresh queue only");
+            if (!runUntilIdle(helper, rig, 600)) return;
+            var output = original.value().itemOutputs.getFirst();
+            helper.assertTrue(getStoredInGrid(hatch, AEItemKey.of(output.variant().toStack(1))) == output.amount(),
+                    "Newly accepted order did not complete once after legacy refund");
             helper.succeed();
         });
     }

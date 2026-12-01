@@ -49,6 +49,12 @@ public final class BatchRecipeSnapshot {
         return encoded.copy();
     }
 
+    @Nullable
+    public static BatchRecipeSnapshot decode(CompoundTag raw, HolderLookup.Provider registries, List<MachineRecipeType> allowedTypes) {
+        var recipe = restore(raw, registries, allowedTypes);
+        return recipe == null ? null : new BatchRecipeSnapshot(raw.copy(), recipe);
+    }
+
     public MachineRecipe recipe() {
         return recipe;
     }

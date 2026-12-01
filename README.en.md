@@ -12,7 +12,7 @@ Modern Industrialization: Beyond (MIB) is a NeoForge add-on for [Modern Industri
 
 Use Minecraft **1.21.1**, Java **21**, and NeoForge. Place the main release JAR in the `mods` folder and use the same version on the client and server. Install Modern Industrialization and its dependencies, GrandPower and GuideME. This version was tested with NeoForge **21.1.267** and Modern Industrialization **2.5.13**.
 
-Finish all queued AE2 industrial pattern hatch orders before upgrading from 0.2.10-alpha or earlier. See [AE2 order ownership](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md).
+Finish all queued AE2 industrial pattern hatch orders before upgrading from 0.2.12-alpha or earlier. See [AE2 order ownership](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md).
 
 ## Build from source
 

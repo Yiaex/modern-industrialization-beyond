@@ -171,7 +171,12 @@ public final class StockMaintainController {
             }
             RecipeHolder<MachineRecipe> holder = RecipeLookupCache.getById(level, controller.getSupportedRecipeTypes(), rule.recipeId());
             if (holder == null) continue;
-            MachineRecipe recipe = holder.value();
+            var snapshot = RecipeLookupCache.getBatchSnapshot(level, holder);
+            if (snapshot == null) continue;
+            MachineRecipe recipe = snapshot.recipe();
+            if (!com.mib.modern_industrialization_beyond.progression.TierGateValidator.canMachineRunRecipe(
+                    caps.machineTier(), caps.singleRecipeMaxEu(), recipe)
+                    || !recipe.conditionsMatch(controller.getConditionContext())) continue;
             long outPerOp = outputAmountForKey(recipe, rule.targetKey());
             if (outPerOp <= 0L) continue;
 
@@ -199,7 +204,7 @@ public final class StockMaintainController {
                 continue;
             }
             scheduler.enqueueTask(rule.recipeId(), batchOps, pool,
-                    new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(hatchPos, hatch.returnIdentity()));
+                    new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(hatchPos, hatch.returnIdentity()), snapshot);
             return batchOps;
         }
         return 0;

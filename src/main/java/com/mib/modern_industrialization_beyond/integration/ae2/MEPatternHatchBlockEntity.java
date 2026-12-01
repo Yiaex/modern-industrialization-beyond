@@ -40,6 +40,7 @@ import com.mib.modern_industrialization_beyond.multiblock.MIBHatchTypes;
 import com.mib.modern_industrialization_beyond.processing.PendingOutputBuffer;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import com.mib.modern_industrialization_beyond.progression.TierGateValidator;
+import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
 import com.mib.modern_industrialization_beyond.scheduler.IsolatedInputPool;
 import com.mib.modern_industrialization_beyond.scheduler.ThreadScheduler;
 import java.util.ArrayList;
@@ -87,6 +88,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     private BeyondMultiblockBlockEntity boundController;
     private final Set<Integer> disabledSlots = new LinkedHashSet<>();
     private final List<IPatternDetails> availablePatterns = new ArrayList<>();
+    private long resolvedRecipeRevision = -1;
     private final Map<IPatternDetails, PatternRecipeResolver.Resolution> resolvedPatternMap = new HashMap<>();
     private final Map<Integer, PatternRecipeResolver.Resolution> slotResolutionCache = new HashMap<>();
 
@@ -296,6 +298,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (!(level instanceof ServerLevel serverLevel) || boundController == null) {
             return null;
         }
+        refreshIfRecipeRevisionChanged();
         PatternRecipeResolver.Resolution cached = slotResolutionCache.get(slot);
         if (cached != null) {
             return cached;
@@ -377,6 +380,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (level == null || level.isClientSide) {
             return;
         }
+        refreshIfRecipeRevisionChanged();
         if (level instanceof ServerLevel serverLevel && (serverLevel.getGameTime() & 31L) == 0L) {
             com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData.get(serverLevel)
                     .refundIfAvailable(serverLevel,
@@ -414,7 +418,12 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         }
     }
 
+    private void refreshIfRecipeRevisionChanged() {
+        if (resolvedRecipeRevision != RecipeLookupCache.revision()) refreshPatterns();
+    }
+
     public void refreshPatterns() {
+        resolvedRecipeRevision = RecipeLookupCache.revision();
         availablePatterns.clear();
         resolvedPatternMap.clear();
         slotResolutionCache.clear();
@@ -604,6 +613,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (isPatternExplicitlyDisabled(patternDetails)) {
             return false;
         }
+        refreshIfRecipeRevisionChanged();
         PatternRecipeResolver.Resolution resolution = resolvedPatternMap.computeIfAbsent(
                 patternDetails,
                 d -> PatternRecipeResolver.resolve(serverLevel, boundController.getSupportedRecipeTypes(), d));
@@ -641,14 +651,15 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         }
 
         int ops = resolution.patternMultiplier();
-        if (!deposited.simulateConsume(resolution.recipeHolder().value(), ops)) {
+        var snapshot = RecipeLookupCache.getBatchSnapshot(serverLevel, resolution.recipeHolder());
+        if (snapshot == null || !deposited.simulateConsume(snapshot.recipe(), ops)) {
             return false;
         }
 
-        // Merge into controller ThreadScheduler strictly by actual MI recipeId
+        // Keep accepted semantics even if a later reload changes or removes the recipe.
         ThreadScheduler scheduler = boundController.getThreadScheduler();
         scheduler.enqueueTask(resolution.recipeId(), ops, deposited,
-                new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(worldPosition, returnIdentity));
+                new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(worldPosition, returnIdentity), snapshot);
         boundController.setChanged();
         setChanged();
         return true;

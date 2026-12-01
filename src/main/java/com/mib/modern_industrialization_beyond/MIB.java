@@ -94,7 +94,10 @@ public final class MIB {
 
         NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, event -> RecipeLookupCache.invalidateAll());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.RegisterCommandsEvent.class,
-                event -> VeinRetrogenCommand.register(event.getDispatcher()));
+                event -> {
+                    VeinRetrogenCommand.register(event.getDispatcher());
+                    com.mib.modern_industrialization_beyond.integration.PatternQueueRefundCommand.register(event.getDispatcher());
+                });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, event -> {
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                 ConstructionTaskManager.get(serverLevel).tickLevel(serverLevel);

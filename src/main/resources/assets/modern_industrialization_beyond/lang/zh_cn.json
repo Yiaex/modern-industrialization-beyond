@@ -1,4 +1,6 @@
 {
+    "command.modern_industrialization_beyond.refund_legacy_queue.not_controller": "该位置没有已加载的 MIB 控制器。",
+    "command.modern_industrialization_beyond.refund_legacy_queue.result": "已将 %s 条旧队列退回原样板仓，或为原样板仓保存待退材料。",
     "itemGroup.modern_industrialization_beyond.main":  "现代工业化：超越",
     "tier.modern_industrialization_beyond.lv":  "LV（基础电气时代）",
     "tier.modern_industrialization_beyond.mv":  "MV（高级工业时代）",

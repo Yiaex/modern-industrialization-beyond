@@ -1,4 +1,6 @@
 {
+    "command.modern_industrialization_beyond.refund_legacy_queue.not_controller": "No loaded MIB controller at that position.",
+    "command.modern_industrialization_beyond.refund_legacy_queue.result": "Refunded or saved for the original hatch: %s legacy queue(s).",
     "itemGroup.modern_industrialization_beyond.main":  "Modern Industrialization: Beyond",
     "tier.modern_industrialization_beyond.lv":  "LV (Basic Electric Age)",
     "tier.modern_industrialization_beyond.mv":  "MV (Advanced Industrial Age)",
