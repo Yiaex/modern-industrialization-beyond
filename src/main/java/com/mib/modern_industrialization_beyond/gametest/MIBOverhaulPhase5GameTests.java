@@ -3,6 +3,7 @@ package com.mib.modern_industrialization_beyond.gametest;
 import aztech.modern_industrialization.MI;
 import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatch;
 import aztech.modern_industrialization.machines.blockentities.hatches.ItemHatch;
+import aztech.modern_industrialization.machines.init.MIMachineRecipeTypes;
 import aztech.modern_industrialization.machines.init.MultiblockHatches;
 import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant;
@@ -53,7 +54,8 @@ public final class MIBOverhaulPhase5GameTests {
     public static List<TestFunction> generatePhase5OverhaulTests() {
         return List.of(
                 testLarge("overhaul_p5_progression_reachability_and_no_cycles", MIBOverhaulPhase5GameTests::verifyProgressionReachability),
-                testLarge("overhaul_p5_v2_exclusive_property_recipes_execution", MIBOverhaulPhase5GameTests::verifyV2ExclusivePropertyRecipes));
+                testLarge("overhaul_p5_v2_exclusive_property_recipes_execution", MIBOverhaulPhase5GameTests::verifyV2ExclusivePropertyRecipes),
+                testLarge("hv_hull_has_no_assembler_bypass", MIBOverhaulPhase5GameTests::verifyHvHullGate));
     }
 
     private static TestFunction testLarge(String name, Consumer<GameTestHelper> body) {
@@ -70,6 +72,59 @@ public final class MIBOverhaulPhase5GameTests {
                 1,
                 false,
                 body);
+    }
+
+    /** Detect the alternate upstream machine recipe, not just the crafting-table override. */
+    private static void verifyHvHullGate(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Item hull = BuiltInRegistries.ITEM.get(MI.id("turbo_machine_hull"));
+        Item servo = MIBMaterials.PRECISION_SERVO_ASSEMBLY.get();
+        Item billet = MIBMaterials.HIGH_DENSITY_ALLOY_BILLET.get();
+        var assemblerId = MI.id("assembler_generated/electric_age/hull/turbo_machine_hull");
+        boolean foundAssembler = false;
+        boolean foundCrafting = false;
+        for (var holder : level.getRecipeManager().getRecipes()) {
+            var recipe = holder.value();
+            if (recipe instanceof MachineRecipe machine) {
+                if (machine.itemOutputs.stream().noneMatch(o -> o.variant().getItem() == hull)) continue;
+                if (recyclesTurboHatch(holder.id(), machine, hull)) continue;
+                foundAssembler |= holder.id().equals(assemblerId);
+                long servos = machine.itemInputs.stream()
+                        .filter(i -> requires(i.ingredient(), servo)).mapToLong(i -> i.amount()).sum();
+                long billets = machine.itemInputs.stream()
+                        .filter(i -> requires(i.ingredient(), billet)).mapToLong(i -> i.amount()).sum();
+                helper.assertTrue(servos == 2 && billets == 1, "HV hull machine-gate bypass: " + holder.id());
+            } else if (recipe.getResultItem(level.registryAccess()).is(hull)) {
+                foundCrafting |= holder.id().equals(MI.id("electric_age/hull/turbo_machine_hull_asbl"));
+                long servos = recipe.getIngredients().stream().filter(i -> requires(i, servo)).count();
+                long billets = recipe.getIngredients().stream().filter(i -> requires(i, billet)).count();
+                helper.assertTrue(servos == 2 && billets == 1, "HV hull crafting-gate bypass: " + holder.id());
+            }
+        }
+        helper.assertTrue(foundCrafting && foundAssembler, "Missing a normal HV hull recipe ID");
+        helper.succeed();
+    }
+
+    private static boolean recyclesTurboHatch(ResourceLocation id, MachineRecipe recipe, Item hull) {
+        String prefix = "hatches/turbo/unpacker/";
+        if (!MI.ID.equals(id.getNamespace()) || !id.getPath().startsWith(prefix)
+                || recipe.getType() != MIMachineRecipeTypes.UNPACKER || recipe.itemInputs.size() != 1) return false;
+        String name = id.getPath().substring(prefix.length());
+        String hatchId = switch (name) {
+            case "energy_input_hatch", "energy_output_hatch" -> "hv_" + name;
+            case "fluid_input_hatch", "fluid_output_hatch", "item_input_hatch", "item_output_hatch" -> "turbo_" + name;
+            default -> null;
+        };
+        if (hatchId == null) return false;
+        var input = recipe.itemInputs.getFirst();
+        return input.amount() == 1 && input.probability() == 1
+                && requires(input.ingredient(), BuiltInRegistries.ITEM.get(MI.id(hatchId)))
+                && recipe.itemOutputs.stream().filter(o -> o.variant().getItem() == hull).mapToInt(o -> o.amount()).sum() == 1;
+    }
+
+    private static boolean requires(Ingredient ingredient, Item item) {
+        var stacks = ingredient.getItems();
+        return stacks.length > 0 && java.util.Arrays.stream(stacks).allMatch(s -> s.is(item));
     }
 
     /**

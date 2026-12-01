@@ -3,6 +3,7 @@ package com.mib.modern_industrialization_beyond.gametest;
 import aztech.modern_industrialization.MI;
 import aztech.modern_industrialization.MIFluids;
 import aztech.modern_industrialization.inventory.MIInventory;
+import aztech.modern_industrialization.machines.blockentities.ElectricCraftingMachineBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.GeneratorMachineBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatch;
 import aztech.modern_industrialization.machines.blockentities.hatches.ItemHatch;
@@ -47,7 +48,8 @@ public final class MIBVoltageBootstrapGameTests {
     public static List<TestFunction> generateVoltageBootstrap() {
         return List.of(
                 test("voltage_bootstrap_lv_cupronickel_furnace", 800, MIBVoltageBootstrapGameTests::verifyLvFurnace),
-                test("voltage_bootstrap_mv_chromite_roaster", 250, MIBVoltageBootstrapGameTests::verifyMvStartup));
+                test("voltage_bootstrap_mv_chromite_roaster", 250, MIBVoltageBootstrapGameTests::verifyMvStartup),
+                test("voltage_bootstrap_lv_creosote_lubricant", 350, MIBVoltageBootstrapGameTests::verifyCreosoteLubricant));
     }
 
     private static TestFunction test(String name, int ticks, Consumer<GameTestHelper> test) {
@@ -168,6 +170,37 @@ public final class MIBVoltageBootstrapGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(roaster.getCompletedCycles() == 1
                                 && count(roaster.getInventory(), miItem("chromium_dust")) == 2,
                         "MV Steam Turbine and electrum cable have not powered chromite roasting"))
+                .thenSucceed();
+    }
+
+    /** Use a measured Coke Oven coproduct fixture instead of requiring a successful random roll. */
+    private static void verifyCreosoteLubricant(GameTestHelper helper) {
+        BlockPos turbinePos = new BlockPos(3, 2, 5);
+        helper.setBlock(turbinePos, BuiltInRegistries.BLOCK.get(MI.id("lv_steam_turbine")));
+        var turbine = (GeneratorMachineBlockEntity) helper.getBlockEntity(turbinePos);
+        Direction output = turbine.orientation.outputDirection;
+        BlockPos mixerPos = turbinePos.relative(output, 2);
+        helper.setBlock(mixerPos, BuiltInRegistries.BLOCK.get(MI.id("electric_mixer")));
+        var mixer = (ElectricCraftingMachineBlockEntity) helper.getBlockEntity(mixerPos);
+        placeCable(helper, turbinePos, output, new ItemStack(miItem("tin_cable")), mixerPos);
+
+        MIInventory inventory = mixer.getInventory();
+        var creosote = new FluidStack(MIFluids.CREOSOTE.asFluid(), 500);
+        var lubricant = new FluidStack(MIFluids.LUBRICANT.asFluid(), 500);
+        var fluids = inventory.fluidStorage.fluidHandler;
+        helper.assertTrue(fluids.fill(creosote, FluidAction.EXECUTE) == 500,
+                "Native mixer rejected 500 mB of creosote");
+
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> fillSteam(helper, turbine, 1024))
+                .thenExecuteAfter(120, () -> {
+                    helper.assertTrue(fluids.drain(lubricant, FluidAction.SIMULATE).isEmpty(),
+                            "Native mixer produced lubricant without redstone");
+                    insert(helper, inventory, new ItemStack(Items.REDSTONE));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        fluids.drain(lubricant.copyWithAmount(501), FluidAction.SIMULATE).getAmount() == 500,
+                        "Steam-powered mixer must produce exactly 500 mB of lubricant"))
                 .thenSucceed();
     }
 

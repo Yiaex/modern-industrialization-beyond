@@ -29,11 +29,27 @@ navigation:
 
 <Recipe id="modern_industrialization_beyond:crafting/small_roaster" />
 
-## 3. 扩建 MV，准备升入 HV
+## 3. 炼出首批不锈钢
 
-- **MV 阶段（128 EU/t，单线程 × 4 并行）**：铺开石油化工（聚乙烯、合成橡胶、润滑油），部署首批 **5 座 v2 建筑化大型机器**（大型组装机/粉碎机/压缩机/切割机/搅拌机），享受 100% 永久工艺记忆！
-- **MV 大型机专属产物（HV 毕业前置）**：
-  - 大型工业粉碎机（`研磨等级 >= 1`）→ **超细工业合金矿粉**
-  - 大型工业压缩机（`工作压力 >= 1`）→ **高密度工业合金坯**
-  - 大型工业组装机（`装配精度 >= 1`）→ **精密伺服执行器组件**
-  - 汇总上述大型机专属产物与数字电路，合成 **HV 涡轮机器外壳**！
+1. 在 MI 原版电动搅拌机里，用 **6 份铁粉、1 份铬粉、1 份镍粉、1 份锰粉**混合成 9 份不锈钢粉（2 EU/t）。铁粉和镍粉也符合因瓦合金配方。第一批用不锈钢粉的配方转移功能锁定搅拌机。已有不锈钢粉时也能手动设置：一格输出锁成不锈钢粉，另一格锁为空。粗镍可直接粉碎。缺锰时，可继续用小型焙烧炉焙烧洗选铬铁矿粉，每批有 **30% 概率**副产锰粉，记得留存。
+2. 用前面炼铝的**白铜线圈电力高炉**处理不锈钢粉，需 **32 EU/t**。产物是**热不锈钢锭**，还不能拿去做零件。
+3. 用铝阶段的部件搭建 MI 原版[真空冷却机](../midgame/stainless_steel.md)。用防冻外壳、物品输入和输出仓、**低压能量输入仓**成型，接锡缆后，以 **32 EU/t** 冷却热锭。这道配方不用输送冷却液，也不需要 HV 大型真空冷冻机。
+
+<Recipe id="modern_industrialization:alloy/mixer/stainless_steel/dust" />
+<Recipe id="modern_industrialization:materials/stainless_steel/blast_furnace/dust" />
+<Recipe id="modern_industrialization:materials/stainless_steel/vacuum_freezer/hot_ingot" />
+
+## 4. 准备第一台 HV 涡轮机器框架
+
+MV 大型机器为单线程、每线程最多 4 并行。优先建下列三座，再按需添置大型切割机、搅拌机及石油化工产线。
+
+不要把**不锈钢粉**全烧成锭，留一部分做合金坯。大型工业粉碎机（研磨等级 ≥ 1）把钢粉、铝粉制成超细工业合金矿粉。大型工业压缩机（工作压力 ≥ 1）以 **64 EU/t** 把 4 份超细粉、2 份不锈钢粉压成 2 个高密度工业合金坯。
+
+保留蒸汽时代焦炉的**杂酚油**。煤或煤粉焦化每批有 50% 概率副产 500 mB 杂酚油；在搅拌机里用 **500 mB 杂酚油 + 1 个红石**，以 **2 EU/t** 制出 500 mB 润滑剂。MI 默认配置下，还可以离心可堆肥物获得植物油，再用 1,000 mB 植物油和 1 个红石混配。两条路线都不必先造蒸馏塔。
+
+大型工业组装机（装配精度 ≥ 1）以 **64 EU/t** 运行一次，消耗 **100 mB 润滑剂**，就能制出首个 HV 框架需要的 **2 个精密伺服执行器组件**。再配上 1 个高密度工业合金坯、1 个数字电路、2 个钠电池、1 个涡轮机器外壳和 2 根铝线缆，即可合成。工作台和组装机都不能跳过伺服组件和合金坯。
+
+<Recipe id="modern_industrialization:materials/mixer/lubricant" />
+<Recipe id="modern_industrialization_beyond:assembler/precision_servo_assembly" />
+<Recipe id="modern_industrialization_beyond:compressor/high_density_alloy_billet" />
+<Recipe id="modern_industrialization:electric_age/hull/turbo_machine_hull_asbl" />
