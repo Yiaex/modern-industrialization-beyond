@@ -11,8 +11,23 @@ navigation:
     <MultiblockShape controller="modern_industrialization_beyond:precision_manufacturing_center" />
 </GameScene>
 
-## 4 Interdependent Production Lines
-1. **Electronic-Grade Silicon**: Refine Silicon Ingots → **High-Purity Silicon Ingots** → slice in Large Cutting Machine (`cutting_precision >= 1`) into 4× **Monocrystalline Silicon Wafers**.
-2. **Lithography Chemistry**: EV Distillation Tower (`tower_height >= 2`) supplies **Photoresist Fluid**; HV Large Chemical Reactor (`pressure_tier >= 1`) supplies **Electronic-Grade Etchant**.
-3. **Precision Metallurgy**: Smelt **Superalloy Coils (5400K)** in your Large Blast Furnace (`>=3600K` Nichrome Coils).
-4. **Cleanroom Photolithography**: Inside the 7×5×7 **IV Precision Manufacturing Center** (`cleanroom_level >= 1`), combine Wafers + Photoresist + Etchant → **Photolithography Microprocessors** → craft the **IV Multicore Processor** (**unlocking 2 independent logical threads for the first time!**) and **LuV Machine Hulls**!
+## Start the first cleanroom
+
+Build the controller and filters in the EV Industrial Assembly Line. The 7×5×7 IV structure needs **16 installed cleanroom filters**, separate from the two consumed by the controller recipe. Put a spare **EV parallel core** in the roof. Put a matching IV casing in the processor position for the initial single thread; the IV processor is an upgrade, not a startup part.
+
+For startup, the MI Large Diesel Generator can power a native **EV energy input hatch** using annealed copper cable. Use IV casings for the center. The hatch must match its cable; the casings and cleanroom still decide which recipes can run.
+
+## Make the first chip from silicon
+
+1. Process 4 silicon ingots in two 512 EU/t runs for 2 high-purity ingots.
+2. Run the 1,024 EU/t wafer recipe with the actual ingots and 100 mB photoresist. It produces 4 monocrystalline wafers.
+3. With 2 wafers, 2 processing units and 200 mB soldering alloy, run the **2,048 EU/t** base recipe for 1 photolithography microprocessor. It does not use etchant. At base speed, the whole route takes 1,064,960 EU and leaves 2 wafers. The test powered it with 1,332 mB of diesel.
+
+The optional **4,096 EU/t** etch recipe gives 2 chips from the same item inputs. It replaces solder with 250 mB each photoresist and electronic etchant, and requires assembly precision 2. The EV Large Distillation Tower supplies photoresist; the HV Large Chemical Reactor supplies etchant.
+
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/high_purity_silicon_ingot" />
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/monocrystalline_silicon_wafer" />
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/photolithography_microprocessor" />
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/photolithography_microprocessor_etch" />
+
+The IV multicore processor unlocks a second logical thread. Each thread handles a different recipe with its own parallel copies. Keep a spare if you plan to use one to build the LuV controller.

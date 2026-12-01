@@ -133,7 +133,7 @@ public final class MIBEvPowerGameTests {
                 .thenSucceed();
     }
 
-    private static NativeEvCircuit buildNativeEvCircuit(GameTestHelper helper) {
+    static NativeEvGenerator buildNativeEvGenerator(GameTestHelper helper) {
         Item pump = miItem("advanced_pump");
         Item motor = miItem("advanced_motor");
         Item gears = miItem("titanium_gear");
@@ -165,7 +165,12 @@ public final class MIBEvPowerGameTests {
         var out = ((EnergyHatch) helper.getBlockEntity(outputPos)).getEnergyComponent();
         faceOutputHatchSouth(helper, outputPos);
         var fuel = (FluidHatch) helper.getBlockEntity(fuelPos);
+        return new NativeEvGenerator(fuel.getInventory(), out, outputPos);
+    }
 
+    private static NativeEvCircuit buildNativeEvCircuit(GameTestHelper helper) {
+        var generator = buildNativeEvGenerator(helper);
+        var outputPos = generator.outputPos();
         var left = buildEvLoad(helper, new BlockPos(5, 3, 7));
         var right = buildEvLoad(helper, new BlockPos(11, 3, 7));
         var cable = miItem("annealed_copper_cable").getDefaultInstance();
@@ -180,7 +185,7 @@ public final class MIBEvPowerGameTests {
         }
         for (var load : List.of(left, right)) usePipeItem(helper, load.power(), Direction.SOUTH, cable);
 
-        return new NativeEvCircuit(fuel.getInventory(), out, left, right);
+        return new NativeEvCircuit(generator.fuel(), generator.out(), left, right);
     }
 
     private static void verifyNativeEvLoad(GameTestHelper helper) {
@@ -380,6 +385,8 @@ public final class MIBEvPowerGameTests {
         }
     }
 
+    record NativeEvGenerator(MIInventory fuel, EnergyComponent out, BlockPos outputPos) {}
+
     private record NativeEvCircuit(MIInventory fuel, EnergyComponent out, EvLoad left, EvLoad right) {
         long storedEu() {
             return out.getEu() + left.hatch().getEnergyComponent().getEu() + right.hatch().getEnergyComponent().getEu();
@@ -488,7 +495,7 @@ public final class MIBEvPowerGameTests {
         return StructureVariant.toWorldPos(origin, Direction.NORTH, new BlockPos(x, y, z));
     }
 
-    private static void usePipeItem(GameTestHelper helper, BlockPos source, Direction face, ItemStack stack) {
+    static void usePipeItem(GameTestHelper helper, BlockPos source, Direction face, ItemStack stack) {
         var level = helper.getLevel();
         var player = FakePlayerFactory.getMinecraft(level);
         ItemStack previous = player.getItemInHand(InteractionHand.MAIN_HAND);
