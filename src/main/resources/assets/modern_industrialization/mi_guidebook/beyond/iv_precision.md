@@ -30,4 +30,12 @@ The optional **4,096 EU/t** etch recipe gives 2 chips from the same item inputs.
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/photolithography_microprocessor" />
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/photolithography_microprocessor_etch" />
 
-The IV multicore processor unlocks a second logical thread. Each thread handles a different recipe with its own parallel copies. Keep a spare if you plan to use one to build the LuV controller.
+## Unlock the second thread
+
+The IV multicore processor needs 4 photolithography microprocessors, 4 processing units, 1 IV hull and 500 mB solder. If you make all 4 chips with the base solder recipe, budget 8 wafers, 12 processing units and 1,300 mB solder across the two steps.
+
+Install the processor in place of the IV casing at the rear processor slot. Each thread runs its own recipe and applies the parallel limit separately. With a limit of 2, our test ran 2 wafer batches and 2 chip batches at the same time. If only the wafer recipe has inputs, the second thread stays idle. Give the chip thread its own wafers instead of making it wait for the wafer thread.
+
+The LuV controller consumes an IV multicore processor. Make a spare if you want to keep the IV center running two threads.
+
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/iv_multicore_processor" />

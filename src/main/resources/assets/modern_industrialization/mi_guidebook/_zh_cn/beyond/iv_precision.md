@@ -30,4 +30,12 @@ navigation:
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/photolithography_microprocessor" />
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/photolithography_microprocessor_etch" />
 
-装上 IV 多核处理器才解锁第二条逻辑线程。每条线程运行不同配方，并各自执行并行批次。推进 LuV 时，控制器会消耗处理器，想保留 IV 双线程就另做一个。
+## 解锁第二条线程
+
+IV 多核处理器用 4 颗光刻微处理器、4 个处理单元、1 个 IV 框架和 500 mB 焊料。若四颗芯片也走基础焊料配方，两步合计用 8 片晶圆、12 个处理单元和 1,300 mB 焊料。
+
+把处理器装到背面的处理器槽，换下此前放的 IV 外壳。每条线程各跑一种不同配方，并分别应用并行上限。实测并行限为 2 时，晶圆和芯片各同时加工两份；只供晶圆配方时，第二线程仍空闲。想让两条线同时启动，记得提前给芯片线程准备晶圆。
+
+推进 LuV 时控制器会消耗一个 IV 多核处理器；想保留 IV 的双线程就另做一个。
+
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/iv_multicore_processor" />
