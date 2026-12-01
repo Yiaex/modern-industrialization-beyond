@@ -23,6 +23,10 @@ Use 8 carbon dust and 250 mB of that precursor to make 2 graphene sheets. With o
 
 The following wire batch is a separate power step: 4 graphene sheets plus 1 IV lithography chip gives 2 nanotube fibers and 2 nano superconductor wires, and requires **32,768 EU/t** at base. Do not budget that as continuous output from one Large Diesel Generator.
 
+## Make the first wire batch with stored power
+
+A single native Large Diesel Generator can complete **one** wire batch with a full EV input hatch, not keep it running continuously. Before inserting the IV chip, fill the input hatch to **4,915,200 EU**. From an empty hatch that took **6,144 mB diesel**. Then insert the chip and supply another **4,916 mB diesel** while processing. The batch consumes 32,768 EU/t for 240 ticks; its generator supplies 16,384 EU/t, and the hatch provides the rest. This test ended with 983,680 EU in the inlet. Let it recharge before repeating or build a larger power supply.
+
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/vacuum_chamber_module" />
 <Recipe id="modern_industrialization_beyond:distillation_tower/high_purity_lithography_cracking" />
 <Recipe id="modern_industrialization_beyond:nano_manufacturing/graphene_sheet" />

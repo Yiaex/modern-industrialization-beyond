@@ -23,6 +23,10 @@ navigation:
 
 纳米超导线是下一档用电负载：4 片石墨烯和 1 颗 IV 光刻微处理器做出 2 份碳纳米管纤维及 2 根纳米超导线，基础功率 **32,768 EU/t**，不能按一台大型柴油发电机的持续输出估算。
 
+## 先充满 EV 仓，再做第一批纳米超导线
+
+单台原版大型柴油发电机加满电的 EV 输入仓可以完成**一批**，不是持续产能。先不放 IV 芯片，由发电机把输入仓充到 **4,915,200 EU**；从空仓起实耗 **6,144 mB 柴油**。再放芯片，同时补 **4,916 mB 柴油**。这批配方 240 刻每刻用 32,768 EU，发电机同期提供 16,384 EU/t，缺口由输入仓补齐，实测结束时输入仓还剩 983,680 EU。下一批开机前先回充，或扩大发电能力。
+
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/vacuum_chamber_module" />
 <Recipe id="modern_industrialization_beyond:distillation_tower/high_purity_lithography_cracking" />
 <Recipe id="modern_industrialization_beyond:nano_manufacturing/graphene_sheet" />
