@@ -6,6 +6,29 @@ navigation:
 ---
 
 # Energy Engineering & Multi-Energy-Hatch Balance
+
+## Starter steam: from coal and water to power
+
+Put water and solid fuel into a [bronze or steel boiler](../steam_age/bronze_boiler.md). Steam only starts after the boiler heats up. Use a [fluid pipe](../steam_age/pipes.md) to carry the steam to the turbine. Connect both pipe ends and use the wrench to set the boiler-side end to **Extract** and the turbine-side end to **Insert**. A new endpoint starts in Insert mode. The boiler's auto-output switch alone does not push steam into an MI fluid pipe. Keep the water line separate from the steam line. Run a tin cable from the LV turbine's marked power output to a low-voltage machine.
+
+<Recipe id="modern_industrialization:steam_age/bronze/boiler_asbl" />
+<Recipe id="modern_industrialization:steam_age/steel/boiler_asbl" />
+
+| Component | Maximum rate with the default MI settings |
+| --- | ---: |
+| Bronze boiler at full heat | 8 mB of steam/t |
+| Steel boiler at full heat | 16 mB of steam/t |
+| LV Steam Turbine on tin cable | 32 EU/t |
+| MV Steam Turbine on electrum cable | 128 EU/t |
+
+Steam turbines produce one EU per mB of regular steam. A bronze boiler can start a low-draw LV recipe but cannot continuously feed a turbine at its 32 EU/t nameplate. Four hot bronze boilers or two hot steel boilers are the theoretical steam minimum for full-rate LV, with no margin for heat-up or interruptions. Run lower-draw recipes first, or size a larger steam supply before expecting full load. A tank can smooth short interruptions; it doesn't increase sustained production.
+
+For a bigger line, the native [Large Steam Boiler](../electric_age/large_steam_boiler.md) is rated for up to 256 mB/t at full heat. Plan a steady fuel supply and steady demand before upgrading; the larger boiler wastes heat when underused.
+
+**Troubleshoot in order:** check for water and fuel, then check steam in the boiler and turbine, then check the turbine's output face and cable tier. If the machine runs but repeatedly pauses, compare its EU/t draw against delivered steam, not the turbine label.
+
+## Energy hatches and multithreading
+
 - **64-bit `long` Safe Power Architecture**: All EU calculations across LV (`32 EU/t`) through ST (`1,024,000,000 EU/t`, capacity > 600 billion EU) use clamped 64-bit `long` arithmetic with zero overflow.
 - **Fair Multithread Power Distribution**: Under insufficient power, active logical threads receive strictly proportional energy shares — never starving slower or lower-priority threads.
 - **Multi-Energy-Hatch Anti-Bypass Rule**: Installing multiple lower-tier hatches (e.g., 4× LV Energy Hatches) or higher-tier hatches (e.g., 4× EV Hatches on an MV casing machine) **NEVER bypasses the machine's uniform casing tier voltage cap (`singleRecipeMaxEu`) or recipe tier gates**. Multiple hatches help feed high parallel × multithread power draw legitimately up to `casingTierEu × parallel × threads`!

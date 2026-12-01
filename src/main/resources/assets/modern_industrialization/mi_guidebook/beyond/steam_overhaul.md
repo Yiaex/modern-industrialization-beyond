@@ -10,7 +10,7 @@ navigation:
 
 ## 1. Make coke dust before steel
 
-Set up bronze machining and a [Coke Oven](../steam_age/coke_oven.md). Run the oven on steam. You can put coal dust into the oven for coke dust, or grind the coke it makes from coal. Keep some coke dust: it goes into furnace seals, your first steel, and raw synthetic oil.
+Set up bronze machining and a [Coke Oven](../steam_age/coke_oven.md). Run the oven on steam. For boiler hookup and steam budgets, see [Energy Engineering](energy_engineering.md). You can put coal dust into the oven for coke dust, or grind the coke it makes from coal. Keep some coke dust: it goes into furnace seals, your first steel, and raw synthetic oil.
 
 ## 2. Build the Steam Blast Furnace
 
