@@ -32,8 +32,8 @@ public final class MIBMultiblockJeiRecipe {
     private com.mib.modern_industrialization_beyond.visual.VisualFrameProfile previewFrame = null;
 
     // Camera state
-    private float yaw = 35.0f;
-    private float pitch = 24.0f;
+    private float yaw = Multiblock3DRenderer.DEFAULT_YAW;
+    private float pitch = Multiblock3DRenderer.DEFAULT_PITCH;
     private float zoom;
     private int sliceMaxY;
     private boolean singleLayerOnly = false;
@@ -122,8 +122,8 @@ public final class MIBMultiblockJeiRecipe {
 
     public void resetCamera() {
         StructureVariant v = currentVariant();
-        this.yaw = 35.0f;
-        this.pitch = 24.0f;
+        this.yaw = Multiblock3DRenderer.DEFAULT_YAW;
+        this.pitch = Multiblock3DRenderer.DEFAULT_PITCH;
         this.zoom = Multiblock3DRenderer.computeAutoFitZoom(v, yaw, pitch, VIEWPORT_W, VIEWPORT_H);
         this.sliceMaxY = v.maxY();
         this.singleLayerOnly = false;

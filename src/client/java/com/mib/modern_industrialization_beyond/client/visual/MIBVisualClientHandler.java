@@ -1,8 +1,10 @@
 package com.mib.modern_industrialization_beyond.client.visual;
 
 import aztech.modern_industrialization.client.machines.models.MachineBakedModel;
+import aztech.modern_industrialization.client.machines.models.UseBlockModelBakedModel;
 import aztech.modern_industrialization.machines.MachineBlock;
 import aztech.modern_industrialization.machines.models.MachineCasing;
+import aztech.modern_industrialization.machines.models.MachineCasings;
 import aztech.modern_industrialization.machines.multiblocks.HatchBlockEntity;
 import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.config.MIBClientConfig;
@@ -67,6 +69,7 @@ public final class MIBVisualClientHandler {
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
             ConnectedFrameBakedModel.clearCache();
             MultiblockOwnershipTracker.clearAllClient();
+            com.mib.modern_industrialization_beyond.client.structure.Multiblock3DRenderer.clearPreviewCache();
         });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, MIBVisualClientHandler::onClientTick);
         VisualClientBridge.setRegionRemeshHook(MIBVisualClientHandler::remeshRegionOnClient);
@@ -138,6 +141,21 @@ public final class MIBVisualClientHandler {
                         mibWrapped++;
                     }
                 }
+            }
+        }
+
+        // MachineBakedModel fetches casing models by standalone ID, not by blockstate.
+        // Wrap the casing geometry independently so the controller's original overlays stay intact.
+        for (MachineCasing casing : MachineCasings.registeredCasings.values()) {
+            var surface = MIBVisualRegistry.profileOfCasing(casing);
+            if (surface == null || surface.renderStrategy() == SurfaceMaterialProfile.RenderStrategy.NATIVE_SPRITE_TRANSITION_ONLY) {
+                continue;
+            }
+            var id = MachineBakedModel.getCasingModelId(casing);
+            var original = models.get(id);
+            if (original != null && !(original instanceof ConnectedFrameBakedModel)
+                    && !(original instanceof UseBlockModelBakedModel)) {
+                models.put(id, new ConnectedFrameBakedModel(original, surface));
             }
         }
 

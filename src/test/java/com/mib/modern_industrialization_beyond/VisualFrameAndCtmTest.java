@@ -522,7 +522,6 @@ class VisualFrameAndCtmTest {
         JsonObject zh = JsonParser.parseString(Files.readString(mibAssets.resolve("lang/zh_cn.json"), StandardCharsets.UTF_8)).getAsJsonObject();
 
         Set<String> seenCasingMaterialIds = new HashSet<>();
-        List<int[]> avgCenterRgb = new java.util.ArrayList<>();
         List<String> tierLabels = new java.util.ArrayList<>();
 
         SurfaceMaterialProfile structuralFrame = MIBVisualRegistry.profileOfBlockId(
@@ -587,29 +586,47 @@ class VisualFrameAndCtmTest {
             assertEquals("modern_industrialization:use_block_model", bridgeJson.get("loader").getAsString());
             assertEquals("modern_industrialization_beyond:" + bp, bridgeJson.get("block").getAsString());
 
-            BufferedImage centerImg = ImageIO.read(mibAssets.resolve("textures/block/ctm/" + ctmFolder + "/center.png").toFile());
-            long sr = 0, sg = 0, sb = 0;
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 16; x++) {
-                    int rgb = centerImg.getRGB(x, y);
-                    sr += (rgb >> 16) & 0xFF;
-                    sg += (rgb >> 8) & 0xFF;
-                    sb += rgb & 0xFF;
-                }
-            }
-            avgCenterRgb.add(new int[] { (int) (sr / 256), (int) (sg / 256), (int) (sb / 256) });
             tierLabels.add(bp);
         }
 
         assertEquals(9, seenCasingMaterialIds.size());
-        for (int i = 0; i < avgCenterRgb.size(); i++) {
-            for (int j = i + 1; j < avgCenterRgb.size(); j++) {
-                int[] c1 = avgCenterRgb.get(i);
-                int[] c2 = avgCenterRgb.get(j);
-                double dist = Math.hypot(Math.hypot(c1[0] - c2[0], c1[1] - c2[1]), c1[2] - c2[2]);
-                assertTrue(dist >= 32.0,
-                        "Industrial Casings " + tierLabels.get(i) + " and " + tierLabels.get(j)
-                                + " are too visually similar (RGB distance=" + dist + ")");
+        // MI's gray LV/MV/HV hulls are deliberately similar in mean RGB. Tier identity is
+        // now expressed by the four individually resolved indicator pixels, not an unrelated tint.
+        Set<Integer> tierMarkers = new HashSet<>();
+        for (String label : tierLabels) {
+            String tier = label.substring(0, label.indexOf('_'));
+            BufferedImage panel = ImageIO.read(mibAssets.resolve("textures/block/ctm/casing_" + tier + "/center.png").toFile());
+            int idle = panel.getRGB(6, 9);
+            int mask = 0;
+            for (int bit = 0; bit < 4; bit++) {
+                if (panel.getRGB(6 + bit, 6) != idle) mask |= 1 << bit;
+            }
+            assertEquals(TechTier.byName(tier).orElseThrow().tierNumber(), mask, "tier indicator: " + label);
+            assertTrue(tierMarkers.add(mask), "Tier indicator not distinct: " + label);
+        }
+    }
+
+    @Test
+    void connectedTextureBordersAreIdenticalForAllInterchangeableTiles() throws IOException {
+        Path root = Path.of("src/main/resources/assets/modern_industrialization_beyond/textures/block/ctm");
+        try (var dirs = Files.list(root)) {
+            for (Path dir : dirs.filter(Files::isDirectory).toList()) {
+                Path centerPath = dir.resolve("center.png");
+                if (!Files.isRegularFile(centerPath)) continue;
+                BufferedImage center = ImageIO.read(centerPath.toFile());
+                for (String name : List.of("horizontal", "vertical", "center", "inner_corner")) {
+                    BufferedImage image = ImageIO.read(dir.resolve(name + ".png").toFile());
+                    for (int i = 0; i < 16; i++) {
+                        if (!name.equals("vertical")) {
+                            assertEquals(center.getRGB(0, i), image.getRGB(0, i), dir + "/" + name + " left " + i);
+                            assertEquals(center.getRGB(0, i), image.getRGB(15, i), dir + "/" + name + " right " + i);
+                        }
+                        if (!name.equals("horizontal")) {
+                            assertEquals(center.getRGB(i, 0), image.getRGB(i, 0), dir + "/" + name + " top " + i);
+                            assertEquals(center.getRGB(i, 0), image.getRGB(i, 15), dir + "/" + name + " bottom " + i);
+                        }
+                    }
+                }
             }
         }
     }

@@ -1384,6 +1384,20 @@ public final class MIBVisualFrameGameTests {
             return;
         }
 
+        // Frostproof MI controllers fall back to their model casing when ModelData is null.
+        // The casing must be visible to its coplanar neighbors too, or the seam is one-sided.
+        BlockPos freezerControl = helper.absolutePos(freezer1CtrlRel);
+        var freezerSurface = MIBVisualRegistry.profileAt(level, freezerControl);
+        for (var direction : new Direction[] {Direction.UP, Direction.DOWN, Direction.EAST, Direction.WEST}) {
+            // GameTest structures may be rotated; use the direction from the template in world space.
+            BlockPos neighbor = helper.absolutePos(freezer1CtrlRel.relative(direction));
+            if (!VisualRelationResolver.resolve(freezerSurface, oF1, MIBVisualRegistry.profileAt(level, neighbor),
+                    MultiblockOwnershipIndex.ownerAt(level, neighbor), false).isFullConnect()) {
+                helper.fail("MI Vacuum Freezer casing must connect to controller at " + direction);
+                return;
+            }
+        }
+
         // 1. Inside MI Advanced Large Steam Boiler: discover real adjacent casing/splice/pipe pairs dynamically
         //    from the formed structure so every actual MI boiler topology is verified!
         boolean verifiedBoilerFullConnect = false;

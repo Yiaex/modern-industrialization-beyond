@@ -343,9 +343,15 @@ public final class MIBVisualRegistry {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof MachineBlockEntity mbe) {
             MachineModelClientData data = mbe.getMachineModelData();
-            SurfaceMaterialProfile casingProfile = (data != null && data.casing != null)
-                    ? profileOfCasing(data.casing)
-                    : null;
+            MachineCasing effectiveCasing = data == null ? null : data.casing;
+            // Native MI controllers may intentionally leave ModelData.casing null: their
+            // BakedModel supplies its own casing, while the registered shape supplies the
+            // equivalent material to neighboring faces. Without this, CTM is one-sided.
+            if (effectiveCasing == null && mbe instanceof aztech.modern_industrialization.machines.multiblocks.MultiblockMachineBlockEntity multi) {
+                var shape = multi.getActiveShape();
+                if (shape != null) effectiveCasing = shape.hatchCasing;
+            }
+            SurfaceMaterialProfile casingProfile = effectiveCasing == null ? null : profileOfCasing(effectiveCasing);
             if (be instanceof HatchBlockEntity hatch) {
                 if (casingProfile != null) {
                     // Linked hatch shares the parent multiblock's EXACT materialId for seamless FULL_CONNECT

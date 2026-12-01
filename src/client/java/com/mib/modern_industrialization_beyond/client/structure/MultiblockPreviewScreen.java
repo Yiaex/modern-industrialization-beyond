@@ -57,8 +57,8 @@ public final class MultiblockPreviewScreen extends Screen {
     private com.mib.modern_industrialization_beyond.visual.VisualFrameProfile previewFrame = null;
 
     // Interactive 3D camera state
-    private float yaw = 35.0f;
-    private float pitch = 24.0f;
+    private float yaw = Multiblock3DRenderer.DEFAULT_YAW;
+    private float pitch = Multiblock3DRenderer.DEFAULT_PITCH;
     private float zoom = 14.0f;
     private float panX = 0.0f;
     private float panY = 0.0f;
@@ -160,8 +160,8 @@ public final class MultiblockPreviewScreen extends Screen {
 
     private void resetCameraForCurrentVariant() {
         StructureVariant v = currentVariant();
-        this.yaw = 35.0f;
-        this.pitch = 24.0f;
+        this.yaw = Multiblock3DRenderer.DEFAULT_YAW;
+        this.pitch = Multiblock3DRenderer.DEFAULT_PITCH;
         this.zoom = Multiblock3DRenderer.computeAutoFitZoom(v, yaw, pitch, Math.max(140, viewW), Math.max(140, viewH));
         this.panX = 0.0f;
         this.panY = 0.0f;
@@ -1004,7 +1004,7 @@ public final class MultiblockPreviewScreen extends Screen {
     @Nullable
     private StructureCell pickCell(double mouseX, double mouseY) {
         return Multiblock3DRenderer.pickBlock(
-                definition, currentVariant(), previewTier,
+                definition, currentVariant(), previewTier, previewFrame,
                 viewX, viewY, viewW, viewH,
                 yaw, pitch, zoom, panX, panY,
                 sliceMaxY, singleLayerOnly, hideCasings, highlightRole,

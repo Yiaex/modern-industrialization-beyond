@@ -36,6 +36,18 @@ class PowerDistributorTest {
     }
 
     @Test
+    void multipleRemainderUnitsDoNotStarveTheMiddleThread() {
+        long[] totals = new long[3];
+        int cursor = 0;
+        for (int tick = 0; tick < 60; tick++) {
+            var result = PowerDistributor.allocate(new long[]{1, 1, 1}, 2, cursor);
+            cursor = result.nextRoundRobinIndex();
+            for (int i = 0; i < totals.length; i++) totals[i] += result.allocations()[i];
+        }
+        assertArrayEquals(new long[]{40, 40, 40}, totals);
+    }
+
+    @Test
     void stScale32ThreadsNeverOverflowOrExceedBudget() {
         long[] demands = new long[32];
         // 512 parallel * 500M EU/t per thread = 256B EU/t per thread, 8.192T total demand

@@ -14,10 +14,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Safe, opt-in legacy-save retrogen command ({@code /mib_retrogen <regionRadius>}).
+ * Opt-in legacy-save retrogen command ({@code /mib_retrogen <regionRadius>}).
  * Disabled by default in {@link MIBWorldgenConfig#enableRetrogenCommand}.
- * Strictly replaces only natural host rock (stone/deepslate/netherrack/end_stone),
- * never touches buildings or existing ores, and deduplicates processed chunks via SavedData.
+ * Replaces matching host rock states, including player-placed rock; back up first.
+ * Deduplicates processed chunks via SavedData.
  */
 public final class VeinRetrogenCommand {
     private VeinRetrogenCommand() {}

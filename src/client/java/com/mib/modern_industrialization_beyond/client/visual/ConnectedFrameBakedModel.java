@@ -1,6 +1,8 @@
 package com.mib.modern_industrialization_beyond.client.visual;
 
 import aztech.modern_industrialization.client.util.ModelHelper;
+import aztech.modern_industrialization.client.machines.models.MachineBakedModel;
+import aztech.modern_industrialization.client.machines.models.UseBlockModelBakedModel;
 import aztech.modern_industrialization.machines.models.MachineModelClientData;
 import aztech.modern_industrialization.machines.multiblocks.HatchBlockEntity;
 import com.mib.modern_industrialization_beyond.MIB;
@@ -109,6 +111,9 @@ public final class ConnectedFrameBakedModel implements IDynamicBakedModel {
 
         // Preserve any base ModelData produced by wrapped models (e.g. MI MachineBakedModel for hatches!)
         ModelData baseData = original.getModelData(level, pos, state, existingData);
+        if (baseData.has(ConnectedTextureData.VISUAL_NEIGHBORS)) {
+            return baseData;
+        }
         SurfaceMaterialProfile self = resolveLiveSelfProfile(level, pos, baseData);
         StructureOwnerId selfOwner = MultiblockOwnershipIndex.ownerAt(level, pos);
         PackedVisualNeighbors packed = PackedVisualNeighbors.compute(
@@ -165,7 +170,22 @@ public final class ConnectedFrameBakedModel implements IDynamicBakedModel {
         if (side == null) {
             return original.getQuads(state, null, rand, modelData, renderType);
         }
-
+        // A machine wrapper only handles optional hatch trim; never replace machine quads
+        // (controller face, machine ports or output arrows) with a full casing face.
+        if (original instanceof MachineBakedModel machine) {
+            var data = modelData.get(MachineModelClientData.KEY);
+            var casing = data != null && data.casing != null ? data.casing : machine.getBaseCasing();
+            var casingModel = MachineBakedModel.getCasingModel(casing);
+            if (casingModel instanceof ConnectedFrameBakedModel
+                    || casingModel instanceof UseBlockModelBakedModel imitation
+                    && MIBVisualRegistry.profileOfBlock(imitation.getTargetState().getBlock()) != null) {
+                return original.getQuads(state, side, rand, modelData, renderType);
+            }
+            var quads = original.getQuads(state, side, rand, modelData, renderType);
+            int transitions = MIBClientConfig.isCrossMaterialTransitionsEnabled()
+                    ? resolveNeighbors(modelData).unpackFaceTransitions(side) : 0;
+            return transitions == 0 ? quads : appendTransitions(quads, side, transitions);
+        }
         SurfaceMaterialProfile activeSurface = resolveActiveSurface(modelData);
         PackedVisualNeighbors neighbors = resolveNeighbors(modelData);
         int canonicalCtm = ConnectedTextureMask.canonicalize(neighbors.unpackCtmFaceMask(side));
@@ -186,9 +206,10 @@ public final class ConnectedFrameBakedModel implements IDynamicBakedModel {
                 if (canonicalCtm == 0) {
                     yield faceTransitions == 0 ? orig : appendTransitions(orig, side, faceTransitions);
                 }
-                TextureAtlasSprite nativeSprite = !orig.isEmpty()
-                        ? orig.getFirst().getSprite()
-                        : original.getParticleIcon(modelData);
+                if (!isSingleFullFace(orig, side)) {
+                    yield faceTransitions == 0 ? orig : appendTransitions(orig, side, faceTransitions);
+                }
+                TextureAtlasSprite nativeSprite = orig.getFirst().getSprite();
                 if (isMissingSprite(nativeSprite)) {
                     yield faceTransitions == 0 ? orig : appendTransitions(orig, side, faceTransitions);
                 }
@@ -207,6 +228,27 @@ public final class ConnectedFrameBakedModel implements IDynamicBakedModel {
                 yield cached;
             }
         };
+    }
+
+    private static boolean isSingleFullFace(List<BakedQuad> quads, Direction side) {
+        if (quads.size() != 1 || quads.getFirst().isTinted() || quads.getFirst().getDirection() != side) return false;
+        int[] vertices = quads.getFirst().getVertices();
+        int stride = vertices.length / 4;
+        int mask = 0;
+        int normal = switch (side.getAxis()) { case X -> 0; case Y -> 1; case Z -> 2; };
+        float plane = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1f : 0f;
+        for (int i = 0; i < 4; i++) {
+            float n = Float.intBitsToFloat(vertices[i * stride + normal]);
+            float x = Float.intBitsToFloat(vertices[i * stride + (normal + 1) % 3]);
+            float y = Float.intBitsToFloat(vertices[i * stride + (normal + 2) % 3]);
+            if (Math.abs(n - plane) > 0.0001f || !isUnitEdge(x) || !isUnitEdge(y)) return false;
+            mask |= 1 << ((x > 0.5f ? 1 : 0) | (y > 0.5f ? 2 : 0));
+        }
+        return mask == 0b1111;
+    }
+
+    private static boolean isUnitEdge(float coordinate) {
+        return Math.abs(coordinate) < 0.0001f || Math.abs(coordinate - 1f) < 0.0001f;
     }
 
     private SurfaceMaterialProfile resolveActiveSurface(ModelData modelData) {

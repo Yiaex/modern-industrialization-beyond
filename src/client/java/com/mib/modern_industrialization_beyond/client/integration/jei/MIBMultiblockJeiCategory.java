@@ -171,15 +171,6 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
             }
 
             @Override
-            public boolean handleMouseDragged(double mouseX, double mouseY, InputConstants.Key mouseKey, double dragX, double dragY) {
-                if (mouseKey.getValue() == 0 && isInsideViewport(mouseX, mouseY)) {
-                    recipe.rotate((float) dragX, (float) dragY);
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
             public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollDeltaX, double scrollDeltaY) {
                 if (isInsideViewport(mouseX, mouseY)) {
                     recipe.adjustZoom((float) scrollDeltaY);
@@ -218,28 +209,6 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                     return false;
                 }
                 if (mouseButton != 0) {
-                    return false;
-                }
-
-                // 1. Jump-to-hidden-layer pill inside viewport
-                if (recipe.isSelectedPosHiddenBySlice() && JUMP_LAYER.contains(mouseX, mouseY)) {
-                    if (!input.isSimulate()) {
-                        playClick();
-                        recipe.jumpToSelectedLayer();
-                    }
-                    return true;
-                }
-
-                // 2. Real 3D ray-AABB block picking inside viewport!
-                if (isInsideViewport(mouseX, mouseY)) {
-                    StructureCell picked = pickCell(recipe, mouseX, mouseY);
-                    if (picked != null) {
-                        if (!input.isSimulate()) {
-                            playClick();
-                            recipe.selectCell(picked);
-                        }
-                        return true;
-                    }
                     return false;
                 }
 
@@ -395,6 +364,19 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                 + (recipe.singleLayerOnly() ? " (1L)" : "")
                 + (recipe.hideCasings() ? " [XRay]" : "");
         g.drawString(font, trim(font, sub, WIDTH - 30), 25, 12, 0xFF334155, false);
+
+        PreviewMouse.addViewport(recipe, g, VX, VY, VW, VH, (x, y) -> {
+            if (recipe.isSelectedPosHiddenBySlice() && JUMP_LAYER.contains(x, y)) {
+                playClick();
+                recipe.jumpToSelectedLayer();
+            } else {
+                StructureCell picked = pickCell(recipe, x, y);
+                if (picked != null) {
+                    playClick();
+                    recipe.selectCell(picked);
+                }
+            }
+        });
 
         // Live 3D hover picking (sub-millisecond ray-AABB test)
         StructureCell hoveredCell = isInsideViewport(mouseX, mouseY) ? pickCell(recipe, mouseX, mouseY) : null;
@@ -685,7 +667,7 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
         return Multiblock3DRenderer.pickBlock(
                 recipe.definition(),
                 recipe.currentVariant(),
-                recipe.previewTier(),
+                recipe.previewTier(), recipe.previewFrame(),
                 VX, VY, VW, VH,
                 recipe.yaw(), recipe.pitch(), recipe.zoom(), 0.0f, 0.0f,
                 recipe.sliceMaxY(), recipe.singleLayerOnly(), recipe.hideCasings(), null,

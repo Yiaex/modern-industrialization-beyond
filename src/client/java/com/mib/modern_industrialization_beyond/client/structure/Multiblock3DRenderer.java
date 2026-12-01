@@ -4,7 +4,7 @@ import aztech.modern_industrialization.machines.MachineBlock;
 import aztech.modern_industrialization.machines.models.MachineCasing;
 import aztech.modern_industrialization.machines.models.MachineModelClientData;
 import com.mib.modern_industrialization_beyond.client.visual.ConnectedTextureData;
-import com.mib.modern_industrialization_beyond.energy.MIBCableTiers;
+import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import com.mib.modern_industrialization_beyond.structure.StructureCell;
 import com.mib.modern_industrialization_beyond.structure.StructureChamberAnalyzer;
@@ -22,14 +22,13 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
@@ -38,6 +37,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -59,13 +62,91 @@ import org.joml.Vector3f;
  * 4. Screen-space scissor transform + right-handed GUI ortho scale (zoom, -zoom, zoom) + MI controller ModelData.
  */
 public final class Multiblock3DRenderer {
+    public static final float DEFAULT_YAW = 145f;
+    public static final float DEFAULT_PITCH = 28f;
+    private static final Set<String> WARNED_MODELS = new java.util.HashSet<>();
+
+    private record PreviewKey(UnifiedMultiblockDefinition definition, StructureVariant variant, TechTier tier,
+                              @Nullable VisualFrameProfile frame, int slice, boolean oneLayer, boolean hideCasings,
+                              @Nullable StructureSlotRole role,
+                              @Nullable StructureChamberAnalyzer.ChamberAnalysis chambers,
+                              @Nullable StructureChamberAnalyzer.HighlightState highlight) {}
+
+    // JEI calls pick and draw separately, often for the same few recipe pages every frame.
+    private static final java.util.LinkedHashMap<PreviewKey, PreviewWorld> PREVIEW_WORLDS = new java.util.LinkedHashMap<>(8, .75f, true);
+    private static java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientLevel> lastLevel =
+            new java.lang.ref.WeakReference<>(null);
+
     private Multiblock3DRenderer() {}
 
+    public static void clearPreviewCache() {
+        PREVIEW_WORLDS.clear();
+        WARNED_MODELS.clear();
+    }
+
+    static void reportModel(BlockState state, String stage, Throwable error) {
+        String key = stage + " / " + state.getBlock().getDescriptionId();
+        if (WARNED_MODELS.size() < 128 && WARNED_MODELS.add(key)) {
+            MIB.LOGGER.warn("Limited multiblock preview: {}", key, error);
+        }
+    }
+
+    // Project MI's template coordinates into a north-facing world, without changing the stored pattern.
+    private static BlockPos previewPos(BlockPos relative) {
+        return StructureVariant.toWorldPos(BlockPos.ZERO, Direction.NORTH, relative);
+    }
+
+    private static BlockState previewState(UnifiedMultiblockDefinition def, TechTier tier,
+                                          @Nullable VisualFrameProfile frame, StructureCell cell) {
+        var state = resolveState(def, tier, frame, cell);
+        return cell.role() == StructureSlotRole.CONTROLLER ? state : state.rotate(Rotation.CLOCKWISE_180);
+    }
+
+    private static boolean shown(StructureCell cell, int slice, boolean oneLayer, boolean hideCasings,
+                                 @Nullable StructureSlotRole role,
+                                 @Nullable StructureChamberAnalyzer.ChamberAnalysis chambers,
+                                 @Nullable StructureChamberAnalyzer.HighlightState highlight) {
+        return isCellVisible(cell, slice, oneLayer, hideCasings, role)
+                && (highlight == null || !highlight.enabled() || !highlight.hideNonChamberBlocks()
+                    || chambers == null || !chambers.hasChambers()
+                    || highlight.matchesRegion(chambers.regionAt(cell.relativePos())));
+    }
+
+    @Nullable
+    private static PreviewWorld makeWorld(UnifiedMultiblockDefinition def, StructureVariant variant, TechTier tier,
+                                          @Nullable VisualFrameProfile frame, int slice, boolean oneLayer,
+                                          boolean hideCasings, @Nullable StructureSlotRole role,
+                                          @Nullable StructureChamberAnalyzer.ChamberAnalysis chambers,
+                                          @Nullable StructureChamberAnalyzer.HighlightState highlight) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return null;
+        if (lastLevel.get() != level) {
+            clearPreviewCache();
+            lastLevel = new java.lang.ref.WeakReference<>(level);
+        }
+        boolean isolated = highlight != null && highlight.enabled() && highlight.hideNonChamberBlocks()
+                && chambers != null && chambers.hasChambers();
+        var key = new PreviewKey(def, variant, tier, frame, slice, oneLayer, hideCasings, role,
+                isolated ? chambers : null, isolated ? highlight : null);
+        var cached = PREVIEW_WORLDS.get(key);
+        if (cached != null) return cached;
+        Map<BlockPos, BlockState> states = new HashMap<>();
+        for (StructureCell cell : variant.cells().values()) {
+            if (shown(cell, slice, oneLayer, hideCasings, role, chambers, highlight)) {
+                states.put(previewPos(cell.relativePos()), previewState(def, tier, frame, cell));
+            }
+        }
+        var world = new PreviewWorld(level, states);
+        PREVIEW_WORLDS.put(key, world);
+        if (PREVIEW_WORLDS.size() > 8) PREVIEW_WORLDS.pollFirstEntry();
+        return world;
+    }
+
     /**
-     * Exact projected bounding-box auto-fit zoom for the default isometric camera (yaw=35, pitch=24).
+     * Exact projected bounding-box auto-fit zoom for the default isometric camera (yaw=145, pitch=28).
      */
     public static float computeAutoFitZoom(StructureVariant v, int viewportW, int viewportH) {
-        return computeAutoFitZoom(v, 35.0f, 24.0f, viewportW, viewportH);
+        return computeAutoFitZoom(v, DEFAULT_YAW, DEFAULT_PITCH, viewportW, viewportH);
     }
 
     /**
@@ -117,7 +198,7 @@ public final class Multiblock3DRenderer {
             float zoom,
             float panX,
             float panY) {
-        float cx = (v.minX() + v.maxX()) * 0.5f + 0.5f;
+        float cx = -(v.minX() + v.maxX()) * 0.5f + 0.5f;
         float cy = (v.minY() + v.maxY()) * 0.5f + 0.5f;
         float cz = (v.minZ() + v.maxZ()) * 0.5f + 0.5f;
 
@@ -154,7 +235,7 @@ public final class Multiblock3DRenderer {
             @Nullable StructureSlotRole highlightRole,
             double mouseX,
             double mouseY) {
-        return pickBlock(def, v, previewTier, vx, vy, vw, vh, yaw, pitch, zoom, panX, panY,
+        return pickBlock(def, v, previewTier, null, vx, vy, vw, vh, yaw, pitch, zoom, panX, panY,
                 sliceMaxY, singleLayerOnly, hideCasings, highlightRole,
                 StructureChamberAnalyzer.ChamberAnalysis.EMPTY, StructureChamberAnalyzer.HighlightState.OFF,
                 mouseX, mouseY);
@@ -165,6 +246,7 @@ public final class Multiblock3DRenderer {
             UnifiedMultiblockDefinition def,
             StructureVariant v,
             TechTier previewTier,
+            @Nullable VisualFrameProfile previewFrame,
             int vx,
             int vy,
             int vw,
@@ -202,27 +284,17 @@ public final class Multiblock3DRenderer {
         }
         rayDir.div(len);
 
-        boolean isolateChambers = chamberHighlight != null && chamberHighlight.enabled()
-                && chamberHighlight.hideNonChamberBlocks() && chambers != null && chambers.hasChambers();
-
+        var world = makeWorld(def, v, previewTier, previewFrame, sliceMaxY, singleLayerOnly, hideCasings,
+                highlightRole, chambers, chamberHighlight);
         StructureCell closest = null;
         float bestT = Float.POSITIVE_INFINITY;
 
         for (StructureCell cell : v.cells().values()) {
-            if (!isCellVisible(cell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole)) {
-                continue;
-            }
-            if (isolateChambers) {
-                var reg = chambers.regionAt(cell.relativePos());
-                if (!chamberHighlight.matchesRegion(reg)) {
-                    continue;
-                }
-            }
-            BlockState state = resolveState(def, previewTier, cell);
+            if (!shown(cell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole, chambers, chamberHighlight)) continue;
+            BlockPos p = previewPos(cell.relativePos());
+            BlockState state = world == null ? previewState(def, previewTier, previewFrame, cell) : world.getBlockState(p);
             if (state.isAir()) continue;
-
-            BlockPos p = cell.relativePos();
-            AABB box = resolveBlockBounds(state, p);
+            AABB box = resolveBlockBounds(state, p, world);
             float t = intersectRayAabb(
                     rayOrigin.x, rayOrigin.y, rayOrigin.z,
                     rayDir.x, rayDir.y, rayDir.z,
@@ -384,7 +456,7 @@ public final class Multiblock3DRenderer {
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
 
-        float cx = (v.minX() + v.maxX()) * 0.5f + 0.5f;
+        float cx = -(v.minX() + v.maxX()) * 0.5f + 0.5f;
         float cy = (v.minY() + v.maxY()) * 0.5f + 0.5f;
         float cz = (v.minZ() + v.maxZ()) * 0.5f + 0.5f;
         pose.translate(-cx, -cy, -cz);
@@ -410,65 +482,33 @@ public final class Multiblock3DRenderer {
         boolean chamberMode = chamberHighlight != null && chamberHighlight.enabled()
                 && chambers != null && chambers.hasChambers();
 
-        // Precompute exact SurfaceMaterialProfile for every visible cell so 3D preview computes
-        // the EXACT same 47-state CTM + industrial transitions as the live world!
-        Map<BlockPos, BlockState> resolvedStates = new HashMap<>();
+        var world = makeWorld(def, v, previewTier, effectiveFrame, sliceMaxY, singleLayerOnly, hideCasings,
+                highlightRole, chambers, chamberHighlight);
         Map<BlockPos, SurfaceMaterialProfile> previewSurfaces = new HashMap<>();
-        List<StructureCell> dimmedOpaque = new ArrayList<>();
-        List<StructureCell> dimmedGlass = new ArrayList<>();
-        List<StructureCell> highlightedOpaque = new ArrayList<>();
-        List<StructureCell> highlightedGlass = new ArrayList<>();
-
+        Map<BlockPos, BlockState> states = new HashMap<>();
         for (StructureCell cell : v.cells().values()) {
-            if (!isCellVisible(cell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole)) continue;
-            BlockState st = resolveState(def, previewTier, effectiveFrame, cell);
-            if (st.isAir()) continue;
-            BlockPos pos = cell.relativePos();
-            resolvedStates.put(pos, st);
-
-            SurfaceMaterialProfile sp = (st.getBlock() instanceof MachineBlock)
-                    ? controllerSurface
-                    : MIBVisualRegistry.profileOfBlock(st.getBlock());
-            if (sp != null) {
-                previewSurfaces.put(pos, sp);
-            }
-
-            boolean isHighlightedChamber = !chamberMode
-                    || chamberHighlight.matchesRegion(chambers.regionAt(pos));
-            if (chamberMode && !isHighlightedChamber) {
-                if (!chamberHighlight.hideNonChamberBlocks()) {
-                    if (cell.role() == StructureSlotRole.GLASS) dimmedGlass.add(cell);
-                    else dimmedOpaque.add(cell);
-                }
-            } else {
-                if (cell.role() == StructureSlotRole.GLASS) highlightedGlass.add(cell);
-                else highlightedOpaque.add(cell);
-            }
+            if (!shown(cell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole, chambers, chamberHighlight)) continue;
+            BlockPos pos = previewPos(cell.relativePos());
+            BlockState state = world == null ? previewState(def, previewTier, effectiveFrame, cell) : world.getBlockState(pos);
+            if (state.isAir()) continue;
+            states.put(pos, state);
+            SurfaceMaterialProfile surface = (cell.role() == StructureSlotRole.CONTROLLER
+                    || isHatch(state)) ? controllerSurface : MIBVisualRegistry.profileOfBlock(state.getBlock());
+            if (surface != null) previewSurfaces.put(pos, surface);
         }
 
-        // Pass A: Dimmed non-chamber structural context blocks (when Chamber Highlight is ON & not isolated)
-        if (chamberMode && (!dimmedOpaque.isEmpty() || !dimmedGlass.isEmpty())) {
-            RenderSystem.setShaderColor(0.32f, 0.35f, 0.42f, 1.0f);
-            for (StructureCell cell : dimmedOpaque) {
-                renderCellBlock(brd, pose, g, resolvedStates.get(cell.relativePos()),
-                        previewCasing, effectiveFrame, previewSurfaces, cell);
-            }
-            for (StructureCell glass : dimmedGlass) {
-                renderCellBlock(brd, pose, g, resolvedStates.get(glass.relativePos()),
-                        previewCasing, effectiveFrame, previewSurfaces, glass);
+        RandomSource random = RandomSource.create(42L);
+        // Draw solid/tinted block layers first; transparent blocks and fluid surfaces last.
+        for (boolean translucent : new boolean[]{false, true}) {
+            for (StructureCell cell : v.cells().values()) {
+                BlockPos pos = previewPos(cell.relativePos());
+                BlockState state = states.get(pos);
+                if (state == null) continue;
+                boolean dim = chamberMode && !chamberHighlight.matchesRegion(chambers.regionAt(cell.relativePos()));
+                renderCellBlock(brd, pose, g, state, previewCasing, effectiveFrame, previewSurfaces,
+                        cell, pos, world, random, translucent, dim ? 0.42f : 1f);
             }
             g.flush();
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        }
-
-        // Pass B: Full-brightness active / chamber-highlighted blocks (preserves 100% original block models!)
-        for (StructureCell cell : highlightedOpaque) {
-            renderCellBlock(brd, pose, g, resolvedStates.get(cell.relativePos()),
-                    previewCasing, effectiveFrame, previewSurfaces, cell);
-        }
-        for (StructureCell glass : highlightedGlass) {
-            renderCellBlock(brd, pose, g, resolvedStates.get(glass.relativePos()),
-                    previewCasing, effectiveFrame, previewSurfaces, glass);
         }
 
         // Render depth-tested 3D selection / hover / BOM / Chamber Highlight outlines (crisp, non-blurry!)
@@ -480,31 +520,34 @@ public final class Multiblock3DRenderer {
                 float gr = region.kind().green();
                 float b = region.kind().blue();
                 for (BlockPos bp : region.positions()) {
+                    BlockPos point = previewPos(bp);
                     StructureCell cell = v.cells().get(bp);
                     if (cell == null || !isCellVisible(cell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole)) {
                         continue;
                     }
                     LevelRenderer.renderLineBox(pose, lineBuf,
-                            bp.getX() - 0.015, bp.getY() - 0.015, bp.getZ() - 0.015,
-                            bp.getX() + 1.015, bp.getY() + 1.015, bp.getZ() + 1.015,
+                            point.getX() - 0.015, point.getY() - 0.015, point.getZ() - 0.015,
+                            point.getX() + 1.015, point.getY() + 1.015, point.getZ() + 1.015,
                             r, gr, b, 0.96f);
                     DebugRenderer.renderFilledBox(pose, g.bufferSource(),
-                            bp.getX() - 0.006, bp.getY() - 0.006, bp.getZ() - 0.006,
-                            bp.getX() + 1.006, bp.getY() + 1.006, bp.getZ() + 1.006,
+                            point.getX() - 0.006, point.getY() - 0.006, point.getZ() - 0.006,
+                            point.getX() + 1.006, point.getY() + 1.006, point.getZ() + 1.006,
                             r, gr, b, 0.16f);
                 }
                 for (BlockPos airPos : region.airCavityPositions()) {
-                    int ry = airPos.getY();
+                    BlockPos airPoint = previewPos(airPos);
+                    int ry = airPoint.getY();
                     if (singleLayerOnly ? (ry != sliceMaxY) : (ry > sliceMaxY)) continue;
                     LevelRenderer.renderLineBox(pose, lineBuf,
-                            airPos.getX() + 0.08, airPos.getY() + 0.08, airPos.getZ() + 0.08,
-                            airPos.getX() + 0.92, airPos.getY() + 0.92, airPos.getZ() + 0.92,
+                            airPoint.getX() + 0.08, airPoint.getY() + 0.08, airPoint.getZ() + 0.08,
+                            airPoint.getX() + 0.92, airPoint.getY() + 0.92, airPoint.getZ() + 0.92,
                             r, gr, b, 0.72f);
                 }
             }
         }
         if (bomMatchPositions != null && !bomMatchPositions.isEmpty()) {
             for (BlockPos bp : bomMatchPositions) {
+                BlockPos point = previewPos(bp);
                 StructureCell cell = v.cells().get(bp);
                 if (cell == null || !isCellVisible(cell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole)) {
                     continue;
@@ -513,16 +556,16 @@ public final class Multiblock3DRenderer {
                 double pad = isFocused ? 0.025 : 0.015;
                 LevelRenderer.renderLineBox(
                         pose, lineBuf,
-                        bp.getX() - pad, bp.getY() - pad, bp.getZ() - pad,
-                        bp.getX() + 1.0 + pad, bp.getY() + 1.0 + pad, bp.getZ() + 1.0 + pad,
+                        point.getX() - pad, point.getY() - pad, point.getZ() - pad,
+                        point.getX() + 1.0 + pad, point.getY() + 1.0 + pad, point.getZ() + 1.0 + pad,
                         isFocused ? 1.0f : 0.25f,
                         isFocused ? 0.92f : 0.90f,
                         isFocused ? 0.22f : 0.48f,
                         1.0f);
                 DebugRenderer.renderFilledBox(
                         pose, g.bufferSource(),
-                        bp.getX() - 0.008, bp.getY() - 0.008, bp.getZ() - 0.008,
-                        bp.getX() + 1.008, bp.getY() + 1.008, bp.getZ() + 1.008,
+                        point.getX() - 0.008, point.getY() - 0.008, point.getZ() - 0.008,
+                        point.getX() + 1.008, point.getY() + 1.008, point.getZ() + 1.008,
                         isFocused ? 1.0f : 0.25f,
                         isFocused ? 0.88f : 0.88f,
                         isFocused ? 0.20f : 0.45f,
@@ -530,27 +573,29 @@ public final class Multiblock3DRenderer {
             }
         }
         if (hoveredPos != null && !hoveredPos.equals(selectedPos)) {
+            BlockPos point = previewPos(hoveredPos);
             StructureCell hCell = v.cells().get(hoveredPos);
             if (hCell != null && isCellVisible(hCell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole)) {
                 LevelRenderer.renderLineBox(
                         pose, lineBuf,
-                        hoveredPos.getX() - 0.018, hoveredPos.getY() - 0.018, hoveredPos.getZ() - 0.018,
-                        hoveredPos.getX() + 1.018, hoveredPos.getY() + 1.018, hoveredPos.getZ() + 1.018,
+                        point.getX() - 0.018, point.getY() - 0.018, point.getZ() - 0.018,
+                        point.getX() + 1.018, point.getY() + 1.018, point.getZ() + 1.018,
                         0.22f, 0.78f, 1.0f, 0.95f);
             }
         }
         if (selectedPos != null) {
+            BlockPos point = previewPos(selectedPos);
             StructureCell sCell = v.cells().get(selectedPos);
             if (sCell != null && isCellVisible(sCell, sliceMaxY, singleLayerOnly, hideCasings, highlightRole)) {
                 LevelRenderer.renderLineBox(
                         pose, lineBuf,
-                        selectedPos.getX() - 0.025, selectedPos.getY() - 0.025, selectedPos.getZ() - 0.025,
-                        selectedPos.getX() + 1.025, selectedPos.getY() + 1.025, selectedPos.getZ() + 1.025,
+                        point.getX() - 0.025, point.getY() - 0.025, point.getZ() - 0.025,
+                        point.getX() + 1.025, point.getY() + 1.025, point.getZ() + 1.025,
                         1.0f, 0.84f, 0.15f, 1.0f);
                 DebugRenderer.renderFilledBox(
                         pose, g.bufferSource(),
-                        selectedPos.getX() - 0.01, selectedPos.getY() - 0.01, selectedPos.getZ() - 0.01,
-                        selectedPos.getX() + 1.01, selectedPos.getY() + 1.01, selectedPos.getZ() + 1.01,
+                        point.getX() - 0.01, point.getY() - 0.01, point.getZ() - 0.01,
+                        point.getX() + 1.01, point.getY() + 1.01, point.getZ() + 1.01,
                         1.0f, 0.82f, 0.12f, 0.22f);
             }
         }
@@ -563,58 +608,92 @@ public final class Multiblock3DRenderer {
         g.disableScissor();
     }
 
+    private static boolean isHatch(BlockState state) {
+        return state.getBlock() instanceof MachineBlock block
+                && block.getBlockEntityInstance() instanceof aztech.modern_industrialization.machines.multiblocks.HatchBlockEntity;
+    }
+
     private static void renderCellBlock(
-            BlockRenderDispatcher brd,
-            PoseStack pose,
-            GuiGraphics g,
-            BlockState state,
-            MachineCasing previewCasing,
-            @Nullable VisualFrameProfile previewFrame,
-            Map<BlockPos, SurfaceMaterialProfile> previewSurfaces,
-            StructureCell cell) {
-        if (state == null || state.isAir()) return;
-        BlockPos p = cell.relativePos();
-
-        SurfaceMaterialProfile selfSurface = previewSurfaces.get(p);
-        PackedVisualNeighbors packed = PackedVisualNeighbors.compute(p, selfSurface, previewSurfaces::get);
-
-        ModelData data;
-        if (state.getBlock() instanceof MachineBlock) {
-            ModelData.Builder mb = ModelData.builder()
-                    .with(MachineModelClientData.KEY, new MachineModelClientData(previewCasing, Direction.NORTH).active(true))
-                    .with(ConnectedTextureData.VISUAL_NEIGHBORS, packed)
-                    .with(ConnectedTextureData.FACE_MASKS, packed.ctmMasks());
-            if (selfSurface != null) {
-                mb.with(ConnectedTextureData.PREVIEW_SURFACE, selfSurface);
+            BlockRenderDispatcher brd, PoseStack pose, GuiGraphics graphics, BlockState state,
+            MachineCasing previewCasing, @Nullable VisualFrameProfile previewFrame,
+            Map<BlockPos, SurfaceMaterialProfile> surfaces, StructureCell cell, BlockPos pos,
+            @Nullable PreviewWorld world, RandomSource random, boolean translucent, float brightness) {
+        var surface = surfaces.get(pos);
+        var modelData = ModelData.builder();
+        if (state.getBlock() instanceof MachineBlock block) {
+            var machine = block.getBlockEntityInstance();
+            var original = machine.getMachineModelData();
+            boolean controller = cell.role() == StructureSlotRole.CONTROLLER;
+            boolean hatch = isHatch(state);
+            var machineData = new MachineModelClientData(
+                    controller || hatch ? previewCasing : original.casing,
+                    controller ? Direction.NORTH : original.frontDirection).active(original.isActive);
+            if (!controller) {
+                machineData.outputDirection = original.outputDirection;
+                machineData.itemAutoExtract = original.itemAutoExtract;
+                machineData.fluidAutoExtract = original.fluidAutoExtract;
             }
-            if (previewFrame != null) {
-                mb.with(ConnectedTextureData.PREVIEW_PROFILE, previewFrame);
+            modelData.with(MachineModelClientData.KEY, machineData);
+        }
+        if (surface != null) {
+            var neighbors = PackedVisualNeighbors.compute(pos, surface, surfaces::get);
+            modelData.with(ConnectedTextureData.PREVIEW_SURFACE, surface)
+                    .with(ConnectedTextureData.VISUAL_NEIGHBORS, neighbors)
+                    .with(ConnectedTextureData.FACE_MASKS, neighbors.ctmMasks());
+            if (previewFrame != null && (cell.role() == StructureSlotRole.CASING
+                    || cell.role() == StructureSlotRole.CONTROLLER)) {
+                modelData.with(ConnectedTextureData.PREVIEW_PROFILE, previewFrame);
             }
-            data = mb.build();
-        } else if (selfSurface != null) {
-            ModelData.Builder mb = ModelData.builder()
-                    .with(ConnectedTextureData.VISUAL_NEIGHBORS, packed)
-                    .with(ConnectedTextureData.FACE_MASKS, packed.ctmMasks())
-                    .with(ConnectedTextureData.PREVIEW_SURFACE, selfSurface);
-            if (previewFrame != null && cell.role() == StructureSlotRole.CASING) {
-                mb.with(ConnectedTextureData.PREVIEW_PROFILE, previewFrame);
+        }
+        ModelData supplied = modelData.build();
+        pose.pushPose();
+        pose.translate(pos.getX(), pos.getY(), pos.getZ());
+        try {
+            if (world == null) {
+                if (!translucent) brd.renderSingleBlock(state, pose, graphics.bufferSource(), LightTexture.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY, supplied, null);
+                return;
             }
-            data = mb.build();
-        } else {
-            data = ModelData.EMPTY;
+            if (state.getRenderShape() == RenderShape.MODEL) {
+                var model = brd.getBlockModel(state);
+                var data = model.getModelData(world, pos, state, supplied);
+                long seed = state.getSeed(pos);
+                random.setSeed(seed);
+                for (var layer : model.getRenderTypes(state, random, data)) {
+                    if (translucent != (layer == RenderType.translucent() || layer == RenderType.tripwire())) continue;
+                    var buffer = graphics.bufferSource().getBuffer(layer);
+                    for (Direction side : aztech.modern_industrialization.client.util.ModelHelper.DIRECTIONS_WITH_NULL) {
+                        if (side != null && !Block.shouldRenderFace(state, world, pos, side, pos.relative(side))) continue;
+                        random.setSeed(seed);
+                        for (var quad : model.getQuads(state, side, random, data, layer)) {
+                            int color = quad.isTinted() ? Minecraft.getInstance().getBlockColors()
+                                    .getColor(state, world, pos, quad.getTintIndex()) : -1;
+                            buffer.putBulkData(pose.last(), quad, (color >> 16 & 255) * brightness / 255,
+                                    (color >> 8 & 255) * brightness / 255, (color & 255) * brightness / 255,
+                                    1f, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException | LinkageError error) {
+            reportModel(state, "block model", error);
+        } finally {
+            pose.popPose();
         }
 
-        pose.pushPose();
-        pose.translate(p.getX(), p.getY(), p.getZ());
-        brd.renderSingleBlock(
-                state,
-                pose,
-                g.bufferSource(),
-                LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                data,
-                null);
-        pose.popPose();
+        if (translucent && !world.getFluidState(pos).isEmpty()) {
+            pose.pushPose();
+            pose.translate(pos.getX(), pos.getY(), pos.getZ());
+            try {
+                var mesh = PreviewVertices.liquid(world, pos);
+                if (!mesh.isEmpty()) mesh.draw(pose.last(),
+                        graphics.bufferSource().getBuffer(ItemBlockRenderTypes.getRenderLayer(world.getFluidState(pos))));
+            } catch (RuntimeException | LinkageError error) {
+                reportModel(state, "fluid model", error);
+            } finally {
+                pose.popPose();
+            }
+        }
     }
 
     public static BlockState resolveState(UnifiedMultiblockDefinition def, TechTier previewTier, StructureCell cell) {
@@ -632,9 +711,9 @@ public final class Multiblock3DRenderer {
         return StructureReplacementResolver.resolvePreviewState(def, previewTier, cell);
     }
 
-    private static AABB resolveBlockBounds(BlockState state, BlockPos p) {
+    private static AABB resolveBlockBounds(BlockState state, BlockPos p, @Nullable PreviewWorld world) {
         try {
-            VoxelShape shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+            VoxelShape shape = state.getShape(world == null ? EmptyBlockGetter.INSTANCE : world, p);
             if (!shape.isEmpty()) {
                 AABB b = shape.bounds();
                 return new AABB(

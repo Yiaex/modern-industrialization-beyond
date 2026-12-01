@@ -80,9 +80,10 @@ public final class PowerDistributor {
 
         while (remainder > 0L && activeRemaining > 0) {
             long evenSlice = Math.max(1L, remainder / activeRemaining);
+            int passStart = cursor;
             boolean progressed = false;
             for (int step = 0; step < n && remainder > 0L; step++) {
-                int idx = (cursor + step) % n;
+                int idx = (passStart + step) % n;
                 long headroom = demands[idx] - allocations[idx];
                 if (headroom <= 0L) {
                     continue;

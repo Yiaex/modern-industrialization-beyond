@@ -55,6 +55,7 @@ public final class MIBJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
+        PreviewMouse.install();
         registration.addRecipeCategories(new MIBMultiblockJeiCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
