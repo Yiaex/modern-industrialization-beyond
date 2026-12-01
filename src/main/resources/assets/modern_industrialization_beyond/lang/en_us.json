@@ -367,7 +367,7 @@
     "fluid_type.modern_industrialization_beyond.electronic_etchant":  "Electronic-Grade Etchant",
     "tooltip.modern_industrialization_beyond.material.stage":  "Industrial Stage: %s",
     "tooltip.modern_industrialization_beyond.material.bronze_industrial_frame":  "Reinforced bronze chassis required for Steam Blast Furnaces and LV Machine Hulls.",
-    "tooltip.modern_industrialization_beyond.material.refractory_gasket":  "High-temperature fireclay \u0026 rubber seal preventing steam blast leaks.",
+    "tooltip.modern_industrialization_beyond.material.refractory_gasket":  "High-temperature seal made from fire clay and coke dust for the Steam Blast Furnace.",
     "tooltip.modern_industrialization_beyond.material.ultrafine_industrial_slurry_dust":  "Exclusive MV Large Macerator (Grinding Tier \u003e= 1) feedstock for high-density alloys.",
     "tooltip.modern_industrialization_beyond.material.high_density_alloy_billet":  "Exclusive MV Large Compressor (Pressure Tier \u003e= 1) structural core for HV Turbo Hulls.",
     "tooltip.modern_industrialization_beyond.material.precision_servo_assembly":  "Exclusive MV Large Assembler (Assembly Precision \u003e= 1) actuator for HV+ machinery.",

@@ -12,8 +12,10 @@ Modern Industrialization: Beyond（MIB）是 [Modern Industrialization](https://
 
 在 Minecraft **1.21.1**、Java **21** 和 NeoForge 环境中，将发布页的主 JAR 放入 `mods` 目录。客户端和服务端使用同一版本。需要 Modern Industrialization 及其前置 GrandPower、GuideME。本版本以 NeoForge **21.1.267** 和 Modern Industrialization **2.5.13** 验证。
 
+从 0.2.10-alpha 或更早版本升级时，请先清完 AE2 工业样板仓订单。具体见 [AE2 订单归属](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)。
+
 ## 从源码构建
 
-使用 JDK 21，在项目根目录运行 `./gradlew build`，Windows 使用 `.\gradlew.bat build`。成品在 `build/libs/`。更多版本变更见 [0.2.9 验收记录](docs/overhaul_0_2/VERIFICATION_0.2.9.md)。
+使用 JDK 21，在项目根目录运行 `./gradlew build`，Windows 使用 `.\gradlew.bat build`。成品在 `build/libs/`。各版本的变更和验证结果见 [开发进度](PROGRESS_REPORT.md)。
 
 MIB 采用 [MIT 许可](LICENSE)。Modern Industrialization 的许可与署名见 [第三方许可](src/main/resources/META-INF/LICENSE-Modern-Industrialization.txt)。

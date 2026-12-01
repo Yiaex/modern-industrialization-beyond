@@ -367,7 +367,7 @@
     "fluid_type.modern_industrialization_beyond.electronic_etchant":  "电子级刻蚀剂",
     "tooltip.modern_industrialization_beyond.material.stage":  "所属工业阶段：%s",
     "tooltip.modern_industrialization_beyond.material.bronze_industrial_frame":  "青铜蒸汽时代关键结构件，用于制造蒸汽高炉与 LV 基础机器外壳。",
-    "tooltip.modern_industrialization_beyond.material.refractory_gasket":  "由耐火砖与橡胶制成的耐高温密封件，蒸汽高炉必需组件。",
+    "tooltip.modern_industrialization_beyond.material.refractory_gasket":  "由耐火黏土砖与焦炭粉制成的耐高温密封件，蒸汽高炉必需组件。",
     "tooltip.modern_industrialization_beyond.material.ultrafine_industrial_slurry_dust":  "MV 大型工业粉碎机（研磨等级 \u003e= 1）专属产物，高密度合金坯前置原料。",
     "tooltip.modern_industrialization_beyond.material.high_density_alloy_billet":  "MV 大型工业压缩机（工作压力 \u003e= 1）专属产物，HV 涡轮机器外壳关键材料。",
     "tooltip.modern_industrialization_beyond.material.precision_servo_assembly":  "MV 大型工业组装机（装配精度 \u003e= 1）专属产物，HV 及以上高级机械核心部件。",
