@@ -35,6 +35,10 @@ The **Advanced Large Steam Boiler** is rated for up to **1,024 mB/t** of ordinar
 
 Use **ordinary steam** for the single-block HV turbine, not high-pressure steam. Run **aluminum cable** from the output face to an HV energy input hatch. The turbine's 512 EU/t rating is not the maximum recipe rating of an MIB HV structure.
 
+Place the water input, fuel input and steam output hatches in the heatproof bottom layer. Keep the water line separate. Set the fluid pipe at the steam output to **Extract**, and its turbine endpoint to **Insert**, just as on the bronze boiler.
+
+In the default build, a cold coal-and-water start through this setup ran **two consecutive 256 EU/t deuterium batches** after warming. It did not need prefilled steam or energy. This tests a 256 EU/t load, not continuous 512 EU/t output from the turbine or 1,024 mB/t from the boiler.
+
 <Recipe id="modern_industrialization:electric_age/machine/advanced_large_steam_boiler_asbl" />
 <Recipe id="modern_industrialization:electric_age/machine/hv_steam_turbine_asbl" />
 

@@ -35,6 +35,10 @@ navigation:
 
 单方块高压蒸汽涡轮机吃的是**普通蒸汽**，不是高压蒸汽。用**铝线缆**连电力输出面和高压能量输入仓。涡轮的 512 EU/t 发电功率与 MIB 的 HV 结构配方功率上限是两回事。
 
+把水输入仓、燃料输入仓和蒸汽输出仓放在最底层耐热外壳上。供水管单独走线。沿用青铜锅炉的管口设置：蒸汽输出仓一端设**仅取出**，涡轮一端设**仅存入**。
+
+默认配置下，这套线路从煤和水冷启动，预热后连续完成了**两批 256 EU/t 的制氘配方**，没有预灌蒸汽或 EU。实测负载是 256 EU/t，不表示涡轮已持续满发 512 EU/t，也不表示锅炉已持续满产 1,024 mB/t。
+
 <Recipe id="modern_industrialization:electric_age/machine/advanced_large_steam_boiler_asbl" />
 <Recipe id="modern_industrialization:electric_age/machine/hv_steam_turbine_asbl" />
 
