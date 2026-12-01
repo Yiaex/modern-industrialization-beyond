@@ -2,12 +2,16 @@ package com.mib.modern_industrialization_beyond.unit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.mib.modern_industrialization_beyond.integration.PatternReturnAddress;
 import com.mib.modern_industrialization_beyond.machine.MachineUserConfig;
 import com.mib.modern_industrialization_beyond.multiblock.StructureCapabilities;
 import com.mib.modern_industrialization_beyond.processing.ProcessingBatch;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import com.mib.modern_industrialization_beyond.scheduler.RecipeTaskQueue;
 import com.mib.modern_industrialization_beyond.scheduler.ThreadScheduler;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -55,6 +59,35 @@ class ThreadSchedulerTest {
         assertFalse(scheduler.isRecipeActive(rA));
         assertTrue(scheduler.assignBatchToSlot(2, batchA1));
         assertEquals(Integer.valueOf(2), scheduler.getThreadForRecipe(rA));
+    }
+
+    @Test
+    void recipeEscrowSeparatesAdjacentAndReplacedHatchesAcrossSave() {
+        ThreadScheduler scheduler = new ThreadScheduler();
+        ResourceLocation recipe = recipe("escrow");
+        var hatchOne = new PatternReturnAddress(new BlockPos(1, 2, 3), new UUID(123L, 1L));
+        var hatchTwo = new PatternReturnAddress(new BlockPos(1, 2, 4), new UUID(123L, 2L));
+        var newHatchAtFirstPos = new PatternReturnAddress(hatchOne.pos(), new UUID(123L, 3L));
+        assertSame(scheduler.enqueueTask(recipe, 2, null, hatchOne),
+                scheduler.enqueueTask(recipe, 3, null, hatchOne));
+        scheduler.enqueueTask(recipe, 7, null, hatchTwo);
+        scheduler.enqueueTask(recipe, 11, null, newHatchAtFirstPos);
+        var legacyTag = new CompoundTag();
+        legacyTag.putLong("returnBridgePos", hatchOne.pos().asLong());
+        var legacy = PatternReturnAddress.read(legacyTag);
+        assertNotEquals(hatchOne, legacy);
+        assertNull(legacy.hatchId());
+        scheduler.enqueueTask(recipe, 13, null, legacy);
+
+        ThreadScheduler reloaded = new ThreadScheduler();
+        reloaded.loadNbt(scheduler.toNbt(null), null);
+        assertEquals(4, reloaded.getQueuedRecipeCount());
+        var cancelled = reloaded.cancelQueuedRecipe(recipe);
+        assertEquals(java.util.List.of(5L, 7L, 11L, 13L),
+                cancelled.stream().map(RecipeTaskQueue::getPendingOperations).toList());
+        assertEquals(java.util.List.of(hatchOne, hatchTwo, newHatchAtFirstPos, legacy),
+                cancelled.stream().map(RecipeTaskQueue::getReturnAddress).toList());
+        assertTrue(reloaded.getQueuedRecipes().isEmpty());
     }
 
     @Test

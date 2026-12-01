@@ -1,6 +1,7 @@
 package com.mib.modern_industrialization_beyond.gametest;
 
 import aztech.modern_industrialization.MITags;
+import aztech.modern_industrialization.api.energy.CableTier;
 import aztech.modern_industrialization.api.energy.EnergyApi;
 import aztech.modern_industrialization.compat.rei.machines.MachineCategoryParams;
 import aztech.modern_industrialization.compat.rei.machines.ReiMachineRecipes;
@@ -37,6 +38,7 @@ import com.mib.modern_industrialization_beyond.structure.UnifiedMultiblockDefini
 import com.mib.modern_industrialization_beyond.structure.UnifiedStructureRegistry;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -66,6 +68,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -109,7 +112,8 @@ public final class MIBSmallMachineGameTests {
                 test("small_08_real_wrench_entry_orientation_sync_and_reload", MIBSmallMachineGameTests::verifyRealWrenchEntryAndReload),
                 test("small_09_item_fluid_auto_extract_edge_cases_and_face_switch", MIBSmallMachineGameTests::verifyItemFluidAutoExtractMatrix),
                 test("small_10_automation_interface_lifecycle_no_tick_override", MIBSmallMachineGameTests::verifyAutomationInterfaceLifecycle),
-                test("small_11_gui_lifecycle_buffer_roundtrip_and_bucket_io", MIBSmallMachineGameTests::verifyGuiLifecycleAndBucketIO));
+                test("small_11_gui_lifecycle_buffer_roundtrip_and_bucket_io", MIBSmallMachineGameTests::verifyGuiLifecycleAndBucketIO),
+                test("small_12_chromite_to_chromium_and_water_recovery", MIBSmallMachineGameTests::verifyChromiteProductionLine));
     }
 
     private static TestFunction test(String name, Consumer<GameTestHelper> body) {
@@ -283,6 +287,127 @@ public final class MIBSmallMachineGameTests {
         }
 
         helper.succeed();
+    }
+
+    /**
+     * Follow the actual outputs of one resource chain rather than granting every intermediate.
+     * Power enters from the MI energy capability at the planned stage's normal recipe voltage.
+     */
+    private static void verifyChromiteProductionLine(GameTestHelper helper) {
+        var ore = MIBOres.CHROMITE_ORE.get().defaultBlockState();
+        ItemStack tool = new ItemStack(Items.IRON_PICKAXE);
+        if (!tool.isCorrectToolForDrops(ore)) {
+            helper.fail("Iron pickaxe cannot harvest overworld chromite");
+            return;
+        }
+        // Sample the actual no-Fortune ore loot for two blocks, enough for one 2,000 mB recovery batch.
+        int rawCount = 0;
+        for (int x = 1; x <= 2; x++) {
+            BlockPos oreRel = new BlockPos(x, 2, 1);
+            helper.setBlock(oreRel, ore);
+            var drops = Block.getDrops(ore, helper.getLevel(), helper.absolutePos(oreRel), null, null, tool);
+            if (drops.size() != 1 || !drops.getFirst().is(MIBOres.RAW_CHROMITE.get()) || drops.getFirst().getCount() != 1) {
+                helper.fail("Overworld chromite should yield one raw chromite without Fortune");
+                return;
+            }
+            rawCount += drops.getFirst().getCount();
+        }
+
+        var macerator = placeMiMachine(helper, new BlockPos(1, 2, 2), "electric_macerator");
+        var washer = placeSmall(helper, new BlockPos(2, 2, 2), SmallMachineType.ORE_WASHER);
+        var roaster = placeSmall(helper, new BlockPos(3, 2, 2), SmallMachineType.ROASTER);
+        var press = placeSmall(helper, new BlockPos(4, 2, 2), SmallMachineType.FILTER_PRESS);
+
+        insertChainItem(helper, macerator, new ItemStack(MIBOres.RAW_CHROMITE.get(), rawCount));
+        tickThroughEnergyCapability(helper, macerator, CableTier.LV,
+                () -> countChainItem(macerator, MIBOres.CHROMITE_DUST.get()) == 4);
+        insertChainItem(helper, washer, extractChainItem(macerator, MIBOres.CHROMITE_DUST.get(), 4));
+        fillChainFluid(helper, washer, new FluidStack(Fluids.WATER, 2000));
+        tickThroughEnergyCapability(helper, washer, CableTier.LV, () -> washer.getCompletedCycles() == 2);
+        var washed = extractChainItem(washer, MIBOres.WASHED_CHROMITE_DUST.get(), 4);
+        var wastewater = drainChainFluid(washer, MIBFluids.MINERAL_WASTEWATER.source().get(), 2000);
+        if (washed.getCount() != 4 || wastewater.getAmount() != 2000) {
+            helper.fail("Expected four washed chromite and 2,000 mB wastewater from two wash cycles");
+            return;
+        }
+
+        insertChainItem(helper, roaster, washed);
+        tickThroughEnergyCapability(helper, roaster, CableTier.MV, () -> roaster.getCompletedCycles() == 2);
+        Item chromium = BuiltInRegistries.ITEM.get(ResourceLocation.parse("modern_industrialization:chromium_dust"));
+        if (extractChainItem(roaster, chromium, 4).getCount() != 4) {
+            helper.fail("Roasting the washed chromite did not produce four chromium dust for metallurgy");
+            return;
+        }
+
+        fillChainFluid(helper, press, wastewater);
+        tickThroughEnergyCapability(helper, press, CableTier.MV, () -> press.getCompletedCycles() == 1);
+        if (extractChainItem(press, MIBOres.MINERAL_TAILINGS_DUST.get(), 2).getCount() != 2
+                || drainChainFluid(press, Fluids.WATER, 2000).getAmount() != 1800) {
+            helper.fail("The same wastewater did not return two tailings and 1,800 mB reusable water");
+            return;
+        }
+        helper.succeed();
+    }
+
+    private static ElectricCraftingMachineBlockEntity placeMiMachine(GameTestHelper helper, BlockPos pos, String id) {
+        var key = ResourceLocation.fromNamespaceAndPath("modern_industrialization", id);
+        helper.setBlock(pos, BuiltInRegistries.BLOCK.get(key).defaultBlockState());
+        if (helper.getBlockEntity(pos) instanceof ElectricCraftingMachineBlockEntity electric) {
+            return electric;
+        }
+        throw new IllegalStateException("Expected MI electric machine " + key);
+    }
+
+    private static void tickThroughEnergyCapability(GameTestHelper helper, ElectricCraftingMachineBlockEntity machine,
+                                                    CableTier supply, BooleanSupplier finished) {
+        var cap = helper.getLevel().getCapability(EnergyApi.SIDED, machine.getBlockPos(), Direction.WEST);
+        if (cap == null || !cap.canConnect(supply)) {
+            helper.fail(machine.recipeType().getId() + " cannot connect to " + supply.name + " power");
+            return;
+        }
+        for (int tick = 0; tick < 1000; tick++) {
+            cap.receive(supply.getEu(), false);
+            machine.tick();
+            if (finished.getAsBoolean()) return;
+        }
+        helper.fail(machine.recipeType().getId() + " did not complete on " + supply.name + " power");
+    }
+
+    private static void insertChainItem(GameTestHelper helper, ElectricCraftingMachineBlockEntity machine, ItemStack input) {
+        if (input.isEmpty() || !machine.getInventory().itemStorage.itemHandler.insertItem(0, input, false).isEmpty()) {
+            helper.fail("Could not insert chain input into " + machine.recipeType().getId() + ": " + input);
+        }
+    }
+
+    private static int countChainItem(ElectricCraftingMachineBlockEntity machine, Item target) {
+        var handler = machine.getInventory().itemStorage.itemHandler;
+        int result = 0;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            var stack = handler.getStackInSlot(slot);
+            if (stack.is(target)) result += stack.getCount();
+        }
+        return result;
+    }
+
+    private static ItemStack extractChainItem(ElectricCraftingMachineBlockEntity machine, Item target, int amount) {
+        var handler = machine.getInventory().itemStorage.itemHandler;
+        int total = 0;
+        for (int slot = 0; slot < handler.getSlots() && total < amount; slot++) {
+            if (handler.getStackInSlot(slot).is(target)) {
+                total += handler.extractItem(slot, amount - total, false).getCount();
+            }
+        }
+        return new ItemStack(target, total);
+    }
+
+    private static void fillChainFluid(GameTestHelper helper, ElectricCraftingMachineBlockEntity machine, FluidStack fluid) {
+        if (fluid.isEmpty() || machine.getInventory().fluidStorage.fluidHandler.fill(fluid, IFluidHandler.FluidAction.EXECUTE) != fluid.getAmount()) {
+            helper.fail("Could not fill chain fluid into " + machine.recipeType().getId() + ": " + fluid);
+        }
+    }
+
+    private static FluidStack drainChainFluid(ElectricCraftingMachineBlockEntity machine, Fluid fluid, int max) {
+        return machine.getInventory().fluidStorage.fluidHandler.drain(new FluidStack(fluid, max), IFluidHandler.FluidAction.EXECUTE);
     }
 
     private static void verifyTwoTierBoundaryAndUpgrades(GameTestHelper helper) {

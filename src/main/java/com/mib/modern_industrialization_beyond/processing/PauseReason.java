@@ -13,7 +13,8 @@ public enum PauseReason {
     TIER_TOO_LOW,
     CONDITION_FAILED,
     INSUFFICIENT_POWER,
-    OUTPUT_BLOCKED;
+    OUTPUT_BLOCKED,
+    RECIPE_UNAVAILABLE;
 
     public static PauseReason byOrdinal(int ordinal) {
         PauseReason[] values = values();

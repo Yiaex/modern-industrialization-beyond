@@ -6,6 +6,7 @@ import com.mib.modern_industrialization_beyond.config.MIBStartupConfig;
 import com.mib.modern_industrialization_beyond.core.MIBBlocks;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import net.minecraft.resources.ResourceLocation;
@@ -29,17 +30,29 @@ public final class MIBCableTiers {
         if (initialized) {
             return;
         }
-        initialized = true;
-
         long ivEu = readOrDefault(MIBStartupConfig.INSTANCE.ivCableEu, TechTier.IV.defaultEuPerTick());
         long luvEu = readOrDefault(MIBStartupConfig.INSTANCE.luvCableEu, TechTier.LUV.defaultEuPerTick());
         long zpmEu = readOrDefault(MIBStartupConfig.INSTANCE.zpmCableEu, TechTier.ZPM.defaultEuPerTick());
         long stEu = readOrDefault(MIBStartupConfig.INSTANCE.stCableEu, TechTier.ST.defaultEuPerTick());
 
-        IV = registerOrLookup("iv", "IV", "Insane Voltage", ivEu, MIBBlocks.IV_MACHINE_HULL.getId());
-        LUV = registerOrLookup("luv", "LuV", "Ludicrous Voltage", luvEu, MIBBlocks.LUV_MACHINE_HULL.getId());
-        ZPM = registerOrLookup("zpm", "ZPM", "Zero Point Module", zpmEu, MIBBlocks.ZPM_MACHINE_HULL.getId());
-        ST = registerOrLookup("st", "ST", "Spacetime Voltage", stEu, MIBBlocks.ST_MACHINE_HULL.getId());
+        // Resolve pre-registered tiers first. MI orders its networks by effective EU/t, so a
+        // reused tier has to be validated just like a tier we register ourselves.
+        var existingTiers = CableTier.allTiers();
+        CableTier existingIv = lookup("iv");
+        CableTier existingLuv = lookup("luv");
+        CableTier existingZpm = lookup("zpm");
+        CableTier existingSt = lookup("st");
+        CableVoltageOrder.validate(CableTier.EV.getEu(), effective(existingIv, ivEu), effective(existingLuv, luvEu),
+                effective(existingZpm, zpmEu), CableTier.SUPERCONDUCTOR.getEu(), effective(existingSt, stEu));
+        rejectConflict(existingTiers, existingIv, "iv", ivEu);
+        rejectConflict(existingTiers, existingLuv, "luv", luvEu);
+        rejectConflict(existingTiers, existingZpm, "zpm", zpmEu);
+        rejectConflict(existingTiers, existingSt, "st", stEu);
+
+        IV = registerOrReuse(existingIv, "iv", "IV", "Insane Voltage", ivEu, MIBBlocks.IV_MACHINE_HULL.getId());
+        LUV = registerOrReuse(existingLuv, "luv", "LuV", "Ludicrous Voltage", luvEu, MIBBlocks.LUV_MACHINE_HULL.getId());
+        ZPM = registerOrReuse(existingZpm, "zpm", "ZPM", "Zero Point Module", zpmEu, MIBBlocks.ZPM_MACHINE_HULL.getId());
+        ST = registerOrReuse(existingSt, "st", "ST", "Spacetime Voltage", stEu, MIBBlocks.ST_MACHINE_HULL.getId());
 
         BY_TECH_TIER.put(TechTier.LV, CableTier.LV);
         BY_TECH_TIER.put(TechTier.MV, CableTier.MV);
@@ -50,19 +63,43 @@ public final class MIBCableTiers {
         BY_TECH_TIER.put(TechTier.ZPM, ZPM);
         BY_TECH_TIER.put(TechTier.QT, CableTier.SUPERCONDUCTOR);
         BY_TECH_TIER.put(TechTier.ST, ST);
+        initialized = true;
     }
 
     private static long readOrDefault(net.neoforged.neoforge.common.ModConfigSpec.LongValue value, long fallback) {
         return MIBStartupConfig.SPEC.isLoaded() ? value.getAsLong() : fallback;
     }
 
-    private static CableTier registerOrLookup(String name, String shortName, String longName, long eu, ResourceLocation hullKey) {
+    private static CableTier lookup(String name) {
         try {
-            CableTier existing = CableTier.getTier(name);
+            return CableTier.getTier(name);
+        } catch (NoSuchElementException ignored) {
+            return null;
+        }
+    }
+
+    private static long effective(CableTier existing, long configured) {
+        return existing == null ? configured : existing.getEu();
+    }
+
+    private static void rejectConflict(List<CableTier> existingTiers, CableTier reused, String name, long eu) {
+        if (reused != null) {
+            return;
+        }
+        for (CableTier existing : existingTiers) {
+            if (existing.getEu() == eu) {
+                throw new IllegalArgumentException("MIB cable tier '" + name + "' needs a unique voltage: " + eu
+                        + " EU/t is already used by MI cable tier '" + existing.name
+                        + "'. Change this MIB voltage under [cable_tiers] in the startup config.");
+            }
+        }
+    }
+
+    private static CableTier registerOrReuse(CableTier existing, String name, String shortName, String longName,
+                                            long eu, ResourceLocation hullKey) {
+        if (existing != null) {
             MIB.LOGGER.warn("CableTier '{}' already registered (eu={}); reusing existing tier for compatibility.", name, existing.eu);
             return existing;
-        } catch (NoSuchElementException ignored) {
-            // Expected when no other mod registered this tier name
         }
 
         CableTier tier = new CableTier(name, shortName, longName, eu, hullKey, false);

@@ -18,6 +18,8 @@ public interface IPatternBridge {
             int multiplier,
             int memoryEfficiencyTicks) {}
 
+    java.util.UUID returnIdentity();
+
     boolean isNetworkOnline();
 
     int getInstalledPatternCount();

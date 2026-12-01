@@ -6,7 +6,6 @@ import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import aztech.modern_industrialization.machines.recipe.MachineRecipeType;
 import aztech.modern_industrialization.machines.recipe.condition.MachineProcessCondition;
 import aztech.modern_industrialization.util.Simulation;
-import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.core.SafeLongMath;
 import com.mib.modern_industrialization_beyond.energy.PowerDistributor;
 import com.mib.modern_industrialization_beyond.machine.LubricantConsumerComponent;
@@ -56,6 +55,7 @@ public final class BeyondProcessingEngine {
     private int lastIdleInvHash = Integer.MIN_VALUE;
     private long lastIdleStructureRev = -1L;
     private long lastIdleConfigRev = -1L;
+    private long lastIdleRecipeRev = -1L;
     private int lastIdleActiveCount = -1;
     private boolean lastIdleNoPhysicalMatch = false;
 
@@ -205,10 +205,12 @@ public final class BeyondProcessingEngine {
             ProcessingBatch batch = slot.getActiveBatch();
             if (batch != null && batch.getState() == BatchState.DELIVERING) {
                 slot.setLastTickPower(0L);
+                long previousOutputRevision = batch.getPendingOutputs().mutationRevision();
                 if (tryDeliverBatchOutputs(level, batch, inventory)) {
                     finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
                     completedDeliveryThisTick[i] = true;
                 } else {
+                    if (batch.getPendingOutputs().mutationRevision() != previousOutputRevision) markDirty.run();
                     slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
                     anyBlockedDelivery = true;
                 }
@@ -267,8 +269,7 @@ public final class BeyondProcessingEngine {
 
         // Phase D: Collect demands across ALL running/paused-power slots and allocate fairly via PowerDistributor
         long[] demands = new long[slotCount];
-        @SuppressWarnings("unchecked")
-        RecipeHolder<MachineRecipe>[] resolvedHolders = new RecipeHolder[slotCount];
+        MachineRecipe[] runningRecipes = new MachineRecipe[slotCount];
         int[] maxEffs = new int[slotCount];
         int[] curEffs = new int[slotCount];
         long[] singleEus = new long[slotCount];
@@ -281,14 +282,17 @@ public final class BeyondProcessingEngine {
             if (batch == null || batch.getState() == BatchState.DELIVERING || batch.getState() == BatchState.PAUSED_STRUCTURE) {
                 continue;
             }
-            RecipeHolder<MachineRecipe> holder = RecipeLookupCache.getById(level, recipeTypes, batch.getRecipeId());
-            if (holder == null) {
-                MIB.LOGGER.warn("Active recipe {} no longer exists after reload; releasing thread slot {}.", batch.getRecipeId(), i);
-                scheduler.releaseSlot(i);
-                markDirty.run();
+            MachineRecipe recipe = batch.resolveRecipe(level, recipeTypes, markDirty);
+            if (recipe == null) {
+                if (slot.getPauseReason() != PauseReason.RECIPE_UNAVAILABLE) {
+                    batch.setState(BatchState.PAUSED_NO_POWER);
+                    slot.setPauseReason(PauseReason.RECIPE_UNAVAILABLE);
+                    markDirty.run();
+                }
+                slot.setLastTickPower(0L);
+                runFailure = maxPauseReason(runFailure, PauseReason.RECIPE_UNAVAILABLE);
                 continue;
             }
-            MachineRecipe recipe = holder.value();
             if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
                 batch.setState(BatchState.PAUSED_NO_POWER);
                 slot.setLastTickPower(0L);
@@ -301,6 +305,19 @@ public final class BeyondProcessingEngine {
                 slot.setLastTickPower(0L);
                 slot.setPauseReason(PauseReason.CONDITION_FAILED);
                 runFailure = maxPauseReason(runFailure, PauseReason.CONDITION_FAILED);
+                continue;
+            }
+
+            // Also recover a saved fully powered batch that has not yet rolled its outputs.
+            if (batch.getRemainingEnergy() == 0L) {
+                batch.materializeOutputsOnce(recipe, ThreadLocalRandom.current());
+                if (tryDeliverBatchOutputs(level, batch, inventory)) {
+                    finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
+                } else {
+                    anyBlockedDelivery = true;
+                    slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
+                    markDirty.run();
+                }
                 continue;
             }
 
@@ -322,7 +339,7 @@ public final class BeyondProcessingEngine {
             long batchMaxEu = EfficiencyCalculator.computeBatchEuPerTick(singleEu, batch.getBatchParallel());
             long desired = Math.min(batchMaxEu, batch.getRemainingEnergy());
 
-            resolvedHolders[i] = holder;
+            runningRecipes[i] = recipe;
             maxEffs[i] = maxEff;
             curEffs[i] = effTicks;
             singleEus[i] = singleEu;
@@ -366,7 +383,7 @@ public final class BeyondProcessingEngine {
         boolean anyStarved = false;
 
         for (int i = 0; i < slotCount; i++) {
-            if (resolvedHolders[i] == null) {
+            if (runningRecipes[i] == null) {
                 continue;
             }
             LogicalThreadSlot slot = scheduler.getSlot(i);
@@ -411,7 +428,7 @@ public final class BeyondProcessingEngine {
             }
 
             if (batch.getUsedEnergy() >= batch.getBatchTotalEu()) {
-                batch.materializeOutputsOnce(resolvedHolders[i].value(), ThreadLocalRandom.current());
+                batch.materializeOutputsOnce(runningRecipes[i], ThreadLocalRandom.current());
                 if (tryDeliverBatchOutputs(level, batch, inventory)) {
                     finalizeCompletedSlot(slot, level, caps, memoryDb, markDirty);
                 } else {
@@ -488,8 +505,8 @@ public final class BeyondProcessingEngine {
 
         ResourceLocation locked = userConfig.getLockedRecipeId();
         List<RecipeTaskQueue> eligible = new ArrayList<>();
-        for (RecipeTaskQueue q : scheduler.getQueuedRecipes().values()) {
-            if (q.getPendingOperations() <= 0L) {
+        for (RecipeTaskQueue q : scheduler.getQueuedRecipes()) {
+            if (q.getPendingOperations() <= 0L || (q.getReturnAddress() != null && q.getReturnAddress().resolve(level) == null)) {
                 continue;
             }
             if (locked != null && !locked.equals(q.getRecipeId())) {
@@ -527,9 +544,14 @@ public final class BeyondProcessingEngine {
                 continue;
             }
 
+            var snapshot = RecipeLookupCache.getBatchSnapshot(level, holder);
+            if (snapshot == null) {
+                bestFailure = maxPauseReason(bestFailure, PauseReason.RECIPE_UNAVAILABLE);
+                continue;
+            }
             int chosenParallel;
             IsolatedInputPool isolated = q.getIsolatedInputs();
-            if (!isolated.isEmpty()) {
+            if (q.getReturnAddress() != null || !isolated.isEmpty()) {
                 chosenParallel = isolated.computeMaxAffordableParallel(recipe, maxForBatch);
                 if (chosenParallel <= 0) {
                     bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
@@ -561,7 +583,13 @@ public final class BeyondProcessingEngine {
             }
 
             q.consumeScheduledOperations(chosenParallel);
-            scheduler.cleanupExhaustedQueue(q.getRecipeId());
+            var address = q.getReturnAddress();
+            if (q.getPendingOperations() == 0L && address != null && !isolated.isEmpty()) {
+                var refunds = com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData.get(level);
+                refunds.deposit(address, isolated);
+                refunds.refundIfAvailable(level, address);
+            }
+            scheduler.cleanupExhaustedQueue(q);
 
             long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, holder);
             memoryDb.getOrValidate(holder.id(), fp);
@@ -569,7 +597,8 @@ public final class BeyondProcessingEngine {
             long batchTotalEu = EfficiencyCalculator.computeBatchTotalEu(singleTotalEu, chosenParallel);
             ProcessingBatch batch = new ProcessingBatch(
                     holder.id(), fp, recipe.eu, singleTotalEu, chosenParallel, batchTotalEu);
-            batch.setReturnBridgePos(q.getReturnBridgePos());
+            batch.setRecipeSnapshot(snapshot);
+            batch.setReturnAddress(address);
             if (scheduler.assignBatchToSlot(slot.getSlotIndex(), batch)) {
                 lastActiveRecipeId = holder.id();
                 invalidateScanCache();
@@ -625,6 +654,7 @@ public final class BeyondProcessingEngine {
                 && invHash == lastIdleInvHash
                 && structureRevision == lastIdleStructureRev
                 && configRev == lastIdleConfigRev
+                && RecipeLookupCache.revision() == lastIdleRecipeRev
                 && activeCount == lastIdleActiveCount) {
             return slot.getPauseReason() != PauseReason.NONE ? slot.getPauseReason() : PauseReason.NO_RECIPE_MATCH;
         }
@@ -706,10 +736,11 @@ public final class BeyondProcessingEngine {
 
         for (PhysicalCandidate chosen : candidates) {
             PauseReason res = startPhysicalBatch(
-                    slot, chosen.holder(), chosen.fingerprint(), chosen.fittableParallel(), inventory, memoryDb, markDirty);
+                    slot, level, chosen.holder(), chosen.fingerprint(), chosen.fittableParallel(), inventory, memoryDb, markDirty);
             if (res == PauseReason.NONE) {
                 return PauseReason.NONE;
             }
+            bestFailure = maxPauseReason(bestFailure, res);
         }
         cacheNoPhysicalMatch(invHash, structureRevision, configRev, activeCount);
         return bestFailure;
@@ -747,11 +778,12 @@ public final class BeyondProcessingEngine {
             return PauseReason.OUTPUT_BLOCKED;
         }
         long fp = RecipeLookupCache.getFingerprint(level, recipeTypes, holder);
-        return startPhysicalBatch(slot, holder, fp, fittable, inventory, memoryDb, markDirty);
+        return startPhysicalBatch(slot, level, holder, fp, fittable, inventory, memoryDb, markDirty);
     }
 
     private PauseReason startPhysicalBatch(
             LogicalThreadSlot slot,
+            ServerLevel level,
             RecipeHolder<MachineRecipe> holder,
             long fingerprint,
             int batchParallel,
@@ -759,6 +791,8 @@ public final class BeyondProcessingEngine {
             RecipeMemoryDatabase memoryDb,
             Runnable markDirty) {
         MachineRecipe recipe = holder.value();
+        var snapshot = RecipeLookupCache.getBatchSnapshot(level, holder);
+        if (snapshot == null) return PauseReason.RECIPE_UNAVAILABLE;
         if (!InventoryBatchAccessor.consumeInputsAtomic(
                 recipe, inventory.getItemInputs(), inventory.getFluidInputs(), batchParallel, ThreadLocalRandom.current())) {
             return PauseReason.MISSING_INPUT;
@@ -768,6 +802,7 @@ public final class BeyondProcessingEngine {
         long batchTotalEu = EfficiencyCalculator.computeBatchTotalEu(singleTotalEu, batchParallel);
         ProcessingBatch batch = new ProcessingBatch(
                 holder.id(), fingerprint, recipe.eu, singleTotalEu, batchParallel, batchTotalEu);
+        batch.setRecipeSnapshot(snapshot);
         if (!scheduler.assignBatchToSlot(slot.getSlotIndex(), batch)) {
             return PauseReason.NO_RECIPE_MATCH;
         }
@@ -781,13 +816,12 @@ public final class BeyondProcessingEngine {
             ServerLevel level,
             ProcessingBatch batch,
             MultiblockInventoryComponent inventory) {
-        net.minecraft.core.BlockPos bridgePos = batch.getReturnBridgePos();
-        if (bridgePos != null && level.isLoaded(bridgePos)) {
-            net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(bridgePos);
-            if (be instanceof com.mib.modern_industrialization_beyond.integration.IPatternBridge bridge) {
-                bridge.enqueueReturnOutputs(batch.getPendingOutputs());
-                return batch.getPendingOutputs().isEmpty();
-            }
+        var address = batch.getReturnAddress();
+        if (address != null) {
+            var bridge = address.resolve(level);
+            if (bridge == null) return false;
+            bridge.enqueueReturnOutputs(batch.getPendingOutputs());
+            return batch.getPendingOutputs().isEmpty();
         }
         return batch.getPendingOutputs().tryDeliverTo(inventory.getItemOutputs(), inventory.getFluidOutputs());
     }
@@ -797,6 +831,7 @@ public final class BeyondProcessingEngine {
         lastIdleStructureRev = structureRevision;
         lastIdleConfigRev = configRev;
         lastIdleActiveCount = activeCount;
+        lastIdleRecipeRev = RecipeLookupCache.revision();
         lastIdleNoPhysicalMatch = true;
     }
 

@@ -208,19 +208,25 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
     }
 
     public boolean cancelQueuedRecipe(ResourceLocation recipeId) {
-        com.mib.modern_industrialization_beyond.scheduler.RecipeTaskQueue cancelled =
-                processingEngine.getThreadScheduler().cancelQueuedRecipe(recipeId);
-        if (cancelled == null) {
-            return false;
-        }
-        BlockPos bridgePos = cancelled.getReturnBridgePos();
-        if (bridgePos != null && level != null && level.isLoaded(bridgePos)
-                && level.getBlockEntity(bridgePos) instanceof com.mib.modern_industrialization_beyond.integration.IPatternBridge bridge) {
-            bridge.refundUnconsumedInputs(cancelled.getIsolatedInputs());
-        } else if (level != null && !level.isClientSide && !cancelled.getIsolatedInputs().isEmpty()) {
-            for (ItemStack drop : cancelled.getIsolatedInputs().drainItemsForDrop()) {
-                net.minecraft.world.Containers.dropItemStack(
-                        level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, drop);
+        if (!(level instanceof ServerLevel serverLevel)) return false;
+        var cancelled = processingEngine.getThreadScheduler().cancelQueuedRecipe(recipeId);
+        if (cancelled.isEmpty()) return false;
+        for (var queue : cancelled) {
+            var materials = queue.getIsolatedInputs();
+            if (materials.isEmpty()) continue;
+            var address = queue.getReturnAddress();
+            if (address != null) {
+                var refunds = com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData.get(serverLevel);
+                refunds.deposit(address, materials);
+                refunds.refundIfAvailable(serverLevel, address);
+            } else {
+                for (ItemStack drop : materials.drainItemsForDrop()) {
+                    net.minecraft.world.Containers.dropItemStack(
+                            level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, drop);
+                }
+                // Internal legacy calls with no origin cannot be assigned to any ME network.
+                var recovery = new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(worldPosition, null);
+                com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData.get(serverLevel).deposit(recovery, materials);
             }
         }
         setChanged();

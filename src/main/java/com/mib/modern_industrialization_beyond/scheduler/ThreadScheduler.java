@@ -1,6 +1,7 @@
 package com.mib.modern_industrialization_beyond.scheduler;
 
 import com.mib.modern_industrialization_beyond.core.SafeLongMath;
+import com.mib.modern_industrialization_beyond.integration.PatternReturnAddress;
 import com.mib.modern_industrialization_beyond.machine.MachineUserConfig;
 import com.mib.modern_industrialization_beyond.multiblock.StructureCapabilities;
 import com.mib.modern_industrialization_beyond.processing.BatchState;
@@ -40,7 +41,9 @@ public final class ThreadScheduler {
     private final List<LogicalThreadSlot> slots = new ArrayList<>();
     private final Map<ResourceLocation, Integer> activeRecipeToThread = new HashMap<>();
     private final Map<Integer, ResourceLocation> threadToActiveRecipe = new HashMap<>();
-    private final Map<ResourceLocation, RecipeTaskQueue> queuedRecipes = new LinkedHashMap<>();
+    private record QueueKey(ResourceLocation recipeId, @Nullable PatternReturnAddress address) {}
+
+    private final Map<QueueKey, RecipeTaskQueue> queuedRecipes = new LinkedHashMap<>();
 
     private int powerRoundRobinCursor = 0;
     private long sequenceCounter = 0L;
@@ -136,19 +139,18 @@ public final class ThreadScheduler {
         return queuedRecipes.size();
     }
 
-    public Map<ResourceLocation, RecipeTaskQueue> getQueuedRecipes() {
-        return Collections.unmodifiableMap(queuedRecipes);
+    public java.util.Collection<RecipeTaskQueue> getQueuedRecipes() {
+        return Collections.unmodifiableCollection(queuedRecipes.values());
     }
 
     @Nullable
     public RecipeTaskQueue getQueue(ResourceLocation recipeId) {
-        return queuedRecipes.get(recipeId);
+        return queuedRecipes.values().stream().filter(q -> q.getRecipeId().equals(recipeId)).findFirst().orElse(null);
     }
 
     /**
      * Enqueues operations for an actual MI {@code recipeId}.
-     * Submissions sharing the same {@code recipeId} ALWAYS merge into the same {@link RecipeTaskQueue},
-     * guaranteeing they can never occupy multiple logical threads simultaneously.
+     * Only identical recipe/origin pairs merge. Active slots remain unique by recipe.
      */
     public RecipeTaskQueue enqueueTask(
             ResourceLocation recipeId,
@@ -161,14 +163,14 @@ public final class ThreadScheduler {
             ResourceLocation recipeId,
             long operations,
             @Nullable IsolatedInputPool depositedInputs,
-            @Nullable net.minecraft.core.BlockPos returnBridgePos) {
+            @Nullable PatternReturnAddress returnAddress) {
         if (recipeId == null || operations <= 0L) {
             throw new IllegalArgumentException("Invalid task enqueue: recipeId=" + recipeId + ", ops=" + operations);
         }
         RecipeTaskQueue queue = queuedRecipes.computeIfAbsent(
-                recipeId,
-                id -> new RecipeTaskQueue(id, ++sequenceCounter));
-        queue.enqueueOperations(operations, depositedInputs, returnBridgePos);
+                new QueueKey(recipeId, returnAddress),
+                key -> new RecipeTaskQueue(key.recipeId(), ++sequenceCounter, key.address()));
+        queue.enqueueOperations(operations, depositedInputs);
         return queue;
     }
 
@@ -180,15 +182,19 @@ public final class ThreadScheduler {
         return total;
     }
 
-    @Nullable
-    public RecipeTaskQueue cancelQueuedRecipe(ResourceLocation recipeId) {
-        return queuedRecipes.remove(recipeId);
+    public List<RecipeTaskQueue> cancelQueuedRecipe(ResourceLocation recipeId) {
+        List<RecipeTaskQueue> cancelled = new ArrayList<>();
+        queuedRecipes.values().removeIf(queue -> {
+            if (!queue.getRecipeId().equals(recipeId)) return false;
+            cancelled.add(queue);
+            return true;
+        });
+        return cancelled;
     }
 
-    public void cleanupExhaustedQueue(ResourceLocation recipeId) {
-        RecipeTaskQueue queue = queuedRecipes.get(recipeId);
-        if (queue != null && queue.isExhausted()) {
-            queuedRecipes.remove(recipeId);
+    public void cleanupExhaustedQueue(RecipeTaskQueue queue) {
+        if (queue.isExhausted()) {
+            queuedRecipes.remove(new QueueKey(queue.getRecipeId(), queue.getReturnAddress()), queue);
         }
     }
 
@@ -216,7 +222,7 @@ public final class ThreadScheduler {
         threadToActiveRecipe.put(slotIndex, recipeId);
         long serveSeq = ++sequenceCounter;
         lastServedByRecipe.put(recipeId, serveSeq);
-        RecipeTaskQueue q = queuedRecipes.get(recipeId);
+        RecipeTaskQueue q = queuedRecipes.get(new QueueKey(recipeId, batch.getReturnAddress()));
         if (q != null) {
             q.markServed(serveSeq);
         }
@@ -376,7 +382,7 @@ public final class ThreadScheduler {
         for (int i = 0; i < queueList.size(); i++) {
             RecipeTaskQueue q = RecipeTaskQueue.fromNbt(queueList.getCompound(i), registries);
             if (q != null && !q.isExhausted()) {
-                queuedRecipes.put(q.getRecipeId(), q);
+                queuedRecipes.put(new QueueKey(q.getRecipeId(), q.getReturnAddress()), q);
             }
         }
     }

@@ -85,6 +85,9 @@ public final class MIBGameTests {
                 test("phase2_restart_nbt_persistence", MIBGameTests::verifyRestartNbtPersistence),
                 test("phase2_parallel_no_efficiency_multiplier", MIBGameTests::verifyParallelDoesNotMultiplyEfficiency),
                 test("phase2_structure_upgrade_keeps_memory", MIBGameTests::verifyStructureUpgradeKeepsMemory),
+                test("stability_recipe_snapshot_survives_change_and_removal", MIBGameTests::verifyRecipeSnapshotAcrossReload),
+                test("stability_legacy_batch_waits_for_original", MIBGameTests::verifyLegacyBatchAwaitsOriginal),
+                test("stability_partial_output_marks_controller_dirty", MIBGameTests::verifyPartialOutputPersistence),
                 test("phase2_output_blocked_no_duplication", MIBGameTests::verifyOutputBlockedNoDuplication),
                 test("phase2_structure_break_safe_pause_resume", MIBGameTests::verifyStructureBreakSafePauseResume),
                 test("phase2_vanilla_mi_efficiency_parity_and_lubricant", MIBGameTests::verifyVanillaMiParityAndLubricant),
@@ -310,6 +313,138 @@ public final class MIBGameTests {
                 helper.fail("In-progress batch energy lost on reload: expected " + savedUsedEu);
                 return;
             }
+        }
+        helper.succeed();
+    }
+
+    private static void verifyRecipeSnapshotAcrossReload(GameTestHelper helper) {
+        verifyReloadWithoutSubstitution(helper, false);
+    }
+
+    private static void verifyLegacyBatchAwaitsOriginal(GameTestHelper helper) {
+        verifyReloadWithoutSubstitution(helper, true);
+    }
+
+    private static void verifyReloadWithoutSubstitution(GameTestHelper helper, boolean legacy) {
+        var pair = findTwoDisjointAssemblerRecipes(helper);
+        if (pair == null) return;
+        var holder = pair.getFirst();
+        var recipe = holder.value();
+        var rig = buildLargeAssembler(helper, new BlockPos(3, 3, 2), TechTier.MV, TechTier.MV);
+        if (rig == null) return;
+        var engine = rig.controller.getProcessingEngine();
+        rig.controller.getUserConfig().setMaxParallelLimit(1);
+        loadRecipeInputs(rig.itemInput, recipe, 1);
+        refillEnergy(rig.energyInput);
+        rig.controller.tick();
+        var before = engine.getActiveBatch();
+        if (before == null || !before.hasRecipeSnapshot()) {
+            helper.fail("Expected committed batch with persisted recipe before reload");
+            return;
+        }
+        long progress = before.getUsedEnergy();
+        var originalOutput = recipe.itemOutputs.getFirst();
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var originalRecipes = List.copyOf(manager.getRecipes());
+        ItemVariant wrong = ItemVariant.of(Items.DRAGON_EGG);
+        var snapshot = com.mib.modern_industrialization_beyond.processing.BatchRecipeSnapshot.capture(recipe, level.registryAccess());
+        if (snapshot == null) { helper.fail("Could not snapshot test recipe"); return; }
+        var replacement = snapshot.recipe();
+        replacement.itemOutputs = List.of(new MachineRecipe.ItemOutput(wrong, 1, 1));
+        var modifiedRecipes = new ArrayList<RecipeHolder<?>>();
+        for (var entry : originalRecipes) {
+            modifiedRecipes.add(entry.id().equals(holder.id()) ? new RecipeHolder<>(holder.id(), replacement) : entry);
+        }
+
+        try {
+            if (legacy) {
+                CompoundTag savedBatch = before.toNbt(level.registryAccess());
+                savedBatch.remove("recipeSnapshot");
+                CompoundTag oldEngine = new CompoundTag();
+                oldEngine.put("activeBatch", savedBatch);
+                engine.loadNbt(oldEngine, level.registryAccess());
+            } else {
+                engine.loadNbt(engine.toNbt(level.registryAccess()), level.registryAccess());
+            }
+            manager.replaceRecipes(modifiedRecipes);
+            RecipeLookupCache.invalidateAll();
+            refillEnergy(rig.energyInput);
+            rig.controller.tick();
+            if (legacy && (engine.getPauseReason() != PauseReason.RECIPE_UNAVAILABLE
+                    || engine.getActiveBatch() == null || engine.getActiveBatch().getUsedEnergy() != progress
+                    || engine.getLastTickTotalPower() != 0)) {
+                helper.fail("Legacy batch must retain its progress and wait when the recipe changed");
+                return;
+            }
+            if (!legacy) {
+                manager.replaceRecipes(originalRecipes.stream().filter(r -> !r.id().equals(holder.id())).toList());
+                RecipeLookupCache.invalidateAll();
+                engine.loadNbt(engine.toNbt(level.registryAccess()), level.registryAccess());
+            } else {
+                manager.replaceRecipes(originalRecipes);
+                RecipeLookupCache.invalidateAll();
+            }
+            if (!runUntilIdle(helper, rig, 800)) return;
+            if (countItemInHatch(rig.itemOutput, originalOutput.variant()) != originalOutput.amount()
+                    || countItemInHatch(rig.itemOutput, wrong) != 0) {
+                helper.fail("Active batch did not deliver exactly its original output after recipe change/reload");
+                return;
+            }
+        } finally {
+            manager.replaceRecipes(originalRecipes);
+            RecipeLookupCache.invalidateAll();
+        }
+        helper.succeed();
+    }
+
+    private static void verifyPartialOutputPersistence(GameTestHelper helper) {
+        var pair = findTwoDisjointAssemblerRecipes(helper);
+        if (pair == null) return;
+        var holder = pair.getFirst();
+        var rig = buildLargeAssembler(helper, new BlockPos(3, 3, 2), TechTier.MV, TechTier.MV);
+        if (rig == null) return;
+        var level = helper.getLevel();
+        var engine = rig.controller.getProcessingEngine();
+        var batch = new ProcessingBatch(holder.id(), 1, 1, 1, 2, 2);
+        var first = holder.value().itemOutputs.getFirst().variant();
+        batch.getPendingOutputs().addItem(first, 2);
+        batch.setState(BatchState.DELIVERING);
+        // Simulate an already materialized batch loaded from a previous save.
+        CompoundTag saved = batch.toNbt(level.registryAccess());
+        saved.putBoolean("outputsMaterialized", true);
+        batch = ProcessingBatch.fromNbt(saved, level.registryAccess());
+        if (batch == null || !engine.getThreadScheduler().assignBatchToSlot(0, batch)) {
+            helper.fail("Could not install pending batch fixture");
+            return;
+        }
+        var slots = rig.itemOutput.getInventory().getItemStacks();
+        for (var slot : slots) {
+            slot.setKey(ItemVariant.of(Items.COBBLESTONE));
+            slot.setAmount(64);
+        }
+        var partial = slots.getFirst();
+        int limit = first.getMaxStackSize();
+        if (limit <= 1) { helper.fail("Expected a stackable fixture output"); return; }
+        partial.setKey(first);
+        partial.setAmount(limit - 1);
+        int[] dirtyCalls = {0};
+        engine.tick(level, rig.controller.getConditionContext(), MIMachineRecipeTypes.ASSEMBLER,
+                rig.controller.getStructureCapabilities(), rig.controller.getStructureRevision(),
+                rig.controller.getMultiblockInventoryComponent(), List.of(),
+                rig.controller.getMemoryDatabase(), rig.controller.getUserConfig(), rig.controller.getLubricantConsumer(),
+                true, () -> dirtyCalls[0]++);
+        if (dirtyCalls[0] != 1 || partial.getAmount() != limit
+                || batch.getPendingOutputs().getTotalItemCount() != 1) {
+            helper.fail("Partial output must mark the controller dirty and leave exactly one output pending");
+            return;
+        }
+        engine.loadNbt(engine.toNbt(level.registryAccess()), level.registryAccess());
+        clearItemHatch(rig.itemOutput);
+        rig.controller.tick();
+        if (engine.getActiveBatch() != null || countItemInHatch(rig.itemOutput, first) != 1) {
+            helper.fail("Restart after partial output must deliver just the remaining output");
+            return;
         }
         helper.succeed();
     }

@@ -5,6 +5,11 @@ import aztech.modern_industrialization.thirdparty.fabrictransfer.api.fluid.Fluid
 import com.mib.modern_industrialization_beyond.core.BinomialSampler;
 import com.mib.modern_industrialization_beyond.core.SafeLongMath;
 import java.util.random.RandomGenerator;
+import java.util.List;
+import aztech.modern_industrialization.machines.recipe.MachineRecipeType;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -23,6 +28,10 @@ public final class ProcessingBatch {
     private final int batchParallel;
     private final long batchTotalEu;
 
+    @Nullable private CompoundTag recipeSnapshot;
+    @Nullable private MachineRecipe snapshotRecipe;
+    private long lastRestoreAttempt = -1L;
+
     private long usedEnergy;
     private BatchState state;
     private boolean outputsMaterialized;
@@ -34,7 +43,7 @@ public final class ProcessingBatch {
     private int lastTickMaxEfficiency;
     private int lubricantTickAccumulator;
     @Nullable
-    private net.minecraft.core.BlockPos returnBridgePos;
+    private com.mib.modern_industrialization_beyond.integration.PatternReturnAddress returnAddress;
 
     public ProcessingBatch(
             ResourceLocation recipeId,
@@ -52,6 +61,38 @@ public final class ProcessingBatch {
         this.usedEnergy = 0L;
         this.state = BatchState.RUNNING;
         this.outputsMaterialized = false;
+    }
+
+    public void setRecipeSnapshot(BatchRecipeSnapshot snapshot) {
+        recipeSnapshot = snapshot.toNbt();
+        snapshotRecipe = snapshot.recipe();
+    }
+
+    @Nullable
+    public MachineRecipe resolveRecipe(ServerLevel level, List<MachineRecipeType> recipeTypes, Runnable markDirty) {
+        if (recipeSnapshot == null) {
+            // Legacy saves contain no consumed-input ledger. Never substitute a different recipe
+            // and never release the thread with already-consumed inputs. Resume after restoring
+            // the matching recipe; freeze a snapshot as soon as the match is verified.
+            var current = RecipeLookupCache.getById(level, recipeTypes, recipeId);
+            if (current == null || current.value().eu != recipeEu || current.value().getTotalEu() != singleTotalEu
+                    || RecipeLookupCache.getFingerprint(level, recipeTypes, current) != recipeFingerprint) return null;
+            var snapshot = RecipeLookupCache.getBatchSnapshot(level, current);
+            if (snapshot == null) return null;
+            setRecipeSnapshot(snapshot);
+            markDirty.run();
+        }
+        long revision = RecipeLookupCache.revision();
+        if (snapshotRecipe == null && lastRestoreAttempt != revision) {
+            lastRestoreAttempt = revision;
+            var recipe = BatchRecipeSnapshot.restore(recipeSnapshot, level.registryAccess(), recipeTypes);
+            if (recipe != null && recipe.eu == recipeEu && recipe.getTotalEu() == singleTotalEu) snapshotRecipe = recipe;
+        }
+        return snapshotRecipe;
+    }
+
+    public boolean hasRecipeSnapshot() {
+        return recipeSnapshot != null;
     }
 
     public ResourceLocation getRecipeId() {
@@ -150,12 +191,12 @@ public final class ProcessingBatch {
     }
 
     @Nullable
-    public net.minecraft.core.BlockPos getReturnBridgePos() {
-        return returnBridgePos;
+    public com.mib.modern_industrialization_beyond.integration.PatternReturnAddress getReturnAddress() {
+        return returnAddress;
     }
 
-    public void setReturnBridgePos(@Nullable net.minecraft.core.BlockPos returnBridgePos) {
-        this.returnBridgePos = returnBridgePos;
+    public void setReturnAddress(@Nullable com.mib.modern_industrialization_beyond.integration.PatternReturnAddress returnAddress) {
+        this.returnAddress = returnAddress;
     }
 
     public void addUsedEnergy(long delta) {
@@ -209,9 +250,8 @@ public final class ProcessingBatch {
         tag.putInt("state", state.ordinal());
         tag.putBoolean("outputsMaterialized", outputsMaterialized);
         tag.putInt("lubricantAcc", lubricantTickAccumulator);
-        if (returnBridgePos != null) {
-            tag.putLong("returnBridgePos", returnBridgePos.asLong());
-        }
+        if (recipeSnapshot != null && !outputsMaterialized) tag.put("recipeSnapshot", recipeSnapshot.copy());
+        if (returnAddress != null) returnAddress.write(tag);
         if (!pendingOutputs.isEmpty()) {
             tag.put("pendingOutputs", pendingOutputs.toNbt(registries));
         }
@@ -238,8 +278,10 @@ public final class ProcessingBatch {
         batch.state = BatchState.byOrdinal(tag.getInt("state"));
         batch.outputsMaterialized = tag.getBoolean("outputsMaterialized");
         batch.lubricantTickAccumulator = Math.max(0, tag.getInt("lubricantAcc"));
-        if (tag.contains("returnBridgePos")) {
-            batch.returnBridgePos = net.minecraft.core.BlockPos.of(tag.getLong("returnBridgePos"));
+        batch.returnAddress = com.mib.modern_industrialization_beyond.integration.PatternReturnAddress.read(tag);
+        if (tag.contains("recipeSnapshot")) {
+            batch.recipeSnapshot = tag.contains("recipeSnapshot", Tag.TAG_COMPOUND)
+                    ? tag.getCompound("recipeSnapshot").copy() : new CompoundTag();
         }
         if (tag.contains("pendingOutputs")) {
             batch.pendingOutputs.loadNbt(tag.getCompound("pendingOutputs"), registries);

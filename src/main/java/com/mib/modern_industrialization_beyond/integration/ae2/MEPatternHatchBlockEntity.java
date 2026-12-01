@@ -131,6 +131,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
                 CompoundTag nodeTag = new CompoundTag();
                 mainNode.saveToNBT(nodeTag);
                 tag.put("mib_ae2_grid_node", nodeTag);
+                tag.putUUID("mib_ae2_return_identity", returnIdentity);
             }
 
             @Override
@@ -150,11 +151,21 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
                 if (tag.contains("mib_ae2_stock_maintain")) {
                     stockMaintain.loadNbt(tag.getCompound("mib_ae2_stock_maintain"), registries);
                 }
+                if (tag.hasUUID("mib_ae2_return_identity")) {
+                    returnIdentity = tag.getUUID("mib_ae2_return_identity");
+                }
                 if (tag.contains("mib_ae2_grid_node")) {
                     mainNode.loadFromNBT(tag.getCompound("mib_ae2_grid_node"));
                 }
             }
         });
+    }
+
+    private java.util.UUID returnIdentity = java.util.UUID.randomUUID();
+
+    @Override
+    public java.util.UUID returnIdentity() {
+        return returnIdentity;
     }
 
     public TechTier getHatchTier() {
@@ -366,6 +377,11 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (level == null || level.isClientSide) {
             return;
         }
+        if (level instanceof ServerLevel serverLevel && (serverLevel.getGameTime() & 31L) == 0L) {
+            com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData.get(serverLevel)
+                    .refundIfAvailable(serverLevel,
+                            new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(worldPosition, returnIdentity));
+        }
         if (mainNode.isActive()) {
             IGrid grid = mainNode.getGrid();
             if (grid != null) {
@@ -375,6 +391,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
                 if (boundController != null && level instanceof ServerLevel serverLevel
                         && stockMaintain.getActiveRuleCount() > 0 && stockMaintain.shouldPollThisTick()) {
                     if (stockMaintain.pollAndSchedule(serverLevel, boundController, grid, actionSource, worldPosition) > 0) {
+                        boundController.setChanged();
                         setChanged();
                     }
                 }
@@ -630,7 +647,8 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
 
         // Merge into controller ThreadScheduler strictly by actual MI recipeId
         ThreadScheduler scheduler = boundController.getThreadScheduler();
-        scheduler.enqueueTask(resolution.recipeId(), ops, deposited, this.worldPosition);
+        scheduler.enqueueTask(resolution.recipeId(), ops, deposited,
+                new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(worldPosition, returnIdentity));
         boundController.setChanged();
         setChanged();
         return true;

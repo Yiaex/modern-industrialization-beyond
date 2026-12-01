@@ -1,15 +1,14 @@
 package com.mib.modern_industrialization_beyond.scheduler;
 
 import com.mib.modern_industrialization_beyond.core.SafeLongMath;
+import com.mib.modern_industrialization_beyond.integration.PatternReturnAddress;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Per-recipe merged task queue.
- * Multiple tasks or AE2 patterns referencing the exact same actual MI {@code recipeId}
- * ALWAYS merge into this single queue so only one logical thread executes that recipe at a time.
+ * Queued operations and escrow belonging to one recipe and one originating hatch.
  */
 public final class RecipeTaskQueue {
     private final ResourceLocation recipeId;
@@ -19,10 +18,15 @@ public final class RecipeTaskQueue {
     private int mergedSubmissionCount;
     private final IsolatedInputPool isolatedInputs = new IsolatedInputPool();
     @Nullable
-    private net.minecraft.core.BlockPos returnBridgePos;
+    private final PatternReturnAddress returnAddress;
 
     public RecipeTaskQueue(ResourceLocation recipeId, long enqueuedOrder) {
+        this(recipeId, enqueuedOrder, null);
+    }
+
+    public RecipeTaskQueue(ResourceLocation recipeId, long enqueuedOrder, @Nullable PatternReturnAddress returnAddress) {
         this.recipeId = recipeId;
+        this.returnAddress = returnAddress;
         this.enqueuedOrder = enqueuedOrder;
         this.lastServedOrder = 0L;
         this.pendingOperations = 0L;
@@ -58,24 +62,11 @@ public final class RecipeTaskQueue {
     }
 
     @Nullable
-    public net.minecraft.core.BlockPos getReturnBridgePos() {
-        return returnBridgePos;
-    }
-
-    public void setReturnBridgePos(@Nullable net.minecraft.core.BlockPos returnBridgePos) {
-        if (returnBridgePos != null) {
-            this.returnBridgePos = returnBridgePos;
-        }
+    public PatternReturnAddress getReturnAddress() {
+        return returnAddress;
     }
 
     public void enqueueOperations(long operations, @Nullable IsolatedInputPool depositedInputs) {
-        enqueueOperations(operations, depositedInputs, null);
-    }
-
-    public void enqueueOperations(
-            long operations,
-            @Nullable IsolatedInputPool depositedInputs,
-            @Nullable net.minecraft.core.BlockPos bridgePos) {
         if (operations <= 0L) {
             return;
         }
@@ -83,9 +74,6 @@ public final class RecipeTaskQueue {
         this.mergedSubmissionCount++;
         if (depositedInputs != null) {
             this.isolatedInputs.mergeFrom(depositedInputs);
-        }
-        if (bridgePos != null) {
-            this.returnBridgePos = bridgePos;
         }
     }
 
@@ -107,9 +95,7 @@ public final class RecipeTaskQueue {
         tag.putLong("enqueuedOrder", enqueuedOrder);
         tag.putLong("lastServedOrder", lastServedOrder);
         tag.putInt("mergedSubmissions", mergedSubmissionCount);
-        if (returnBridgePos != null) {
-            tag.putLong("returnBridgePos", returnBridgePos.asLong());
-        }
+        if (returnAddress != null) returnAddress.write(tag);
         if (!isolatedInputs.isEmpty()) {
             tag.put("isolatedInputs", isolatedInputs.toNbt(registries));
         }
@@ -125,13 +111,10 @@ public final class RecipeTaskQueue {
         if (id == null) {
             return null;
         }
-        RecipeTaskQueue queue = new RecipeTaskQueue(id, tag.getLong("enqueuedOrder"));
+        RecipeTaskQueue queue = new RecipeTaskQueue(id, tag.getLong("enqueuedOrder"), PatternReturnAddress.read(tag));
         queue.pendingOperations = Math.max(0L, tag.getLong("pendingOperations"));
         queue.lastServedOrder = Math.max(0L, tag.getLong("lastServedOrder"));
         queue.mergedSubmissionCount = Math.max(0, tag.getInt("mergedSubmissions"));
-        if (tag.contains("returnBridgePos")) {
-            queue.returnBridgePos = net.minecraft.core.BlockPos.of(tag.getLong("returnBridgePos"));
-        }
         if (tag.contains("isolatedInputs")) {
             queue.isolatedInputs.loadNbt(tag.getCompound("isolatedInputs"), registries);
         }

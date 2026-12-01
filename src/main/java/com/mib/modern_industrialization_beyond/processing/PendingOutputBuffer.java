@@ -77,6 +77,12 @@ public final class PendingOutputBuffer {
     private final List<PendingItem> items = new ArrayList<>();
     private final List<PendingFluid> fluids = new ArrayList<>();
 
+    private long mutationRevision;
+
+    public long mutationRevision() {
+        return mutationRevision;
+    }
+
     public boolean isEmpty() {
         return items.isEmpty() && fluids.isEmpty();
     }
@@ -109,6 +115,7 @@ public final class PendingOutputBuffer {
         if (variant == null || variant.isBlank() || amount <= 0L) {
             return;
         }
+        mutationRevision++;
         for (PendingItem existing : items) {
             if (existing.variant.equals(variant)) {
                 existing.add(amount);
@@ -122,6 +129,7 @@ public final class PendingOutputBuffer {
         if (variant == null || variant.isBlank() || amount <= 0L) {
             return;
         }
+        mutationRevision++;
         for (PendingFluid existing : fluids) {
             if (existing.variant.equals(variant)) {
                 existing.add(amount);
@@ -148,6 +156,7 @@ public final class PendingOutputBuffer {
             long inserted = InventoryBatchAccessor.insertItemVariant(itemOutputs, entry.variant, entry.amount);
             if (inserted > 0L) {
                 entry.subtract(inserted);
+                mutationRevision++;
             }
             if (entry.amount <= 0L) {
                 itemIt.remove();
@@ -164,6 +173,7 @@ public final class PendingOutputBuffer {
             long inserted = InventoryBatchAccessor.insertFluidVariant(fluidOutputs, entry.variant, entry.amount);
             if (inserted > 0L) {
                 entry.subtract(inserted);
+                mutationRevision++;
             }
             if (entry.amount <= 0L) {
                 fluidIt.remove();
@@ -188,11 +198,13 @@ public final class PendingOutputBuffer {
                 remaining -= count;
             }
         }
+        if (!items.isEmpty()) mutationRevision++;
         items.clear();
         return drops;
     }
 
     public void clear() {
+        if (!isEmpty()) mutationRevision++;
         items.clear();
         fluids.clear();
     }

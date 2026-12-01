@@ -155,6 +155,7 @@
     "gui.modern_industrialization_beyond.pause.tier_too_low":  "机器等级不足",
     "gui.modern_industrialization_beyond.pause.condition_failed":  "未满足工艺条件",
     "gui.modern_industrialization_beyond.pause.insufficient_power":  "能源不足",
+    "gui.modern_industrialization_beyond.pause.recipe_unavailable": "等待原加工配方恢复",
     "gui.modern_industrialization_beyond.pause.output_blocked":  "输出空间已满",
     "gui.modern_industrialization_beyond.sort.efficiency_desc":  "按效率",
     "gui.modern_industrialization_beyond.sort.operations_desc":  "按产量",

@@ -6,6 +6,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+import com.mib.modern_industrialization_beyond.processing.BatchRecipeSnapshot;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -19,10 +22,26 @@ import org.jetbrains.annotations.Nullable;
 public final class RecipeLookupCache {
     private static final Map<ResourceLocation, TypeSnapshot> CACHE = new ConcurrentHashMap<>();
 
+    private static final AtomicLong REVISION = new AtomicLong();
+
     private RecipeLookupCache() {}
 
     public static void invalidateAll() {
         CACHE.clear();
+        REVISION.incrementAndGet();
+    }
+
+    public static long revision() {
+        return REVISION.get();
+    }
+
+    @Nullable
+    public static BatchRecipeSnapshot getBatchSnapshot(ServerLevel level, RecipeHolder<MachineRecipe> holder) {
+        if (!(holder.value().getType() instanceof MachineRecipeType type)) return null;
+        return getSnapshot(level, type).batchSnapshots
+                .computeIfAbsent(holder.id(), ignored -> Optional.ofNullable(
+                        BatchRecipeSnapshot.capture(holder.value(), level.registryAccess())))
+                .orElse(null);
     }
 
     @Nullable
@@ -91,6 +110,7 @@ public final class RecipeLookupCache {
     private static final class TypeSnapshot {
         final Map<ResourceLocation, RecipeHolder<MachineRecipe>> byId;
         final Map<ResourceLocation, Long> fingerprints = new ConcurrentHashMap<>();
+        final Map<ResourceLocation, Optional<BatchRecipeSnapshot>> batchSnapshots = new ConcurrentHashMap<>();
 
         TypeSnapshot(Map<ResourceLocation, RecipeHolder<MachineRecipe>> byId) {
             this.byId = byId;

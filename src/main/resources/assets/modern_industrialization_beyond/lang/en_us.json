@@ -155,6 +155,7 @@
     "gui.modern_industrialization_beyond.pause.tier_too_low":  "Tier Too Low",
     "gui.modern_industrialization_beyond.pause.condition_failed":  "Condition Unmet",
     "gui.modern_industrialization_beyond.pause.insufficient_power":  "Insufficient Power",
+    "gui.modern_industrialization_beyond.pause.recipe_unavailable": "Waiting for the original processing recipe",
     "gui.modern_industrialization_beyond.pause.output_blocked":  "Output Full",
     "gui.modern_industrialization_beyond.sort.efficiency_desc":  "Efficiency",
     "gui.modern_industrialization_beyond.sort.operations_desc":  "Operations",

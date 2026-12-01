@@ -56,6 +56,7 @@ public final class MIBAE2GameTests {
                 test("phase4_ae2_reencoded_pattern_shares_memory", MIBAE2GameTests::verifyReencodedPatternSharesMemory),
                 test("phase4_ae2_duplicate_patterns_single_thread", MIBAE2GameTests::verifyDuplicatePatternsSingleThread),
                 test("phase4_ae2_cancel_no_duplication_or_loss", MIBAE2GameTests::verifyCancelNoDuplicationOrLoss),
+                test("ae2_durable_refund_rejects_wrong_hatch", MIBAE2GameTests::verifyRefundEscrowOwnership),
                 test("phase4_ae2_disconnect_reconnect_returns_outputs", MIBAE2GameTests::verifyDisconnectReconnectReturnsOutputs),
                 test("phase4_ae2_terminal_group_and_probabilistic_guard", MIBAE2GameTests::verifyTerminalGroupAndProbabilisticGuard),
                 test("overhaul_p4_ae2_wireless_terminal_link_and_extract", MIBAE2GameTests::verifyWirelessEngineeringTerminal),
@@ -177,7 +178,34 @@ public final class MIBAE2GameTests {
             return;
         }
 
+        // The second hatch owns a separately powered grid, on the other side of the machine.
+        BlockPos secondaryDrivePos = helper.relativePos(rig.secondaryHatch.getBlockPos()).west();
+        helper.setBlock(secondaryDrivePos, AEBlocks.DRIVE.block());
+        DriveBlockEntity secondaryDrive = helper.getBlockEntity(secondaryDrivePos);
+        secondaryDrive.getInternalInventory().setItemDirect(0, AEItems.ITEM_CELL_64K.stack());
+        helper.setBlock(secondaryDrivePos.above(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        appeng.blockentity.networking.CreativeEnergyCellBlockEntity secondaryPower =
+                helper.getBlockEntity(secondaryDrivePos.above());
+
+        // Install explicit managed-node links for the isolated test fixture; ordinary
+        // in-world adjacency can be absent on the boundary of a loaded test chunk.
         helper.runAfterDelay(5, () -> {
+            var hatch = rig.secondaryHatch.getMainNode().getNode();
+            var drive = secondaryDrive.getMainNode().getNode();
+            var power = secondaryPower.getMainNode().getNode();
+            if (hatch == null || drive == null || power == null) {
+                helper.fail("Secondary AE2 fixture nodes did not initialize");
+                return;
+            }
+            if (hatch.getGrid() != drive.getGrid()) appeng.api.networking.GridHelper.createConnection(hatch, drive);
+            if (hatch.getGrid() != power.getGrid()) appeng.api.networking.GridHelper.createConnection(hatch, power);
+        });
+        helper.runAfterDelay(12, () -> {
+            if (!rig.primaryHatch.isNetworkOnline() || !rig.secondaryHatch.isNetworkOnline()
+                    || rig.primaryHatch.getGrid() == rig.secondaryHatch.getGrid()) {
+                helper.fail("Expected two separately powered AE2 grids");
+                return;
+            }
             ItemStack p1 = encodeProcessingPattern(recipe.value(), 1);
             ItemStack p2 = encodeProcessingPattern(recipe.value(), 2);
             ItemStack p3 = encodeProcessingPattern(recipe.value(), 4);
@@ -194,8 +222,8 @@ public final class MIBAE2GameTests {
             }
 
             ThreadScheduler scheduler = rig.controller.getThreadScheduler();
-            if (scheduler.getQueuedRecipeCount() != 1) {
-                helper.fail("Multiple patterns for the same recipe MUST merge into 1 queue, got " + scheduler.getQueuedRecipeCount());
+            if (scheduler.getQueuedRecipeCount() != 2) {
+                helper.fail("Expected one queue per origin, got " + scheduler.getQueuedRecipeCount());
                 return;
             }
 
@@ -209,6 +237,65 @@ public final class MIBAE2GameTests {
             }
             if (!scheduler.getSlot(1).isIdle() || !scheduler.getSlot(2).isIdle() || !scheduler.getSlot(3).isIdle()) {
                 helper.fail("Remaining 3 LuV threads must stay IDLE when all patterns map to 1 recipe");
+                return;
+            }
+            rig.controller.getUserConfig().setPowerCapEuPerTick(0L);
+            if (!runUntilIdle(helper, rig, 500)) return;
+            var result = recipe.value().itemOutputs.getFirst();
+            AEItemKey output = AEItemKey.of(result.variant().toStack(1));
+            long primary = getStoredInGrid(rig.primaryHatch, output);
+            long secondary = getStoredInGrid(rig.secondaryHatch, output);
+            if (primary != 3L * result.amount() || secondary != 4L * result.amount()) {
+                helper.fail("Products did not return to their originating ME grids: actual=" + primary + "," + secondary
+                        + " expected=" + 3L * result.amount() + "," + 4L * result.amount()
+                        + " connected=" + rig.primaryHatch.isNetworkOnline() + "," + rig.secondaryHatch.isNetworkOnline()
+                        + " recipe=" + recipe.id());
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void verifyRefundEscrowOwnership(GameTestHelper helper) {
+        var rig = buildAe2AssemblerRig(helper, TechTier.MV, TechTier.MV, null,
+                MIBAE2Hatches.MV_ME_PATTERN_HATCH.block().get(), null);
+        if (rig == null) return;
+        DriveBlockEntity drive = helper.getBlockEntity(rig.driveRel);
+        drive.getInternalInventory().setItemDirect(1, AEItems.FLUID_CELL_64K.stack());
+        helper.runAfterDelay(5, () -> {
+            var level = helper.getLevel();
+            var hatch = rig.primaryHatch;
+            var origin = new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(
+                    hatch.getBlockPos(), hatch.returnIdentity());
+            var replaced = new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(
+                    hatch.getBlockPos(), java.util.UUID.randomUUID());
+            var refunds = new com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData();
+            var declined = new com.mib.modern_industrialization_beyond.scheduler.IsolatedInputPool();
+            declined.depositFluid(aztech.modern_industrialization.thirdparty.fabrictransfer.api.fluid.FluidVariant
+                    .of(net.minecraft.world.level.material.Fluids.WATER), 4_000);
+            refunds.deposit(replaced, declined);
+            refunds.refundIfAvailable(level, replaced);
+            var pending = new com.mib.modern_industrialization_beyond.scheduler.IsolatedInputPool();
+            pending.depositFluid(aztech.modern_industrialization.thirdparty.fabrictransfer.api.fluid.FluidVariant
+                    .of(net.minecraft.world.level.material.Fluids.WATER), 6_000);
+            pending.depositItem(aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant
+                    .of(new ItemStack(net.minecraft.world.item.Items.REDSTONE)), 13);
+            refunds.deposit(origin, pending);
+            var serialized = refunds.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+            var reloaded = com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData
+                    .load(serialized, level.registryAccess());
+            reloaded.refundIfAvailable(level, origin);
+            reloaded.refundIfAvailable(level, replaced);
+            if (hatch.getGrid() == null) {
+                helper.fail("Expected an online original AE2 grid");
+                return;
+            }
+            var storage = hatch.getGrid().getStorageService().getInventory().getAvailableStacks();
+            if (storage.get(AEItemKey.of(new ItemStack(net.minecraft.world.item.Items.REDSTONE))) != 13
+                    || storage.get(AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)) != 6_000
+                    || reloaded.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess())
+                            .getList("refunds", net.minecraft.nbt.Tag.TAG_COMPOUND).size() != 1) {
+                helper.fail("Restored refund did not preserve exact items/fluid or was delivered to the wrong hatch");
                 return;
             }
             helper.succeed();

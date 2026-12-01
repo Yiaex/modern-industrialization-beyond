@@ -150,6 +150,7 @@ public final class StockMaintainController {
             IGrid grid,
             IActionSource actionSource,
             BlockPos hatchPos) {
+        if (!level.isLoaded(hatchPos) || !(level.getBlockEntity(hatchPos) instanceof MEPatternHatchBlockEntity hatch)) return 0;
         if (!canRunLowPriorityMaintain(controller, grid)) {
             return 0;
         }
@@ -197,7 +198,8 @@ public final class StockMaintainController {
             if (pool == null) {
                 continue;
             }
-            scheduler.enqueueTask(rule.recipeId(), batchOps, pool, hatchPos);
+            scheduler.enqueueTask(rule.recipeId(), batchOps, pool,
+                    new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(hatchPos, hatch.returnIdentity()));
             return batchOps;
         }
         return 0;
