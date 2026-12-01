@@ -23,9 +23,20 @@ Put water and solid fuel into a [bronze or steel boiler](../steam_age/bronze_boi
 
 Steam turbines produce one EU per mB of regular steam. A bronze boiler can start a low-draw LV recipe but cannot continuously feed a turbine at its 32 EU/t nameplate. Four hot bronze boilers or two hot steel boilers are the theoretical steam minimum for full-rate LV, with no margin for heat-up or interruptions. Run lower-draw recipes first, or size a larger steam supply before expecting full load. A tank can smooth short interruptions; it doesn't increase sustained production.
 
-For a bigger line, the native [Large Steam Boiler](../electric_age/large_steam_boiler.md) is rated for up to 256 mB/t at full heat. Plan a steady fuel supply and steady demand before upgrading; the larger boiler wastes heat when underused.
+**Turbine names indicate voltage, not steam pressure.**
 
 **Troubleshoot in order:** check for water and fuel, then check steam in the boiler and turbine, then check the turbine's output face and cable tier. If the machine runs but repeatedly pauses, compare its EU/t draw against delivered steam, not the turbine label.
+
+## Sizing an ordinary steam line for MV and HV
+
+The native [Large Steam Boiler](../electric_age/large_steam_boiler.md) is rated for up to **256 mB/t** at full heat. It can supply an MV turbine or a smaller HV load, but can't continuously supply the full **512 EU/t** of the native single-block HV Steam Turbine.
+
+The **Advanced Large Steam Boiler** is rated for up to **1,024 mB/t** of ordinary steam at full heat. It upgrades the regular boiler with pumps, large pumps and electronic circuits. Its heatproof casing, bronze plated bricks and bronze pipe machine casings do not require HV parts. Plan for continuous water, fuel, and pipe extraction capacity. These figures are rated limits, not guaranteed flow at the turbine, and excess heat is lost when the boiler is underused.
+
+Use **ordinary steam** for the single-block HV turbine, not high-pressure steam. Run **aluminum cable** from the output face to an HV energy input hatch. The turbine's 512 EU/t rating is not the maximum recipe rating of an MIB HV structure.
+
+<Recipe id="modern_industrialization:electric_age/machine/advanced_large_steam_boiler_asbl" />
+<Recipe id="modern_industrialization:electric_age/machine/hv_steam_turbine_asbl" />
 
 ## Energy hatches and multithreading
 
