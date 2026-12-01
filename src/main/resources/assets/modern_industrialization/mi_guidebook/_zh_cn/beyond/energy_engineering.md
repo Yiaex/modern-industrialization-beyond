@@ -42,6 +42,17 @@ navigation:
 <Recipe id="modern_industrialization:electric_age/machine/advanced_large_steam_boiler_asbl" />
 <Recipe id="modern_industrialization:electric_age/machine/hv_steam_turbine_asbl" />
 
+## 原生 EV 发电：用杂酚油起步
+
+HV→EV 变压器只改变接线档位，不增加发电量。要新增一条 EV 电源，先做 MI 原版的**大型柴油发电机**。控制器要一台 HV 柴油发电机、一个高精密机器框架、一个处理单元、两只钛齿轮、两个进阶泵和两个进阶电动马达。
+
+<Recipe id="modern_industrialization:electric_age/machine/large_diesel_generator_asbl" />
+<Recipe id="modern_industrialization:hatches/highly_advanced/energy_output_hatch" />
+
+结构宽 3 格、高 3 格、深 4 格。中间两片的左右侧、与控制器同高的位置可以装流体输入仓。把 **EV 能量输出仓**装在背面正中央，拿 MI 扳手潜行右击仓室朝外的一面，再用退火铜线缆接 EV 输入仓。只装这两个仓室时，除控制器外还需要 23 个实心钛机器外壳、10 个钛管道机械外壳。若发电机输出仓已有电、用电机器却没电，先检查输出面的朝向。
+
+起步不必等炼油：蒸汽焦炉用煤粉制焦炭粉时，有概率副产 500 mB 原版杂酚油，可以收集起来供发电。MI 默认燃料数据下，大型柴油发电机用杂酚油约 **320 EU/mB**，用柴油约 **800 EU/mB**。机器会提前烧油给仓室充电；不要用刚开机的瞬时耗油量估算稳定用量。本例不等于验证了发电额定上限或自给供油。
+
 ## 能源仓与多线程
 
 - **64 位 `long` 安全高功率体系**：从 LV（`32 EU/t`）直至 ST（`1,024,000,000 EU/t`，单仓容量超 6,000 亿 EU）全程采用防溢出 64 位整数运算。

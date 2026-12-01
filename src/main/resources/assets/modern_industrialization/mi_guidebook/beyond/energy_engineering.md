@@ -42,6 +42,17 @@ In the default build, a cold coal-and-water start through this setup ran **two c
 <Recipe id="modern_industrialization:electric_age/machine/advanced_large_steam_boiler_asbl" />
 <Recipe id="modern_industrialization:electric_age/machine/hv_steam_turbine_asbl" />
 
+## Native EV power: start with creosote
+
+An HV→EV transformer changes the cable tier, not the available generation. For a separate EV source, build MI's **Large Diesel Generator**. The controller needs an HV Diesel Generator, a Highly Advanced Machine Hull, a Processing Unit, two titanium gears, two advanced pumps and two advanced motors.
+
+<Recipe id="modern_industrialization:electric_age/machine/large_diesel_generator_asbl" />
+<Recipe id="modern_industrialization:hatches/highly_advanced/energy_output_hatch" />
+
+Build the generator three blocks wide, three high and four deep. Put the fluid input hatch at either side of one of the two middle slices, at the controller's height. At the center of the back face, use an **EV energy output hatch**, and sneak-right-click its outward face with an MI wrench. Use annealed copper cable from that face to the EV energy inputs. With just these two hatches, the rest of the structure takes 23 Solid Titanium Machine Casings and 10 Titanium Machine Casing Pipes, not including the controller. If the hatch fills but the loads stay empty, check the hatch's marked output face before adding more fuel.
+
+You can start with ordinary MI creosote. Save it as a byproduct of the coal-dust recipe in the Steam Coke Oven: the recipe can give 500 mB, but not every run does. The stock fuel table gives the large generator **320 EU/mB** for creosote and **800 EU/mB** for diesel. It can use fuel to charge the hatches ahead of demand. This example is not proof of the generator's full rated output or a self-sustaining fuel supply.
+
 ## Energy hatches and multithreading
 
 - **64-bit `long` Safe Power Architecture**: All EU calculations across LV (`32 EU/t`) through ST (`1,024,000,000 EU/t`, capacity > 600 billion EU) use clamped 64-bit `long` arithmetic with zero overflow.
