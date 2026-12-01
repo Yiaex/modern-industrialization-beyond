@@ -53,6 +53,19 @@ HV→EV 变压器只改变接线档位，不增加发电量。要新增一条 EV
 
 起步不必等炼油：蒸汽焦炉用煤粉制焦炭粉时，有概率副产 500 mB 原版杂酚油，可以收集起来供发电。MI 默认燃料数据下，大型柴油发电机用杂酚油约 **320 EU/mB**，用柴油约 **800 EU/mB**。机器会提前烧油给仓室充电；不要用刚开机的瞬时耗油量估算稳定用量。本例不等于验证了发电额定上限或自给供油。
 
+## 炼柴油，硫酸留给铂线
+
+用 MI **原版蒸馏塔**处理原油，分开收集含硫轻燃油和含硫重燃油。三层输出的原油配方每桶给 500 mB 含硫轻燃油、200 mB 含硫重燃油及 300 mB 含硫石脑油。按这个配方，凑够第一批需要的 12 桶含硫重燃油要 **60 桶原油**。这是配方用量，不是实测蒸馏速度。
+
+原版 LV 化学反应釜可以做两种脱硫配方。每批用 **12,000 mB 同一种含硫燃油加 2,000 mB 氢气**，分别留存产出的 12,000 mB 净燃油和 2,000 mB 硫酸。原版搅拌机用 5,000 mB 轻燃油和 1,000 mB 重燃油制出 **6,000 mB 柴油**，剩余净燃油留作下一批。给脱硫反应釜的两种产物都留出空间，硫酸满了也会卡住产油。
+
+铂线首批电解返还 8,100 mB 硫酸，补进 **900 mB 炼油副产硫酸**就能继续浸出第二份粗铂。轻、重油各脱硫一批共得到 4,000 mB 硫酸，补完还剩 3,100 mB。首批粗铂还没有回收酸，仍须留足 9,000 mB 起步。
+
+<Recipe id="modern_industrialization:petrochem/distillation/crude_oil_full" />
+<Recipe id="modern_industrialization:petrochem/sulfuric_purification/light_fuel" />
+<Recipe id="modern_industrialization:petrochem/sulfuric_purification/heavy_fuel" />
+<Recipe id="modern_industrialization:oil/mixer/diesel" />
+
 ## 能源仓与多线程
 
 - **64 位 `long` 安全高功率体系**：从 LV（`32 EU/t`）直至 ST（`1,024,000,000 EU/t`，单仓容量超 6,000 亿 EU）全程采用防溢出 64 位整数运算。

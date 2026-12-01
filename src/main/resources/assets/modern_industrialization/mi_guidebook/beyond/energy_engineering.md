@@ -53,6 +53,19 @@ Build the generator three blocks wide, three high and four deep. Put the fluid i
 
 You can start with ordinary MI creosote. Save it as a byproduct of the coal-dust recipe in the Steam Coke Oven: the recipe can give 500 mB, but not every run does. The stock fuel table gives the large generator **320 EU/mB** for creosote and **800 EU/mB** for diesel. It can use fuel to charge the hatches ahead of demand. This example is not proof of the generator's full rated output or a self-sustaining fuel supply.
 
+## Refine diesel and save the acid
+
+Keep the sulfuric light and heavy fractions from MI's **Distillation Tower** in separate tanks. With three output layers, the standard crude oil recipe gives 500 mB sulfuric light fuel, 200 mB sulfuric heavy fuel and 300 mB sulfuric naphtha per bucket. Plan for **60 buckets of crude oil** to get the first 12 buckets of sulfuric heavy fuel this way. This is a recipe budget, not measured tower throughput.
+
+The native Chemical Reactor handles both recipes at LV. In each batch combine **12,000 mB of one sulfuric fraction and 2,000 mB hydrogen**. Keep the 12,000 mB clean fuel and the 2,000 mB sulfuric acid apart. In the native Mixer, combine 5,000 mB clean light fuel and 1,000 mB clean heavy fuel for **6,000 mB diesel**. Save the leftover fuel for later mixes. Leave room in both Chemical Reactor outputs; a blocked acid outlet will also stop fuel production.
+
+After the first platinum electrolysis, keep its 8,100 mB of returned acid. Adding **900 mB of refinery acid** makes enough for the next raw platinum leach. The two desulfurization batches yield 4,000 mB of acid in total, so the first top-up leaves 3,100 mB. Keep startup acid separate: a first platinum leach still needs 9,000 mB.
+
+<Recipe id="modern_industrialization:petrochem/distillation/crude_oil_full" />
+<Recipe id="modern_industrialization:petrochem/sulfuric_purification/light_fuel" />
+<Recipe id="modern_industrialization:petrochem/sulfuric_purification/heavy_fuel" />
+<Recipe id="modern_industrialization:oil/mixer/diesel" />
+
 ## Energy hatches and multithreading
 
 - **64-bit `long` Safe Power Architecture**: All EU calculations across LV (`32 EU/t`) through ST (`1,024,000,000 EU/t`, capacity > 600 billion EU) use clamped 64-bit `long` arithmetic with zero overflow.

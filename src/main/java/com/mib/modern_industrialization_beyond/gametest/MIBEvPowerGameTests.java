@@ -4,11 +4,14 @@ import aztech.modern_industrialization.MI;
 import aztech.modern_industrialization.MIFluids;
 import aztech.modern_industrialization.api.energy.CableTier;
 import aztech.modern_industrialization.api.energy.EnergyApi;
+import aztech.modern_industrialization.inventory.MIInventory;
+import aztech.modern_industrialization.machines.blockentities.ElectricCraftingMachineBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.GeneratorMachineBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.TransformerMachineBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatch;
 import aztech.modern_industrialization.machines.blockentities.hatches.FluidHatch;
 import aztech.modern_industrialization.machines.blockentities.multiblocks.GeneratorMultiblockBlockEntity;
+import aztech.modern_industrialization.machines.components.EnergyComponent;
 import aztech.modern_industrialization.machines.init.MultiblockHatches;
 import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import com.mib.modern_industrialization_beyond.MIB;
@@ -60,7 +63,10 @@ public final class MIBEvPowerGameTests {
                 MIBEvPowerGameTests::verifyEvLithography),
                 new TestFunction("defaultBatch", MIB.ID + ".voltage_bootstrap_native_ev_parallel_load",
                         MIB.id("empty_large").toString(), Rotation.NONE, 500, 0, true, false, 1, 1, false,
-                        MIBEvPowerGameTests::verifyNativeEvLoad));
+                        MIBEvPowerGameTests::verifyNativeEvLoad),
+                new TestFunction("defaultBatch", MIB.ID + ".voltage_bootstrap_diesel_and_platinum_makeup",
+                        MIB.id("empty_large").toString(), Rotation.NONE, 15_000, 0, true, false, 1, 1, false,
+                        MIBEvPowerGameTests::verifyRefinery));
     }
 
     private static void verifyEvLithography(GameTestHelper helper) {
@@ -127,7 +133,7 @@ public final class MIBEvPowerGameTests {
                 .thenSucceed();
     }
 
-    private static void verifyNativeEvLoad(GameTestHelper helper) {
+    private static NativeEvCircuit buildNativeEvCircuit(GameTestHelper helper) {
         Item pump = miItem("advanced_pump");
         Item motor = miItem("advanced_motor");
         Item gears = miItem("titanium_gear");
@@ -159,8 +165,6 @@ public final class MIBEvPowerGameTests {
         var out = ((EnergyHatch) helper.getBlockEntity(outputPos)).getEnergyComponent();
         faceOutputHatchSouth(helper, outputPos);
         var fuel = (FluidHatch) helper.getBlockEntity(fuelPos);
-        var fuelTank = fuel.getInventory().fluidStorage.fluidHandler;
-        var creosote = MIFluids.CREOSOTE.asFluid();
 
         var left = buildEvLoad(helper, new BlockPos(5, 3, 7));
         var right = buildEvLoad(helper, new BlockPos(11, 3, 7));
@@ -176,6 +180,14 @@ public final class MIBEvPowerGameTests {
         }
         for (var load : List.of(left, right)) usePipeItem(helper, load.power(), Direction.SOUTH, cable);
 
+        return new NativeEvCircuit(fuel.getInventory(), out, left, right);
+    }
+
+    private static void verifyNativeEvLoad(GameTestHelper helper) {
+        var circuit = buildNativeEvCircuit(helper);
+        var creosote = MIFluids.CREOSOTE.asFluid();
+        var left = circuit.left();
+        var right = circuit.right();
         var leftMetrics = new PowerMetrics();
         var rightMetrics = new PowerMetrics();
         int[] simultaneousTicks = { 0 };
@@ -192,24 +204,18 @@ public final class MIBEvPowerGameTests {
         int suppliedMb = 768;
         helper.startSequence()
                 .thenExecuteAfter(20, () -> {
-                    helper.assertTrue(out.getEu() == 0 && left.hatch().getEnergyComponent().getEu() == 0
-                                    && right.hatch().getEnergyComponent().getEu() == 0
-                                    && leftMetrics.energy == 0 && rightMetrics.energy == 0
-                                    && left.photoresist() == 0 && right.photoresist() == 0
-                                    && left.precursor() == 0 && right.precursor() == 0,
-                            "Dry EV generator circuit should have no EU, paid work or products");
-                    helper.assertTrue(fuelTank.fill(new FluidStack(creosote, suppliedMb), FluidAction.EXECUTE) == suppliedMb,
-                            "Could not add measured creosote to native generator fuel hatch");
+                    assertColdEvCircuit(helper, circuit);
+                    helper.assertTrue(leftMetrics.energy == 0 && rightMetrics.energy == 0,
+                            "Dry EV circuit should not have paid any work");
+                    fill(helper, circuit.fuel(), creosote, suppliedMb);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(left.complete() && right.complete(),
                         "Two EV distillation loads did not complete from the same native generator; EU paid left/right "
-                                + leftMetrics.energy + "/" + rightMetrics.energy + ", output hatch " + out.getEu()))
+                                + leftMetrics.energy + "/" + rightMetrics.energy + ", output hatch " + circuit.out().getEu()))
                 .thenIdle(1)
                 .thenExecute(() -> {
-                    long remainingFuel = fuel.getInventory().getFluidStacks().stream()
-                            .filter(stack -> stack.getResource().isOf(creosote)).mapToLong(stack -> stack.getAmount()).sum();
-                    long remainingHatchEu = out.getEu() + left.hatch().getEnergyComponent().getEu()
-                            + right.hatch().getEnergyComponent().getEu();
+                    long remainingFuel = fluidCount(circuit.fuel(), creosote);
+                    long remainingHatchEu = circuit.storedEu();
                     long paidEu = leftMetrics.energy + rightMetrics.energy;
                     MIB.LOGGER.info("Native EV generator: t{}, {} mB creosote drawn, {} EU paid, {} EU in hatches; "
                                     + "left/right paid ticks {}/{}, {} simultaneous ticks at 1024 EU/t",
@@ -223,6 +229,161 @@ public final class MIBEvPowerGameTests {
                             "Creosote conversion must match the measured paid work with no spare EU");
                 })
                 .thenSucceed();
+    }
+
+    private static void verifyRefinery(GameTestHelper helper) {
+        var circuit = buildNativeEvCircuit(helper);
+        // Six LV branches above the EV multiblocks and clear of their casings.
+        var lightReactor = installLv(helper, new BlockPos(1, 9, 3), "chemical_reactor");
+        var heavyReactor = installLv(helper, new BlockPos(3, 9, 3), "chemical_reactor");
+        var mixer = installLv(helper, new BlockPos(14, 9, 3), "electric_mixer");
+        var leach = installLv(helper, new BlockPos(1, 9, 10), "chemical_reactor");
+        var centrifuge = installLv(helper, new BlockPos(3, 9, 10), "centrifuge");
+        var electrolyzer = installLv(helper, new BlockPos(14, 9, 10), "electrolyzer");
+        var lv = List.of(lightReactor, heavyReactor, mixer, leach, centrifuge, electrolyzer);
+
+        var light = MIFluids.LIGHT_FUEL.asFluid();
+        var heavy = MIFluids.HEAVY_FUEL.asFluid();
+        var acid = MIFluids.SULFURIC_ACID.asFluid();
+        var hydrogen = MIFluids.HYDROGEN.asFluid();
+        var diesel = MIFluids.DIESEL.asFluid();
+        var solution = MIFluids.PLATINUM_SULFURIC_SOLUTION.asFluid();
+        var purified = MIFluids.PURIFIED_PLATINUM_SULFURIC_SOLUTION.asFluid();
+        fill(helper, lightReactor.inventory(), MIFluids.SULFURIC_LIGHT_FUEL.asFluid(), 12_000);
+        fill(helper, heavyReactor.inventory(), MIFluids.SULFURIC_HEAVY_FUEL.asFluid(), 12_000);
+        fill(helper, lightReactor.inventory(), hydrogen, 2_000);
+        fill(helper, heavyReactor.inventory(), hydrogen, 2_000);
+        fill(helper, leach.inventory(), acid, 9_000);
+        addRawPlatinum(helper, leach.inventory());
+
+        var leftMetrics = new PowerMetrics();
+        var rightMetrics = new PowerMetrics();
+        helper.onEachTick(() -> {
+            if (helper.getTick() >= 400 && helper.getTick() % 400 == 0) lv.forEach(LvMachine::refill);
+            leftMetrics.sample(circuit.left().tower().getProcessingEngine().getLastTickTotalPower());
+            rightMetrics.sample(circuit.right().tower().getProcessingEngine().getLastTickTotalPower());
+        });
+        helper.startSequence()
+                .thenExecuteAfter(20, () -> {
+                    assertColdEvCircuit(helper, circuit);
+                    helper.assertTrue(lv.stream().allMatch(rig -> rig.machine().getEnergyComponent().getEu() == 0),
+                            "Dry refinery turbines must not power the LV machines");
+                    lv.forEach(LvMachine::refill);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(fluidCount(lightReactor.inventory(), light) == 12_000
+                                && fluidCount(heavyReactor.inventory(), heavy) == 12_000
+                                && fluidCount(lightReactor.inventory(), acid) == 2_000
+                                && fluidCount(heavyReactor.inventory(), acid) == 2_000,
+                        "Both native desulfurization batches must yield 12 buckets of fuel and two buckets of acid each"))
+                .thenExecute(() -> {
+                    transfer(helper, lightReactor.inventory(), mixer.inventory(), light, 5_000);
+                    transfer(helper, heavyReactor.inventory(), mixer.inventory(), heavy, 1_000);
+                    helper.assertTrue(fluidCount(lightReactor.inventory(), light) == 7_000
+                                    && fluidCount(heavyReactor.inventory(), heavy) == 11_000,
+                            "First diesel mix did not leave the expected fraction inventory");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(fluidCount(mixer.inventory(), diesel) == 6_000,
+                        "Native mixer must make six buckets of diesel from the actual clean fractions"))
+                .thenExecute(() -> {
+                    assertColdEvCircuit(helper, circuit);
+                    transfer(helper, mixer.inventory(), circuit.fuel(), diesel, 308);
+                    helper.assertTrue(fluidCount(mixer.inventory(), diesel) == 5_692,
+                            "Unexpected diesel remainder after feeding both EV loads");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(circuit.left().complete() && circuit.right().complete(),
+                        "Diesel did not complete loads, paid " + leftMetrics.energy + "/" + rightMetrics.energy
+                                + ", remaining " + fluidCount(circuit.fuel(), diesel) + " mB, " + circuit.storedEu() + " EU; products "
+                                + circuit.left().photoresist() + "/" + circuit.right().photoresist()))
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    long paid = leftMetrics.energy + rightMetrics.energy;
+                    helper.assertTrue(leftMetrics.paidTicks == 240 && rightMetrics.paidTicks == 240
+                                    && paid == 245_760 && circuit.storedEu() == 640 && fluidCount(circuit.fuel(), diesel) == 0,
+                            "308 mB diesel must yield 245,760 paid EU and 640 stored EU");
+                    MIB.LOGGER.info("Refinery: first 6000 mB diesel from clean fractions, 308 mB drew 245760 EU + 640 stored at t{}",
+                            helper.getTick());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(fluidCount(leach.inventory(), solution) == 9_000,
+                        "First raw platinum and its starting acid did not form leach solution"))
+                .thenExecute(() -> transfer(helper, leach.inventory(), centrifuge.inventory(), solution, 9_000))
+                .thenWaitUntil(() -> helper.assertTrue(fluidCount(centrifuge.inventory(), purified) == 9_000,
+                        "First leach solution was not purified"))
+                .thenExecute(() -> transfer(helper, centrifuge.inventory(), electrolyzer.inventory(), purified, 9_000))
+                .thenWaitUntil(() -> helper.assertTrue(fluidCount(electrolyzer.inventory(), acid) == 8_100,
+                        "Platinum electrolysis did not return its measured acid"))
+                .thenExecute(() -> {
+                    transfer(helper, electrolyzer.inventory(), leach.inventory(), acid, 8_100);
+                    addRawPlatinum(helper, leach.inventory());
+                })
+                .thenExecuteAfter(250, () -> {
+                    helper.assertTrue(leach.machine().getEnergyComponent().getEu() > 0
+                                    && fluidCount(leach.inventory(), acid) == 8_100
+                                    && fluidCount(leach.inventory(), solution) == 0,
+                            "A powered second platinum leach must wait for makeup acid");
+                    transfer(helper, lightReactor.inventory(), leach.inventory(), acid, 900);
+                    helper.assertTrue(fluidCount(lightReactor.inventory(), acid) + fluidCount(heavyReactor.inventory(), acid) == 3_100,
+                            "Second leach must leave the other 3,100 mB refinery acid untouched");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(fluidCount(leach.inventory(), solution) == 9_000,
+                        "Recovered platinum acid plus native refinery acid did not leach the second raw platinum"))
+                .thenExecute(() -> MIB.LOGGER.info("Refinery: 900 mB coproduct acid topped up 8100 recycled to leach second platinum at t{}",
+                        helper.getTick()))
+                .thenSucceed();
+    }
+
+    private static LvMachine installLv(GameTestHelper helper, BlockPos machine, String id) {
+        BlockPos turbine = machine.south(2);
+        helper.setBlock(machine, Block.byItem(miItem(id)));
+        helper.setBlock(turbine, Block.byItem(miItem("lv_steam_turbine")));
+        usePipeItem(helper, turbine, Direction.NORTH, miItem("tin_cable").getDefaultInstance());
+        return new LvMachine(helper.getBlockEntity(machine), helper.getBlockEntity(turbine));
+    }
+
+    private static void addRawPlatinum(GameTestHelper helper, MIInventory inventory) {
+        helper.assertTrue(inventory.itemStorage.itemHandler.insertItem(0, miItem("raw_platinum").getDefaultInstance(), false).isEmpty(),
+                "Leach input must accept one raw platinum");
+    }
+
+    private static long fluidCount(MIInventory inventory, Fluid fluid) {
+        return inventory.getFluidStacks().stream().filter(stack -> stack.getResource().isOf(fluid))
+                .mapToLong(stack -> stack.getAmount()).sum();
+    }
+
+    private static void fill(GameTestHelper helper, MIInventory inventory, Fluid fluid, int amount) {
+        helper.assertTrue(inventory.fluidStorage.fluidHandler.fill(new FluidStack(fluid, amount), FluidAction.EXECUTE) == amount,
+                "Fluid input rejected " + amount + " mB of " + fluid);
+    }
+
+    private static void transfer(GameTestHelper helper, MIInventory from, MIInventory to, Fluid fluid, int amount) {
+        var extracted = from.fluidStorage.fluidHandler.drain(new FluidStack(fluid, amount), FluidAction.EXECUTE);
+        helper.assertTrue(extracted.getAmount() == amount, "Source did not produce " + amount + " mB of " + fluid);
+        fill(helper, to, fluid, extracted.getAmount());
+    }
+
+    private static void assertColdEvCircuit(GameTestHelper helper, NativeEvCircuit circuit) {
+        helper.assertTrue(circuit.left().tower().isShapeValid() && circuit.right().tower().isShapeValid(),
+                "Both EV towers must stay formed while their fuel circuit is dry");
+        helper.assertTrue(circuit.storedEu() == 0
+                        && circuit.left().photoresist() == 0 && circuit.right().photoresist() == 0
+                        && circuit.left().precursor() == 0 && circuit.right().precursor() == 0,
+                "Dry EV generator circuit should have no EU or products");
+    }
+
+    private record LvMachine(ElectricCraftingMachineBlockEntity machine, GeneratorMachineBlockEntity turbine) {
+        MIInventory inventory() {
+            return machine.getInventory();
+        }
+
+        void refill() {
+            turbine.getInventory().fluidStorage.fluidHandler
+                    .fill(new FluidStack(MIFluids.STEAM.asFluid(), 32_000), FluidAction.EXECUTE);
+        }
+    }
+
+    private record NativeEvCircuit(MIInventory fuel, EnergyComponent out, EvLoad left, EvLoad right) {
+        long storedEu() {
+            return out.getEu() + left.hatch().getEnergyComponent().getEu() + right.hatch().getEnergyComponent().getEu();
+        }
     }
 
     private static void faceOutputHatchSouth(GameTestHelper helper, BlockPos pos) {
