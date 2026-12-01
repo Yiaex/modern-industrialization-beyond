@@ -11,6 +11,19 @@ navigation:
     <MultiblockShape controller="modern_industrialization_beyond:nano_manufacturing_center" />
 </GameScene>
 
-- 使用 **高真空舱模块**（`真空等级 >= 1`）建造 7×6×7 切角八边形 **LuV 纳米材料制造中心**。
-- 输入碳粉与 **碳气相沉积前驱液**，量产 **石墨烯薄片**、**碳纳米管纤维** 与 **纳米超导线材**。
-- 合成 **极低温通量冷却模块（2 级）**、**磁约束超导线圈**、**ZPM 聚变外壳** 以及两座 ZPM 聚变/等离子巨构！
+## 搭第一台纳米制造中心
+
+7×6×7 切角八边形结构需要 **28 个真空舱模块**，可在 IV 精密制造中心每批做两个。屋顶先装另一个 **IV 并行核心**，可选处理器位置用同档 LuV 外壳填上。控制器合成要消耗 IV 核心和多核处理器，想保留 IV 设备就额外备件。
+
+## 把 EV 蒸馏副产液留给石墨烯
+
+七格 EV 大型蒸馏塔用 2,000 mB 原油，可同时做出 **500 mB 碳气相沉积前驱液**和 **500 mB 光刻胶**。把前驱液留给 LuV 起步，不必等后续化学反应釜配方。
+
+8 份碳粉加 250 mB 上述前驱液可做 2 片石墨烯。单份、不超频时需 **16,384 EU/t × 200 刻**。实测原版大型柴油发电机可通过退火铜线缆和 **EV 能量输入仓**直接给这批配方供电，结构仍须使用 LuV 外壳。首批石墨烯实耗 4,096 mB 柴油，不含前面的蒸馏。
+
+纳米超导线是下一档用电负载：4 片石墨烯和 1 颗 IV 光刻微处理器做出 2 份碳纳米管纤维及 2 根纳米超导线，基础功率 **32,768 EU/t**，不能按一台大型柴油发电机的持续输出估算。
+
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/vacuum_chamber_module" />
+<Recipe id="modern_industrialization_beyond:distillation_tower/high_purity_lithography_cracking" />
+<Recipe id="modern_industrialization_beyond:nano_manufacturing/graphene_sheet" />
+<Recipe id="modern_industrialization_beyond:nano_manufacturing/nano_superconductor_wire" />

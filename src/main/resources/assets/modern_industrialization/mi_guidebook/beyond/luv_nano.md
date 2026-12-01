@@ -11,6 +11,19 @@ navigation:
     <MultiblockShape controller="modern_industrialization_beyond:nano_manufacturing_center" />
 </GameScene>
 
-- Construct the octagonal 7×6×7 **LuV Nanomaterial Manufacturing Center** using **High-Vacuum Chamber Modules** (`vacuum_tier >= 1`).
-- Feed Carbon Dust + **Carbon Vapor Precursor** to synthesize **Graphene Sheets**, **Carbon Nanotube Fibers**, and **Nano Superconductor Wire**.
-- Assemble **Cryogenic Flux Cooling Modules (Level 2)**, **Magnetic Confinement Coils**, **ZPM Machine Hulls**, and both ZPM megastructures!
+## Build the first nano center
+
+The octagonal 7×6×7 structure needs **28 Vacuum Chamber Modules**. The IV Precision Manufacturing Center makes them in batches of two. Start with a spare **IV parallel core**; a matched LuV casing can fill the optional processor slot. The LuV controller consumes an IV core and processor, so reserve separate components if you want to keep the IV center running.
+
+## Save the EV coproduct for graphene
+
+The seven-block EV Large Distillation Tower can give **500 mB carbon vapor precursor** alongside **500 mB photoresist** from 2,000 mB crude oil. Save the precursor for LuV rather than waiting for the later chemical reactor recipe.
+
+Use 8 carbon dust and 250 mB of that precursor to make 2 graphene sheets. With one copy and no overclock, it takes 200 ticks at **16,384 EU/t**. The first tested batch ran directly from a native Large Diesel Generator through annealed copper cable and an **EV input hatch** installed in the LuV shell. The LuV shell is still required. Budget 4,096 mB diesel for the graphene batch alone, not for the earlier distillation run.
+
+The following wire batch is a separate power step: 4 graphene sheets plus 1 IV lithography chip gives 2 nanotube fibers and 2 nano superconductor wires, and requires **32,768 EU/t** at base. Do not budget that as continuous output from one Large Diesel Generator.
+
+<Recipe id="modern_industrialization_beyond:precision_manufacturing/vacuum_chamber_module" />
+<Recipe id="modern_industrialization_beyond:distillation_tower/high_purity_lithography_cracking" />
+<Recipe id="modern_industrialization_beyond:nano_manufacturing/graphene_sheet" />
+<Recipe id="modern_industrialization_beyond:nano_manufacturing/nano_superconductor_wire" />

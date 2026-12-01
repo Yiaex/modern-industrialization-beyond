@@ -134,6 +134,10 @@ public final class MIBEvPowerGameTests {
     }
 
     static NativeEvGenerator buildNativeEvGenerator(GameTestHelper helper) {
+        return buildNativeEvGenerator(helper, new BlockPos(8, 2, 2));
+    }
+
+    static NativeEvGenerator buildNativeEvGenerator(GameTestHelper helper, BlockPos origin) {
         Item pump = miItem("advanced_pump");
         Item motor = miItem("advanced_motor");
         Item gears = miItem("titanium_gear");
@@ -141,7 +145,6 @@ public final class MIBEvPowerGameTests {
                 miItem("large_diesel_generator"), pump, miItem("processing_unit"), pump,
                 gears, miItem("highly_advanced_machine_hull"), gears, motor, miItem("hv_diesel_generator"), motor);
 
-        BlockPos origin = new BlockPos(8, 2, 2);
         BlockPos fuelPos = origin.west().south();
         BlockPos outputPos = origin.south(3);
         helper.setBlock(origin, Block.byItem(controller.getItem()));
@@ -416,6 +419,10 @@ public final class MIBEvPowerGameTests {
     }
 
     private static EvLoad buildEvLoad(GameTestHelper helper, BlockPos origin) {
+        return buildEvLoad(helper, origin, false);
+    }
+
+    static EvLoad buildEvLoad(GameTestHelper helper, BlockPos origin, boolean powerAtFront) {
         var id = MIBMachines.LARGE_DISTILLATION_TOWER.block().getId();
         var variant = UnifiedStructureRegistry.get(id).getVariant("v2_h7");
         var tower = MIBOverhaulPhase3GameTests.buildVariantInWorld(helper, origin, id, variant,
@@ -423,7 +430,7 @@ public final class MIBEvPowerGameTests {
         BlockPos in = at(origin, -1, -1, 0);
         BlockPos out1 = at(origin, 1, -1, 0);
         BlockPos out2 = at(origin, 1, -1, 4);
-        BlockPos power = at(origin, 0, -1, 4);
+        BlockPos power = at(origin, 0, -1, powerAtFront ? 0 : 4);
         helper.setBlock(in, MultiblockHatches.HIGHLY_ADVANCED_FLUID.input().asBlock());
         helper.setBlock(out1, MultiblockHatches.HIGHLY_ADVANCED_FLUID.output().asBlock());
         helper.setBlock(out2, MultiblockHatches.HIGHLY_ADVANCED_FLUID.output().asBlock());
@@ -456,7 +463,7 @@ public final class MIBEvPowerGameTests {
         return new EvLoad(tower, power, evHatch, outputs);
     }
 
-    private record EvLoad(BeyondMultiblockBlockEntity tower,
+    record EvLoad(BeyondMultiblockBlockEntity tower,
                           BlockPos power, EnergyHatch hatch,
                           List<IFluidHandler> outputs) {
         int photoresist() {
