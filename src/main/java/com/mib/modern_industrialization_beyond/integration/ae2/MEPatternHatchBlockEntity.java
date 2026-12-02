@@ -35,6 +35,7 @@ import aztech.modern_industrialization.machines.multiblocks.HatchType;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.fluid.FluidVariant;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant;
 import com.mib.modern_industrialization_beyond.integration.IPatternBridge;
+import com.mib.modern_industrialization_beyond.integration.PatternReturnAddress;
 import com.mib.modern_industrialization_beyond.machine.BeyondMultiblockBlockEntity;
 import com.mib.modern_industrialization_beyond.multiblock.MIBHatchTypes;
 import com.mib.modern_industrialization_beyond.processing.PendingOutputBuffer;
@@ -77,6 +78,9 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     private final TechTier hatchTier;
     private final int patternSlotCapacity;
     private final int queueBufferCapacity;
+    private int patternPriority;
+    private boolean terminalVisible = true;
+    private boolean waitForReturn;
 
     private final AppEngInternalInventory patternInventory;
     private record IncomingBatch(KeyCounter[] inputs, int copies) {}
@@ -131,6 +135,9 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
             @Override
             public void writeNbt(CompoundTag tag, HolderLookup.Provider registries) {
                 patternInventory.writeToNBT(tag, "mib_ae2_patterns", registries);
+                tag.putInt("mib_pattern_priority", patternPriority);
+                tag.putBoolean("mib_terminal_visible", terminalVisible);
+                tag.putBoolean("mib_wait_for_return", waitForReturn);
                 tag.putIntArray("mib_ae2_disabled_slots", disabledSlots.stream().mapToInt(Integer::intValue).toArray());
                 tag.put("mib_ae2_return_buffer", returnBuffer.toNbt(registries));
                 if (refundGrid != null) tag.put("mib_ae2_refund_grid", refundGrid.save());
@@ -144,6 +151,9 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
             @Override
             public void readNbt(CompoundTag tag, HolderLookup.Provider registries, boolean isUpgradingMachine) {
                 patternInventory.readFromNBT(tag, "mib_ae2_patterns", registries);
+                patternPriority = tag.getInt("mib_pattern_priority");
+                terminalVisible = !tag.contains("mib_terminal_visible") || tag.getBoolean("mib_terminal_visible");
+                waitForReturn = tag.getBoolean("mib_wait_for_return");
                 disabledSlots.clear();
                 if (tag.contains("mib_ae2_disabled_slots")) {
                     for (int slotIdx : tag.getIntArray("mib_ae2_disabled_slots")) {
@@ -317,13 +327,19 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
 
     @Override
     public void openMenu(ServerPlayer player) {
+        openView(player, false, 0);
+    }
+
+    void openView(ServerPlayer player, boolean management, int selectedSlot) {
         player.openMenu(
                 new SimpleMenuProvider(
-                        (syncId, inv, p) -> new MEPatternHatchMenu(syncId, inv, this),
+                        (syncId, inv, p) -> new MEPatternHatchMenu(syncId, inv, this, management, selectedSlot),
                         getDisplayName()),
                 buf -> {
                     buf.writeBlockPos(worldPosition);
                     buf.writeVarInt(patternSlotCapacity);
+                    buf.writeBoolean(management);
+                    buf.writeVarInt(selectedSlot);
                 });
     }
 
@@ -404,7 +420,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
                     setChanged();
                 }
                 if (permitsRefundNetwork(grid) && boundController != null && level instanceof ServerLevel serverLevel
-                        && stockMaintain.getActiveRuleCount() > 0 && stockMaintain.shouldPollThisTick()) {
+                        && stockMaintain.getActiveRuleCount() > 0 && stockMaintain.shouldPollThisTick() && !isWaitingForReturn()) {
                     if (stockMaintain.pollAndSchedule(serverLevel, boundController, grid, actionSource, worldPosition) > 0) {
                         boundController.setChanged();
                         setChanged();
@@ -604,6 +620,43 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
 
     // ==================== AE2 ICraftingProvider ====================
 
+    @Override public int getPatternPriority() { return patternPriority; }
+    @Override public boolean isVisibleInTerminal() { return terminalVisible; }
+    public boolean waitsForReturn() { return waitForReturn; }
+
+    public void setPatternPriority(int priority) {
+        if (patternPriority == priority) return;
+        patternPriority = priority;
+        ICraftingProvider.requestUpdate(mainNode);
+        setChanged();
+    }
+
+    public void setTerminalVisible(boolean visible) {
+        terminalVisible = visible;
+        setChanged();
+    }
+
+    public void setWaitForReturn(boolean enabled) {
+        waitForReturn = enabled;
+        setChanged();
+    }
+
+    boolean isWaitingForReturn() {
+        if (!waitForReturn) return false;
+        if (!returnBuffer.isEmpty()) return true;
+        if (boundController == null) return false;
+        var origin = new PatternReturnAddress(worldPosition, returnIdentity);
+        var scheduler = boundController.getThreadScheduler();
+        for (var queue : scheduler.getQueuedRecipes()) {
+            if (queue.getPendingOperations() > 0 && origin.equals(queue.getReturnAddress())) return true;
+        }
+        for (var slot : scheduler.getSlots()) {
+            var batch = slot.getActiveBatch();
+            if (batch != null && origin.equals(batch.getReturnAddress())) return true;
+        }
+        return false;
+    }
+
     @Override
     public List<IPatternDetails> getAvailablePatterns() {
         return List.copyOf(availablePatterns);
@@ -614,7 +667,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (boundController == null || !boundController.isShapeValid() || !permitsRefundNetwork(mainNode.getGrid())) {
             return true;
         }
-        return boundController.getThreadScheduler().getTotalQueuedOperations() >= computeTotalQueueCapacity();
+        return isWaitingForReturn() || boundController.getThreadScheduler().getTotalQueuedOperations() >= computeTotalQueueCapacity();
     }
 
     int computeTotalQueueCapacity() {
@@ -724,7 +777,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         // Keep accepted semantics even if a later reload changes or removes the recipe.
         ThreadScheduler scheduler = boundController.getThreadScheduler();
         scheduler.enqueueTask(resolution.recipeId(), ops, deposited,
-                new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(worldPosition, returnIdentity), snapshot);
+                new PatternReturnAddress(worldPosition, returnIdentity), snapshot);
         boundController.setChanged();
         setChanged();
         return true;

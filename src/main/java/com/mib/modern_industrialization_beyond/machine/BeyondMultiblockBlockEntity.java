@@ -8,6 +8,7 @@ import aztech.modern_industrialization.machines.MachineBlockEntity;
 import aztech.modern_industrialization.machines.MachineComponent;
 import aztech.modern_industrialization.machines.components.EnergyComponent;
 import aztech.modern_industrialization.machines.components.UpgradeComponent;
+import aztech.modern_industrialization.machines.guicomponents.SlotPanel;
 import aztech.modern_industrialization.machines.components.IsActiveComponent;
 import aztech.modern_industrialization.machines.components.MultiblockInventoryComponent;
 import aztech.modern_industrialization.machines.components.OrientationComponent;
@@ -65,7 +66,7 @@ import org.jetbrains.annotations.Nullable;
  * Extends MI's {@link MultiblockMachineBlockEntity} directly (zero Mixin):
  * - Reuses MI's chunk-event-driven ShapeMatcher, wrench orientation, hatch inventories, and REI shape preview.
  * - Replaces CrafterComponent with full 64-bit long {@link BeyondProcessingEngine} + {@link RecipeMemoryDatabase}.
- * - Overrides {@link #openMenu(ServerPlayer)} to open MIB's 5-tab incremental/paginated {@link BeyondMachineMenu}.
+ * - Uses MI's machine menu for the controller and a separate menu for detailed MIB management.
  */
 public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlockEntity
         implements Tickable, TieredMachineHolder, MultiblockInventoryComponentHolder, EnergyListComponentHolder {
@@ -113,6 +114,8 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
                 this::onVisualFrameChanged,
                 this::notifyClientVisualRemesh);
         registerComponents(isActive, redstoneControl, overclockUpgrades, visualFrame, new VisualStructureSyncComponent(), new BeyondPersistenceComponent());
+        registerGuiComponent(new SlotPanel(this).withRedstoneControl(redstoneControl).withUpgrades(overclockUpgrades),
+                new ControllerPanel(this));
     }
 
     public abstract MachineRecipeType getRecipeType();
@@ -463,8 +466,7 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
         isActive.updateActive(active, this);
     }
 
-    @Override
-    public void openMenu(ServerPlayer player) {
+    public void openManagementMenu(ServerPlayer player) {
         player.openMenu(
                 new SimpleMenuProvider(
                         (syncId, inv, p) -> new BeyondMachineMenu(syncId, inv, this),

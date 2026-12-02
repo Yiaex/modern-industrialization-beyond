@@ -4,7 +4,7 @@
 
 **Modern Industrialization: Beyond (MIB)** is an add-on for Modern Industrialization (MI) on Minecraft 1.21.1. Start with coal and water in a bronze boiler, then run a tin cable from a steam turbine to your first macerator. By the quantum tier, water still feeds the factory. This time you extract fusion fuel from it to power a large electrolyzer that produces UU matter.
 
-**0.4.5-alpha speeds up large ME Industrial Pattern Hatch orders.** Keep your existing single-craft processing patterns. The crafting CPU can now send several copies at once using the ingredients already reserved for that job. Right-click a large machine controller with the Just Dire Things Time Wand to speed up work already in its queue. [Pattern hatches and stock maintenance](src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/permanent_memory_and_ae2.md)
+**0.4.6-alpha updates multiblock controllers and ME Industrial Pattern Hatches.** Open a controller to see, install or remove overclock upgrades in MI’s native side panel. The hatch uses AE2’s Pattern Provider screen and offers dispatch priority, Pattern Access Terminal visibility and an option to wait for the previous batch to reach ME storage. [Pattern hatches and stock maintenance](src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/permanent_memory_and_ae2.md)
 
 Each of the nine voltage tiers has a Busbar Input Hatch for independent cable networks and a Flux Coupler for straight-line power transfer over up to 16 blocks. The default ST coupler accepts **134,217,728,000,000 EU/t**. [Ratings, recipes and wiring](src/main/resources/assets/modern_industrialization/mi_guidebook/beyond/energy_engineering.md)
 

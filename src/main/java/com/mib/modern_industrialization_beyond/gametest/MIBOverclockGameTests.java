@@ -60,7 +60,8 @@ public final class MIBOverclockGameTests {
 
     @GameTestGenerator
     public static List<TestFunction> tests() {
-        return List.of(test("native_one_tick_and_partial_restart", MIBOverclockGameTests::nativeMacerator),
+        return List.of(test("native_controller_menu_upgrades", MIBOverclockGameTests::controllerUpgradeSlot),
+                test("native_one_tick_and_partial_restart", MIBOverclockGameTests::nativeMacerator),
                 test("native_quantum_stacks_and_paid_work", MIBOverclockGameTests::nativeQuantumStacks),
                 test("large_quantum_single_and_st_power", h -> largeQuantumStack(h, 1, 7)),
                 test("large_quantum_63_and_st_power", h -> largeQuantumStack(h, 63, 492)),
@@ -257,6 +258,29 @@ public final class MIBOverclockGameTests {
                 "Install the rated upgrades in the formed controller");
         rig.controller().getUserConfig().setLockedRecipeId(QUANTUM_RECIPE);
         return rig;
+    }
+
+    private static void controllerUpgradeSlot(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var ctrl = quantumAssembler(h, TechTier.ST, 64, player).controller();
+        var registries = h.getLevel().registryAccess();
+        var stored = ctrl.saveWithoutMetadata(registries);
+        ctrl.loadWithComponents(stored, registries);
+        var menu = ctrl.createMenu(2, player.getInventory(), player);
+        var quantum = BuiltInRegistries.ITEM.get(MI.id("quantum_upgrade"));
+        var upgrade = menu.slots.stream().filter(s -> s.getItem().is(quantum)).findFirst().orElseThrow();
+        h.assertTrue(menu instanceof aztech.modern_industrialization.machines.gui.MachineMenuServer
+                && upgrade.isActive() && upgrade.getItem().getCount() == 64
+                && !upgrade.mayPlace(Items.DIRT.getDefaultInstance()), "Native menu shows the restored stack and filters upgrades");
+        menu.quickMoveStack(player, upgrade.index);
+        h.assertTrue(upgrade.getItem().isEmpty() && ctrl.getOverclockBonusEu() == 0, "Shift-click removes the installed upgrades");
+        var from = menu.slots.stream().filter(s -> s.container == player.getInventory() && s.getItem().is(quantum))
+                .findFirst().orElseThrow();
+        h.assertTrue(from.getItem().getCount() == 64, "Return all modules to the player");
+        menu.quickMoveStack(player, from.index);
+        h.assertTrue(from.getItem().isEmpty() && upgrade.getItem().getCount() == 64 && ctrl.getOverclockBonusEu() == 64 * QUANTUM_EU,
+                "Shift-click reinstalls exactly the original stack and restores its power");
+        h.succeed();
     }
 
     private static void largeQuantumStack(GameTestHelper h, int modules, int completed) {

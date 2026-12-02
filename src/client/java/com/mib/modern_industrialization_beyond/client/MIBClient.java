@@ -50,6 +50,8 @@ public final class MIBClient {
         modBus.addListener(FMLClientSetupEvent.class, this::registerSpacetimeCableRenderer);
         MIBVisualClientHandler.init(modBus);
         GuiComponentsClient.register(SmallMineralTelemetryGuiComponent.TYPE, SmallMineralTelemetryGuiClient::new);
+        GuiComponentsClient.register(com.mib.modern_industrialization_beyond.machine.ControllerPanel.TYPE,
+                com.mib.modern_industrialization_beyond.client.screen.ControllerPanelClient::new);
         NeoForge.EVENT_BUS.addListener(WorldHologramRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(this::registerClientCommands);
 

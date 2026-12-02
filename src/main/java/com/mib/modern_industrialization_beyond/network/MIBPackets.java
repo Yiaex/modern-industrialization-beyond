@@ -16,7 +16,8 @@ public final class MIBPackets {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("3");
+        PayloadRegistrar registrar = event.registrar("4");
+        registrar.playToServer(C2SSwitchControllerView.TYPE, C2SSwitchControllerView.STREAM_CODEC, C2SSwitchControllerView::handle);
         registrar.playToClient(
                 S2CMachineStateSyncPacket.TYPE,
                 S2CMachineStateSyncPacket.STREAM_CODEC,

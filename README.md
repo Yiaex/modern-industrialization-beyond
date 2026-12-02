@@ -4,7 +4,7 @@
 
 **Modern Industrialization: Beyond（MIB）** 是 Minecraft 1.21.1 上的 Modern Industrialization（MI）附属模组。用煤和水烧起第一座青铜锅炉，让蒸汽涡轮带动锡缆尽头的研磨机。到了量子时代，水依然是工厂的原料，只是这一次，你要从中提取聚变燃料，为生产 UU 物质的大型电解机供电。
 
-**0.4.5-alpha 加快了 ME 工业样板仓的大额订单。** 保留原有的 1 倍加工样板即可。一次下单多份时，合成 CPU 可以把这笔订单里已备好的材料成批送入样板仓。用 Just Dire Things 时间手杖右键大型机器控制器，也能加速已入队的加工。[样板仓与库存维持](src/main/resources/assets/modern_industrialization/mi_guidebook/_zh_cn/midgame/permanent_memory_and_ae2.md)
+**0.4.6-alpha 更新了大型机器控制器和 ME 工业样板仓。** 打开控制器即可在 MI 原生侧栏查看、装入或取出超频升级。样板仓使用 AE2 样板供应器界面，可设置派发优先级、样板管理终端可见性，以及是否等本仓上一批产物回网后再接单。[样板仓与库存维持](src/main/resources/assets/modern_industrialization/mi_guidebook/_zh_cn/midgame/permanent_memory_and_ae2.md)
 
 九个电压阶段各有一款汇流输入仓和一款定向耦合仓。汇流仓能接入多张独立电网，耦合仓能跨越最远 16 格的直线空隙取电。默认 ST 耦合仓可接收 **134,217,728,000,000 EU/t**。[各档额定输入、配方与接法](src/main/resources/assets/modern_industrialization/mi_guidebook/_zh_cn/beyond/energy_engineering.md)
 

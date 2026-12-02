@@ -22,7 +22,12 @@ public record C2SPatternHatchActionPacket(
         UPSERT_STOCK_RULE,
         TOGGLE_STOCK_RULE,
         REMOVE_STOCK_RULE,
-        FORCE_REFRESH;
+        FORCE_REFRESH,
+        SET_PRIORITY,
+        SET_TERMINAL_VISIBLE,
+        SET_WAIT_FOR_RETURN,
+        SET_PAGE,
+        SWITCH_VIEW;
 
         public static Action byOrdinal(int ord) {
             Action[] vals = values();

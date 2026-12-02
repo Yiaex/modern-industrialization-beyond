@@ -4,5 +4,5 @@
   "package": "com.mib.modern_industrialization_beyond.integration.ae2.mixin",
   "plugin": "com.mib.modern_industrialization_beyond.integration.ae2.mixin.CpuMixinSelection",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["TaskProgressAccessor", "CraftingCpuMixin"]
+  "mixins": ["TaskProgressAccessor", "CraftingCpuMixin", "ProviderDispatchPriorityMixin"]
 }

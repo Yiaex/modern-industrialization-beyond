@@ -33,7 +33,7 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
     private static final int TAB_NETWORK = 2;
 
     private static final int RIGHT_X = 176;
-    private static final int RIGHT_W = 156;
+    private static final int RIGHT_W = 138;
     private static final int THREADS_PER_PAGE = 4;
     private static final int RULES_PER_PAGE = 3;
 
@@ -46,7 +46,6 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
 
     private Button prevPageBtn;
     private Button nextPageBtn;
-    private Button refreshBtn;
     private Button toggleEnableBtn;
     private Button moveUpBtn;
     private Button moveDownBtn;
@@ -71,7 +70,8 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
 
     public MEPatternHatchScreen(MEPatternHatchMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 340;
+        this.imageWidth = 320;
+        this.selectedSlot = menu.getInitialSlot();
         this.imageHeight = 232;
     }
 
@@ -89,10 +89,12 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
         int x = leftPos;
         int y = topPos;
 
-        // Top-right refresh button
-        refreshBtn = addRenderableWidget(Button.builder(Component.literal("↻"), btn ->
+        addRenderableWidget(Button.builder(trGui("controller.back"), btn ->
+                        sendAction(C2SPatternHatchActionPacket.Action.SWITCH_VIEW, selectedSlot, 0, 0, 0))
+                .bounds(x + imageWidth - 96, y + 4, 41, 14).build());
+        addRenderableWidget(Button.builder(trGui("terminal.refresh_btn"), btn ->
                         sendAction(C2SPatternHatchActionPacket.Action.FORCE_REFRESH, 0, 0L, 0L, 0))
-                .bounds(x + imageWidth - 22, y + 4, 16, 14)
+                .bounds(x + imageWidth - 53, y + 4, 47, 14)
                 .build());
 
         // Pattern page buttons (only meaningful when capacity > 18)
@@ -100,7 +102,7 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
                     menu.setCurrentPage(menu.getCurrentPage() - 1);
                     selectedSlot = menu.getCurrentPage() * MEPatternHatchMenu.SLOTS_PER_PAGE;
                 })
-                .bounds(x + 98, y + 22, 16, 13)
+                .bounds(x + 119, y + 22, 15, 13)
                 .build());
         nextPageBtn = addRenderableWidget(Button.builder(Component.literal(">"), btn -> {
                     menu.setCurrentPage(menu.getCurrentPage() + 1);
@@ -141,11 +143,11 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
 
         // Right panel sub-tabs
         String[] tabKeys = {"tab.recipe", "tab.threads", "tab.network"};
-        int tabW = 50;
+        int tabW = (RIGHT_W - 4) / 3;
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             rightTabBtns[i] = addRenderableWidget(Button.builder(tr(tabKeys[i]), btn -> selectRightTab(idx))
-                    .bounds(x + RIGHT_X + i * (tabW + 3), y + 22, tabW, 14)
+                    .bounds(x + RIGHT_X + i * (tabW + 2), y + 22, tabW, 14)
                     .build());
         }
 
@@ -211,7 +213,7 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
                                 draftTargetStock,
                                 Math.max(1L, draftTargetStock * 3L / 4L),
                                 draftMaxBatch))
-                .bounds(x + RIGHT_X + 94, y + 188, 58, 14)
+                .bounds(x + RIGHT_X + 94, y + 188, RIGHT_W - 96, 14)
                 .build());
 
         updateWidgetVisibility();
@@ -335,20 +337,20 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
         int x = leftPos;
         int y = topPos;
 
-        // Outer industrial dark frame
-        g.fill(x, y, x + imageWidth, y + imageHeight, 0xFF14181F);
-        g.renderOutline(x, y, imageWidth, imageHeight, 0xFF3E4B5E);
-
-        // Header bar
-        g.fill(x + 1, y + 1, x + imageWidth - 1, y + 20, 0xFF1E2632);
-        g.fill(x + 1, y + 20, x + imageWidth - 1, y + 21, 0xFF3B82F6);
-
-        // Left pattern panel & right inspector panel
-        g.fill(x + 5, y + 22, x + 172, y + 139, 0xFF1A2029);
-        g.renderOutline(x + 5, y + 22, 167, 117, 0xFF2F3A4A);
-
-        g.fill(x + RIGHT_X, y + 38, x + RIGHT_X + RIGHT_W, y + 226, 0xFF1A2029);
-        g.renderOutline(x + RIGHT_X, y + 38, RIGHT_W, 188, 0xFF2F3A4A);
+        // Sample the frame and slot wells from AE2's active resource pack.
+        var texture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/pattern_provider.png");
+        int w = imageWidth, h = imageHeight;
+        g.blit(texture, x + 4, y + 4, w - 8, h - 8, 16, 25, 8, 4, 256, 256);
+        g.blit(texture, x + 4, y, w - 8, 4, 8, 0, 8, 4, 256, 256);
+        g.blit(texture, x + 4, y + h - 4, w - 8, 4, 8, 211, 8, 4, 256, 256);
+        g.blit(texture, x, y + 4, 4, h - 8, 0, 16, 4, 8, 256, 256);
+        g.blit(texture, x + w - 4, y + 4, 4, h - 8, 172, 16, 4, 8, 256, 256);
+        g.blit(texture, x, y, 0, 0, 4, 4);
+        g.blit(texture, x + w - 4, y, 172, 0, 4, 4);
+        g.blit(texture, x, y + h - 4, 0, 211, 4, 4);
+        g.blit(texture, x + w - 4, y + h - 4, 172, 211, 4, 4);
+        g.fill(x + 173, y + 23, x + 174, y + 224, 0xFF9D9D9D);
+        g.fill(x + 174, y + 23, x + 175, y + 224, 0xFFE2E2E2);
 
         // Draw pattern slot backgrounds & status indicators
         PatternHatchSnapshot snap = menu.getClientSnapshot();
@@ -360,10 +362,9 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
             Slot slot = menu.getSlot(i);
             int sx = x + slot.x - 1;
             int sy = y + slot.y - 1;
-            g.fill(sx, sy, sx + 18, sy + 18, 0xFF0E1218);
+            g.blit(texture, sx, sy, 7, 44, 18, 18);
             PatternHatchSnapshot.PatternSlotEntry entry = bySlot.get(i);
-            int border = (i == selectedSlot) ? 0xFF38BDF8 : 0xFF364254;
-            g.renderOutline(sx, sy, 18, 18, border);
+            if (i == selectedSlot) g.renderOutline(sx, sy, 18, 18, 0xFF37568E);
             if (entry != null) {
                 int pip = statusColor(entry.status());
                 g.fill(sx + 1, sy + 1, sx + 5, sy + 5, pip);
@@ -371,14 +372,11 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
         }
 
         // Player inventory & hotbar slots
-        g.fill(x + 5, y + 142, x + 172, y + 226, 0xFF1A2029);
-        g.renderOutline(x + 5, y + 142, 167, 84, 0xFF2F3A4A);
         for (int i = menu.getPatternSlotCount(); i < menu.slots.size(); i++) {
             Slot slot = menu.getSlot(i);
             int sx = x + slot.x - 1;
             int sy = y + slot.y - 1;
-            g.fill(sx, sy, sx + 18, sy + 18, 0xFF0E1218);
-            g.renderOutline(sx, sy, 18, 18, 0xFF2E3847);
+            g.blit(texture, sx, sy, 7, 130, 18, 18);
         }
     }
 
@@ -387,45 +385,44 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
         PatternHatchSnapshot snap = menu.getClientSnapshot();
 
         // Header title + AE2 network status pill
-        g.drawString(font, title, 8, 7, 0xFFE2E8F0, false);
-
         Component netPill = !snap.gridPresent()
                 ? tr("net.offline")
                 : (snap.channelActive() ? tr("net.online") : tr("net.no_channel"));
-        int netColor = !snap.gridPresent() ? 0xFFEF4444 : (snap.channelActive() ? 0xFF22C55E : 0xFFF59E0B);
-        int pillW = font.width(netPill);
-        g.drawString(font, netPill, imageWidth - 28 - pillW, 7, netColor, false);
+        int netColor = !snap.gridPresent() ? 0xFF932F2F : (snap.channelActive() ? 0xFF276132 : 0xFF74520A);
+        int pillX = imageWidth - 101 - font.width(netPill);
+        g.drawString(font, trimText(title.getString(), pillX - 12), 8, 7, 0xFF343434, false);
+        g.drawString(font, netPill, pillX, 7, netColor, false);
 
         // Left grid header
         g.drawString(font, tr("slots_header", snap.validPatterns(), snap.installedPatterns(), snap.slotCapacity()),
-                8, 25, 0xFF94A3B8, false);
+                8, 25, 0xFF4B4B4B, false);
         if (menu.getTotalPages() > 1) {
             String pg = (menu.getCurrentPage() + 1) + "/" + menu.getTotalPages();
-            g.drawString(font, pg, 118 + (34 - font.width(pg)) / 2, 25, 0xFFE2E8F0, false);
+            g.drawString(font, pg, 134 + (20 - font.width(pg)) / 2, 25, 0xFF343434, false);
         }
 
         // Selected slot compact strip below grid (y=96..136)
         PatternHatchSnapshot.PatternSlotEntry sel = findSlotEntry(snap, selectedSlot);
-        g.drawString(font, tr("selected_slot", selectedSlot + 1), 8, 97, 0xFF38BDF8, false);
+        g.drawString(font, tr("selected_slot", selectedSlot + 1), 8, 97, 0xFF304883, false);
         if (sel != null) {
             Component stComp = trStatus(sel.status());
             g.drawString(font, stComp, 72, 97, statusColor(sel.status()), false);
-            g.drawString(font, trimText(sel.primaryOutputName(), 156), 8, 109, 0xFFE2E8F0, false);
+            g.drawString(font, trimText(sel.primaryOutputName(), 156), 8, 109, 0xFF343434, false);
             if (!sel.recipeId().isEmpty()) {
                 g.drawString(font, tr("eff_brief", sel.multiplier(), sel.efficiencyTicks(), sel.maxEfficiencyTicks()),
-                        8, 121, 0xFF94A3B8, false);
+                        8, 121, 0xFF4B4B4B, false);
             }
         } else {
-            g.drawString(font, tr("empty_slot"), 8, 110, 0xFF64748B, false);
+            g.drawString(font, tr("empty_slot"), 8, 110, 0xFF52565D, false);
         }
 
         // Bound controller badge at bottom of left status area
         if (snap.bound()) {
-            int bColor = snap.controllerShapeValid() ? 0xFF4ADE80 : 0xFFF59E0B;
+            int bColor = snap.controllerShapeValid() ? 0xFF276132 : 0xFF74520A;
             g.drawString(font, trimText(snap.boundControllerName() + " [" + snap.boundControllerTier() + "]", 158),
                     8, 130, bColor, false);
         } else {
-            g.drawString(font, tr("unbound_hint"), 8, 130, 0xFFF87171, false);
+            g.drawString(font, tr("unbound_hint"), 8, 130, 0xFF932F2F, false);
         }
 
         // Right panel content
@@ -442,58 +439,53 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
         int rx = RIGHT_X + 5;
         int ry = 43;
         if (sel == null) {
-            g.drawString(font, tr("inspector.none"), rx, ry, 0xFF94A3B8, false);
-            g.drawString(font, tr("inspector.hint"), rx, ry + 14, 0xFF64748B, false);
+            g.drawString(font, tr("inspector.none"), rx, ry, 0xFF4B4B4B, false);
+            drawWrappedLines(g, tr("inspector.hint").getString(), rx, ry + 14, RIGHT_W - 10, 3, 0xFF52565D);
             return;
         }
-        g.drawString(font, tr("inspector.status"), rx, ry, 0xFF94A3B8, false);
-        g.drawString(font, trStatus(sel.status()), rx + 44, ry, statusColor(sel.status()), false);
-        ry += 12;
+        g.drawString(font, tr("inspector.status"), rx, ry, 0xFF4B4B4B, false);
+        ry = drawWrappedLines(g, trStatus(sel.status()).getString(), rx + 40, ry, RIGHT_W - 50, 2, statusColor(sel.status())) + 3;
 
         if (!sel.recipeId().isEmpty()) {
-            g.drawString(font, tr("inspector.recipe"), rx, ry, 0xFF94A3B8, false);
+            g.drawString(font, tr("inspector.recipe"), rx, ry, 0xFF4B4B4B, false);
             ry += 10;
-            g.drawString(font, trimText(shortRecipeId(sel.recipeId()), RIGHT_W - 10), rx, ry, 0xFF38BDF8, false);
+            g.drawString(font, trimText(shortRecipeId(sel.recipeId()), RIGHT_W - 10), rx, ry, 0xFF304883, false);
             ry += 12;
 
-            g.drawString(font, tr("inspector.energy", sel.baseEuPerTick(), sel.durationTicks(), sel.requiredTierName()),
-                    rx, ry, 0xFFFACC15, false);
-            ry += 12;
+            ry = drawWrappedLines(g, tr("inspector.energy", sel.baseEuPerTick(), sel.durationTicks(), sel.requiredTierName()).getString(),
+                    rx, ry, RIGHT_W - 10, 2, 0xFF74520A) + 3;
 
-            g.drawString(font, tr("inspector.memory", sel.efficiencyTicks(), sel.maxEfficiencyTicks(), sel.multiplier()),
-                    rx, ry, 0xFF4ADE80, false);
-            ry += 13;
+            ry = drawWrappedLines(g, tr("inspector.memory", sel.efficiencyTicks(), sel.maxEfficiencyTicks(), sel.multiplier()).getString(),
+                    rx, ry, RIGHT_W - 10, 2, 0xFF276132) + 4;
         }
 
-        g.drawString(font, tr("inspector.inputs"), rx, ry, 0xFF94A3B8, false);
+        g.drawString(font, tr("inspector.inputs"), rx, ry, 0xFF4B4B4B, false);
         ry += 10;
-        ry = drawWrappedLines(g, sel.inputsSummary().isEmpty() ? "-" : sel.inputsSummary(), rx, ry, RIGHT_W - 10, 3, 0xFFE2E8F0);
+        ry = drawWrappedLines(g, sel.inputsSummary().isEmpty() ? "-" : sel.inputsSummary(), rx, ry, RIGHT_W - 10, 3, 0xFF343434);
         ry += 4;
 
-        g.drawString(font, tr("inspector.outputs"), rx, ry, 0xFF94A3B8, false);
+        g.drawString(font, tr("inspector.outputs"), rx, ry, 0xFF4B4B4B, false);
         ry += 10;
-        ry = drawWrappedLines(g, sel.outputsSummary().isEmpty() ? "-" : sel.outputsSummary(), rx, ry, RIGHT_W - 10, 3, 0xFFA7F3D0);
+        ry = drawWrappedLines(g, sel.outputsSummary().isEmpty() ? "-" : sel.outputsSummary(), rx, ry, RIGHT_W - 10, 3, 0xFF20563A);
         ry += 4;
 
         if (!sel.conditionsSummary().isEmpty() && ry < 204) {
-            g.drawString(font, tr("inspector.conditions"), rx, ry, 0xFFF59E0B, false);
+            g.drawString(font, tr("inspector.conditions"), rx, ry, 0xFF74520A, false);
             ry += 10;
-            drawWrappedLines(g, sel.conditionsSummary(), rx, ry, RIGHT_W - 10, 2, 0xFFFDE68A);
+            drawWrappedLines(g, sel.conditionsSummary(), rx, ry, RIGHT_W - 10, 2, 0xFF715309);
         }
     }
 
     private void renderThreadsPanel(GuiGraphics g, PatternHatchSnapshot snap) {
         int rx = RIGHT_X + 5;
         int ry = 43;
-        g.drawString(font, tr("threads.summary", snap.activeThreadCount(), snap.maxThreads(), snap.maxParallelPerThread()),
-                rx, ry, 0xFF38BDF8, false);
-        ry += 11;
-        g.drawString(font, tr("threads.queue", snap.queuedOperations(), snap.queueCapacity()),
-                rx, ry, 0xFFCBD5E1, false);
-        ry += 13;
+        ry = drawWrappedLines(g, tr("threads.summary", snap.activeThreadCount(), snap.maxThreads(), snap.maxParallelPerThread()).getString(),
+                rx, ry, RIGHT_W - 10, 2, 0xFF304883) + 1;
+        ry = drawWrappedLines(g, tr("threads.queue", snap.queuedOperations(), snap.queueCapacity()).getString(),
+                rx, ry, RIGHT_W - 10, 2, 0xFF4B4B4B) + 2;
 
         if (!snap.bound()) {
-            g.drawString(font, tr("unbound_hint"), rx, ry, 0xFFF87171, false);
+            drawWrappedLines(g, tr("unbound_hint").getString(), rx, ry, RIGHT_W - 10, 3, 0xFF932F2F);
             return;
         }
         List<ThreadSlotSummary> threads = snap.threads();
@@ -501,72 +493,76 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
         int end = Math.min(threads.size(), start + THREADS_PER_PAGE);
         for (int i = start; i < end; i++) {
             ThreadSlotSummary t = threads.get(i);
-            int cardY = ry + (i - start) * 34;
-            g.fill(rx - 1, cardY, rx + RIGHT_W - 9, cardY + 31, 0xFF11161D);
-            g.renderOutline(rx - 1, cardY, RIGHT_W - 8, 31, t.state() == BatchState.RUNNING ? 0xFF22C55E : 0xFF334155);
+            int cardHeight = Math.min(34, (204 - ry) / THREADS_PER_PAGE);
+            int cardY = ry + (i - start) * cardHeight;
+            g.fill(rx - 1, cardY, rx + RIGHT_W - 9, cardY + cardHeight - 2, 0xFFB3B4B7);
+            g.renderOutline(rx - 1, cardY, RIGHT_W - 8, cardHeight - 2, t.state() == BatchState.RUNNING ? 0xFF276132 : 0xFF8D8D8D);
 
             String header = "#" + (t.slotIndex() + 1) + " [" + trGui("state." + t.state().name().toLowerCase(Locale.ROOT)).getString() + "]";
-            g.drawString(font, header, rx + 2, cardY + 2, t.state() == BatchState.RUNNING ? 0xFF4ADE80 : 0xFF94A3B8, false);
+            int headerWidth = RIGHT_W - 14;
             if (!t.recipeId().isEmpty()) {
-                int pct = t.totalEu() > 0L ? (int) Math.min(100L, (t.usedEu() * 100L) / t.totalEu()) : 0;
+                int pct = t.totalEu() > 0L ? (int) Math.min(100, t.usedEu() * 100.0 / t.totalEu()) : 0;
                 String pText = "x" + t.batchParallel() + "/" + snap.maxParallelPerThread() + " " + pct + "%";
-                g.drawString(font, pText, rx + RIGHT_W - 12 - font.width(pText), cardY + 2, 0xFFFACC15, false);
-                g.drawString(font, trimText(shortRecipeId(t.recipeId()), RIGHT_W - 14), rx + 2, cardY + 12, 0xFFE2E8F0, false);
+                headerWidth -= font.width(pText) + 3;
+                g.drawString(font, pText, rx + RIGHT_W - 12 - font.width(pText), cardY + 2, 0xFF74520A, false);
+                g.drawString(font, trimText(shortRecipeId(t.recipeId()), RIGHT_W - 14), rx + 2, cardY + 12, 0xFF343434, false);
                 // Progress bar
                 int barW = RIGHT_W - 16;
-                g.fill(rx + 2, cardY + 23, rx + 2 + barW, cardY + 27, 0xFF1E293B);
-                g.fill(rx + 2, cardY + 23, rx + 2 + (barW * pct / 100), cardY + 27, 0xFF38BDF8);
+                g.fill(rx + 2, cardY + 23, rx + 2 + barW, cardY + 27, 0xFF999B9E);
+                g.fill(rx + 2, cardY + 23, rx + 2 + (barW * pct / 100), cardY + 27, 0xFF304883);
             } else {
                 Component reason = t.pauseReason() != PauseReason.NONE
                         ? trGui("pause." + t.pauseReason().name().toLowerCase(Locale.ROOT))
                         : tr("threads.idle_ready");
-                g.drawString(font, trimText(reason.getString(), RIGHT_W - 14), rx + 2, cardY + 14, 0xFF64748B, false);
+                g.drawString(font, trimText(reason.getString(), RIGHT_W - 14), rx + 2, cardY + 14, 0xFF52565D, false);
             }
+            if (headerWidth > 10) g.drawString(font, trimText(header, headerWidth), rx + 2, cardY + 2,
+                    t.state() == BatchState.RUNNING ? 0xFF276132 : 0xFF4B4B4B, false);
         }
 
         int totalPages = Math.max(1, (threads.size() + THREADS_PER_PAGE - 1) / THREADS_PER_PAGE);
         String pageLabel = (threadPage + 1) + "/" + totalPages;
-        g.drawString(font, pageLabel, RIGHT_X + (RIGHT_W - font.width(pageLabel)) / 2, 209, 0xFF94A3B8, false);
+        g.drawString(font, pageLabel, RIGHT_X + (RIGHT_W - font.width(pageLabel)) / 2, 209, 0xFF4B4B4B, false);
     }
 
     private void renderNetworkAndStockPanel(GuiGraphics g, PatternHatchSnapshot snap, @Nullable PatternHatchSnapshot.PatternSlotEntry sel) {
         int rx = RIGHT_X + 5;
         int ry = 43;
         g.drawString(font, tr("net.power", snap.gridPowered() ? "OK" : "NO"),
-                rx, ry, snap.gridPowered() ? 0xFF4ADE80 : 0xFFF87171, false);
-        g.drawString(font, tr("net.returns", snap.pendingReturnItems(), snap.pendingReturnFluidMb()),
-                rx, ry + 11, (snap.pendingReturnItems() > 0 || snap.pendingReturnFluidMb() > 0) ? 0xFFF59E0B : 0xFF94A3B8, false);
+                rx, ry, snap.gridPowered() ? 0xFF276132 : 0xFF932F2F, false);
+        drawWrappedLines(g, tr("net.returns", snap.pendingReturnItems(), snap.pendingReturnFluidMb()).getString(),
+                rx, ry + 10, RIGHT_W - 10, 2, (snap.pendingReturnItems() > 0 || snap.pendingReturnFluidMb() > 0) ? 0xFF74520A : 0xFF4B4B4B);
 
-        g.drawString(font, tr("stock.header", snap.stockRules().size()), rx, 70, 0xFF38BDF8, false);
+        g.drawString(font, tr("stock.header", snap.stockRules().size()), rx, 70, 0xFF304883, false);
 
         List<PatternHatchSnapshot.StockRuleEntry> rules = snap.stockRules();
         if (rules.isEmpty()) {
-            g.drawString(font, tr("stock.empty"), rx, 86, 0xFF64748B, false);
+            g.drawString(font, tr("stock.empty"), rx, 86, 0xFF52565D, false);
         } else {
             int start = rulePage * RULES_PER_PAGE;
             int end = Math.min(rules.size(), start + RULES_PER_PAGE);
             for (int i = start; i < end; i++) {
                 PatternHatchSnapshot.StockRuleEntry r = rules.get(i);
                 int rowY = 84 + (i - start) * 21;
-                g.fill(rx - 1, rowY, rx + RIGHT_W - 50, rowY + 18, 0xFF11161D);
+                g.fill(rx - 1, rowY, rx + RIGHT_W - 50, rowY + 18, 0xFFB3B4B7);
                 g.drawString(font, trimText(r.targetName(), RIGHT_W - 56), rx + 1, rowY + 1,
-                        r.enabled() ? 0xFFE2E8F0 : 0xFF64748B, false);
+                        r.enabled() ? 0xFF343434 : 0xFF52565D, false);
                 String qty = r.currentStock() + "/" + r.targetStock();
                 g.drawString(font, qty, rx + 1, rowY + 10,
-                        r.currentStock() >= r.stopThreshold() ? 0xFF4ADE80 : 0xFFFACC15, false);
+                        r.currentStock() >= r.stopThreshold() ? 0xFF276132 : 0xFF74520A, false);
             }
         }
 
         int totalRulePages = Math.max(1, (rules.size() + RULES_PER_PAGE - 1) / RULES_PER_PAGE);
         String rPage = (rulePage + 1) + "/" + totalRulePages;
-        g.drawString(font, rPage, RIGHT_X + (RIGHT_W - font.width(rPage)) / 2, 152, 0xFF94A3B8, false);
+        g.drawString(font, rPage, RIGHT_X + (RIGHT_W - font.width(rPage)) / 2, 152, 0xFF4B4B4B, false);
 
         // Bottom Add/Update stock rule box
-        g.drawString(font, tr("stock.draft", draftTargetStock), rx, 174, 0xFFE2E8F0, false);
+        g.drawString(font, tr("stock.draft", draftTargetStock), rx, 174, 0xFF343434, false);
         if (sel != null && sel.canMaintainStock()) {
-            g.drawString(font, trimText("-> " + sel.primaryOutputName(), RIGHT_W - 10), rx, 206, 0xFF4ADE80, false);
+            g.drawString(font, trimText("-> " + sel.primaryOutputName(), RIGHT_W - 10), rx, 206, 0xFF276132, false);
         } else {
-            g.drawString(font, tr("stock.select_valid"), rx, 206, 0xFF64748B, false);
+            drawWrappedLines(g, tr("stock.select_valid").getString(), rx, 206, RIGHT_W - 10, 2, 0xFF52565D);
         }
     }
 
@@ -596,48 +592,19 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
     }
 
     private int drawWrappedLines(GuiGraphics g, String text, int x, int y, int maxW, int maxLines, int color) {
-        List<String> lines = wrap(text, maxW, maxLines);
-        for (String line : lines) {
+        var lines = font.getSplitter().splitLines(text, maxW, net.minecraft.network.chat.Style.EMPTY);
+        for (int i = 0; i < Math.min(lines.size(), maxLines); i++) {
+            String line = lines.get(i).getString();
+            if (i == maxLines - 1 && lines.size() > maxLines) line = trimText(line + "...", maxW);
             g.drawString(font, line, x, y, color, false);
             y += 9;
         }
         return y;
     }
 
-    private List<String> wrap(String text, int maxW, int maxLines) {
-        List<String> out = new ArrayList<>();
-        String rem = text;
-        while (!rem.isEmpty() && out.size() < maxLines) {
-            if (font.width(rem) <= maxW) {
-                out.add(rem);
-                break;
-            }
-            int cut = rem.length();
-            while (cut > 1 && font.width(rem.substring(0, cut)) > maxW) {
-                cut--;
-            }
-            int space = rem.lastIndexOf(' ', cut);
-            if (space > cut / 2) {
-                cut = space;
-            }
-            String line = rem.substring(0, cut).trim();
-            rem = rem.substring(cut).trim();
-            if (out.size() == maxLines - 1 && !rem.isEmpty()) {
-                line = trimText(line + "...", maxW);
-            }
-            out.add(line);
-        }
-        return out;
-    }
-
     private String trimText(String s, int maxW) {
         if (font.width(s) <= maxW) return s;
-        String dots = "...";
-        int cut = s.length();
-        while (cut > 1 && font.width(s.substring(0, cut) + dots) > maxW) {
-            cut--;
-        }
-        return s.substring(0, Math.max(1, cut)) + dots;
+        return font.plainSubstrByWidth(s, Math.max(0, maxW - font.width("..."))) + "...";
     }
 
     private static String shortRecipeId(String id) {
@@ -651,10 +618,10 @@ public class MEPatternHatchScreen extends AbstractContainerScreen<MEPatternHatch
 
     private static int statusColor(String status) {
         return switch (status) {
-            case "VALID" -> 0xFF22C55E;
-            case "DISABLED" -> 0xFF64748B;
-            case "UNBOUND", "TIER_OR_CONDITION_BLOCKED" -> 0xFFF59E0B;
-            default -> 0xFFEF4444;
+            case "VALID" -> 0xFF276132;
+            case "DISABLED" -> 0xFF52565D;
+            case "UNBOUND", "TIER_OR_CONDITION_BLOCKED" -> 0xFF74520A;
+            default -> 0xFF932F2F;
         };
     }
 

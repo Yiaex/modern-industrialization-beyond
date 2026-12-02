@@ -1,10 +1,14 @@
 package com.mib.modern_industrialization_beyond.client.screen;
 
+import aztech.modern_industrialization.MI;
+import aztech.modern_industrialization.client.machines.gui.MachineScreen;
+import aztech.modern_industrialization.machines.guicomponents.CraftingMultiblockGui;
 import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.machine.BeyondMachineMenu;
 import com.mib.modern_industrialization_beyond.memory.RecipeMemoryDatabase;
 import com.mib.modern_industrialization_beyond.memory.RecipeMemoryEntry;
 import com.mib.modern_industrialization_beyond.network.C2SQueryMemoryPagePacket;
+import com.mib.modern_industrialization_beyond.network.C2SSwitchControllerView;
 import com.mib.modern_industrialization_beyond.network.C2SUpdateConfigPacket;
 import com.mib.modern_industrialization_beyond.network.MachineStateSnapshot;
 import com.mib.modern_industrialization_beyond.network.S2CMemoryPagePacket;
@@ -129,7 +133,10 @@ public class BeyondMachineScreen extends AbstractContainerScreen<BeyondMachineMe
                     .bounds(x + 6 + i * (tabW + 1), y + 18, tabW, 16)
                     .build());
         }
-        // Quick 3D Structure Preview button in header (GUI 2.0)
+        addRenderableWidget(Button.builder(tr("controller.back"), btn -> PacketDistributor.sendToServer(
+                new C2SSwitchControllerView(menu.containerId)))
+                .bounds(x + 171, y + 3, 54, 13).build());
+        // Quick 3D structure preview.
         addRenderableWidget(Button.builder(Component.literal("3D"), btn -> {
             MachineStateSnapshot snap = menu.getClientSnapshot();
             net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(snap.machineId());
@@ -473,14 +480,22 @@ public class BeyondMachineScreen extends AbstractContainerScreen<BeyondMachineMe
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xFF1E2228);
-        graphics.fill(x + 2, y + 2, x + imageWidth - 2, y + imageHeight - 2, 0xFF282E36);
-        graphics.fill(x + 4, y + 36, x + imageWidth - 4, y + imageHeight - 4, 0xFF1B1F24);
+        var frame = MachineScreen.BACKGROUND;
+        var display = MI.id("textures/gui/container/multiblock_info.png");
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale(imageWidth / 176f, 1, 1);
+        graphics.blit(frame, 0, 0, 0, 0, 176, 4);
+        graphics.blit(frame, 0, 4, 0, 260 - imageHeight, 176, imageHeight - 4);
+        graphics.pose().popPose();
+        int w = CraftingMultiblockGui.W;
+        int h = CraftingMultiblockGui.H;
+        graphics.blit(display, x + 4, y + 36, imageWidth - 8, imageHeight - 40, 0, 0, w, h, w, h);
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(this.font, this.title, 8, 6, 0xFFE6EDF3, false);
+        graphics.drawString(font, font.plainSubstrByWidth(title.getString(), 158), 8, 6, 0x404040, false);
 
         MachineStateSnapshot s = menu.getClientSnapshot();
         switch (activeTab) {

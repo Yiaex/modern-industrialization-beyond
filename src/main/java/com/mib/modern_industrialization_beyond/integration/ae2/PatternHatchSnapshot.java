@@ -49,6 +49,10 @@ public record PatternHatchSnapshot(
         long queuedOperations,
         long pendingReturnItems,
         long pendingReturnFluidMb,
+        int priority,
+        boolean terminalVisible,
+        boolean waitForReturn,
+        boolean waitingForReturn,
         List<PatternSlotEntry> slots,
         List<ThreadSlotSummary> threads,
         List<StockRuleEntry> stockRules) {
@@ -150,7 +154,7 @@ public record PatternHatchSnapshot(
     public static final PatternHatchSnapshot EMPTY = new PatternHatchSnapshot(
             TechTier.MV, 18, 32, 0, 0,
             false, false, false, false, false,
-            "", "", 1, 1, 0, 0L, 0L, 0L,
+            "", "", 1, 1, 0, 0L, 0L, 0L, 0, true, false, false,
             List.of(), List.of(), List.of());
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PatternHatchSnapshot> STREAM_CODEC = StreamCodec.of(
@@ -173,6 +177,10 @@ public record PatternHatchSnapshot(
                 buf.writeVarLong(s.queuedOperations);
                 buf.writeVarLong(s.pendingReturnItems);
                 buf.writeVarLong(s.pendingReturnFluidMb);
+                buf.writeVarInt(s.priority);
+                buf.writeBoolean(s.terminalVisible);
+                buf.writeBoolean(s.waitForReturn);
+                buf.writeBoolean(s.waitingForReturn);
                 buf.writeVarInt(s.slots.size());
                 for (PatternSlotEntry slot : s.slots) {
                     PatternSlotEntry.STREAM_CODEC.encode(buf, slot);
@@ -205,6 +213,10 @@ public record PatternHatchSnapshot(
                 long queuedOps = buf.readVarLong();
                 long pendingItems = buf.readVarLong();
                 long pendingFluids = buf.readVarLong();
+                int priority = buf.readVarInt();
+                boolean terminalVisible = buf.readBoolean();
+                boolean waitForReturn = buf.readBoolean();
+                boolean waitingForReturn = buf.readBoolean();
                 int slotCount = Math.min(128, Math.max(0, buf.readVarInt()));
                 List<PatternSlotEntry> slots = new ArrayList<>(slotCount);
                 for (int i = 0; i < slotCount; i++) {
@@ -224,7 +236,7 @@ public record PatternHatchSnapshot(
                         tier, slotCap, queueCap, installed, valid,
                         gridPresent, gridPowered, channelActive, bound, shapeValid,
                         ctrlName, ctrlTier, maxThreads, maxParallel, activeThreads, queuedOps,
-                        pendingItems, pendingFluids, slots, threads, rules);
+                        pendingItems, pendingFluids, priority, terminalVisible, waitForReturn, waitingForReturn, slots, threads, rules);
             });
 
     public static PatternHatchSnapshot capture(MEPatternHatchBlockEntity hatch) {
@@ -381,6 +393,10 @@ public record PatternHatchSnapshot(
                 queuedOps,
                 hatch.getPendingReturnItemCount(),
                 hatch.getPendingReturnFluidMb(),
+                hatch.getPatternPriority(),
+                hatch.isVisibleInTerminal(),
+                hatch.waitsForReturn(),
+                hatch.isWaitingForReturn(),
                 slotEntries,
                 threadSummaries,
                 ruleEntries);

@@ -70,6 +70,8 @@ public final class MIBAE2GameTests {
     @GameTestGenerator
     public static List<TestFunction> generateAe2Tests() {
         return List.of(
+                test("ae2_provider_priority_visibility_and_return_gate", MIBAE2GameTests::providerSettings),
+                test("ae2_cpu_dispatches_to_ranked_hatches", MIBAE2GameTests::rankedCpuDispatch),
                 test("ae2_bulk_order_respects_cpu_escrow_and_queue", MIBAE2GameTests::verifyBulkCpuOrder),
                 test("ae2_bulk_short_inputs_power_and_rollback", MIBAE2GameTests::verifyBulkLimits),
                 test("phase4_ae2_reencoded_pattern_shares_memory", MIBAE2GameTests::verifyReencodedPatternSharesMemory),
@@ -104,6 +106,123 @@ public final class MIBAE2GameTests {
                 1,
                 false,
                 body);
+    }
+
+    private static void providerSettings(GameTestHelper h) {
+        var recipe = findDeterministicItemAssemblerRecipe(h);
+        var block = MIBAE2Hatches.IV_ME_PATTERN_HATCH.block().get();
+        var rig = buildAe2AssemblerRig(h, TechTier.IV, TechTier.IV, null, block, block);
+        if (recipe == null || rig == null) return;
+        var a = rig.primaryHatch;
+        var b = rig.secondaryHatch;
+        var pattern = encodeProcessingPattern(recipe.value(), 1);
+        var details = PatternDetailsHelper.decodePattern(pattern, h.getLevel());
+        var registries = h.getLevel().registryAccess();
+        h.runAfterDelay(5, () -> {
+            var left = a.getMainNode().getNode();
+            var right = b.getMainNode().getNode();
+            if (left.getGrid() != right.getGrid()) appeng.api.networking.GridHelper.createConnection(left, right);
+            a.getPatternInventory().setItemDirect(0, pattern.copy());
+            b.getPatternInventory().setItemDirect(0, pattern.copy());
+        });
+        h.runAfterDelay(28, () -> {
+            h.assertTrue(a.getGrid() == b.getGrid() && a.isNetworkOnline() && b.isNetworkOnline(), "Both hatches share a live ME grid");
+            h.assertTrue(a.isVisibleInTerminal() && !a.waitsForReturn() && a.getPatternPriority() == 0, "Legacy defaults");
+            var service = (appeng.me.service.CraftingService) a.getGrid().getCraftingService();
+            a.setPatternPriority(-10);
+            b.setPatternPriority(5);
+            h.assertTrue(service.getProviders(details).iterator().next() == b, "Prefer higher priority for identical patterns");
+            a.setPatternPriority(20);
+            a.setTerminalVisible(false);
+            a.setWaitForReturn(true);
+            var ranked = service.getProviders(details).iterator();
+            h.assertTrue(ranked.next() == a && ranked.next() == b, "Re-rank immediately and retain fallback provider");
+            h.assertTrue(!a.isVisibleInTerminal() && service.getCraftingFor(details.getPrimaryOutput().what()).contains(details),
+                    "Hiding an active hatch preserves its crafting service");
+            rig.controller.getUserConfig().setMaxParallelLimit(1);
+            rig.controller.getUserConfig().setPowerCapEuPerTick(32);
+            h.assertTrue(a.pushPattern(details, buildKeyCounterInputs(recipe.value(), 1)), "Accept first dispatch");
+            h.assertTrue(a.isBusy() && !b.isBusy() && !a.pushPattern(details, buildKeyCounterInputs(recipe.value(), 1)),
+                    "Queued work blocks only its own hatch");
+            refillEnergy(rig.energyInput);
+            rig.controller.tick();
+            h.assertTrue(rig.controller.getThreadScheduler().getActiveBatchCount() == 1 && a.isBusy(), "Block during processing");
+            DriveBlockEntity drive = h.getBlockEntity(rig.driveRel);
+            var cell = drive.getInternalInventory().getStackInSlot(0).copy();
+            drive.getInternalInventory().setItemDirect(0, ItemStack.EMPTY);
+            rig.controller.getUserConfig().setPowerCapEuPerTick(0);
+            if (!runUntilIdle(h, rig, 400)) return;
+            h.assertTrue(!a.getReturnBuffer().isEmpty() && a.isBusy() && !b.isBusy(), "Remain locked while ME storage cannot accept output");
+            var snapshot = PatternHatchSnapshot.capture(a);
+            h.assertTrue(snapshot.waitingForReturn() && snapshot.priority() == 20 && !snapshot.terminalVisible(), "Snapshot represents the actual gate");
+            var saved = a.saveWithoutMetadata(registries);
+            var restored = (MEPatternHatchBlockEntity) a.getType().create(a.getBlockPos(), a.getBlockState());
+            restored.loadWithComponents(saved, registries);
+            h.assertTrue(restored.waitsForReturn() && restored.isWaitingForReturn() && !restored.isVisibleInTerminal()
+                    && restored.getPatternPriority() == 20, "Save/reload preserves settings and undelivered products");
+            saved.remove("mib_wait_for_return");
+            saved.remove("mib_terminal_visible");
+            saved.remove("mib_pattern_priority");
+            restored.loadWithComponents(saved, registries);
+            h.assertTrue(!restored.waitsForReturn() && restored.isVisibleInTerminal() && restored.getPatternPriority() == 0,
+                    "Older hatch data uses continuous dispatch and terminal visibility");
+            drive.getInternalInventory().setItemDirect(0, cell);
+            a.forceRefreshAndFlush();
+            h.assertTrue(!a.isBusy() && a.pushPattern(details, buildKeyCounterInputs(recipe.value(), 1)), "Reopen after confirmed delivery");
+            rig.controller.cancelQueuedRecipe(recipe.id());
+            a.forceRefreshAndFlush();
+            h.assertTrue(!a.isBusy(), "Cancellation and return of escrow unlock the next dispatch");
+            h.succeed();
+        });
+    }
+
+    private static void rankedCpuDispatch(GameTestHelper h) {
+        var recipe = findDeterministicItemAssemblerRecipe(h);
+        var block = MIBAE2Hatches.IV_ME_PATTERN_HATCH.block().get();
+        var rig = buildAe2AssemblerRig(h, TechTier.IV, TechTier.IV, null, block, block);
+        if (recipe == null || rig == null) return;
+        var high = rig.secondaryHatch;
+        var low = rig.primaryHatch;
+        var pattern = encodeProcessingPattern(recipe.value(), 1);
+        var output = PatternDetailsHelper.decodePattern(pattern, h.getLevel()).getPrimaryOutput();
+        rig.controller.getUserConfig().setEnabled(false);
+        h.setBlock(rig.driveRel.east(), AEBlocks.CRAFTING_STORAGE_64K.block());
+        h.runAfterDelay(5, () -> {
+            var left = low.getMainNode().getNode();
+            var right = high.getMainNode().getNode();
+            if (left.getGrid() != right.getGrid()) appeng.api.networking.GridHelper.createConnection(left, right);
+            low.getPatternInventory().setItemDirect(0, pattern.copy());
+            high.getPatternInventory().setItemDirect(0, pattern.copy());
+            high.setPatternPriority(15);
+            high.setWaitForReturn(true);
+            high.setTerminalVisible(false);
+        });
+        h.runAfterDelay(28, () -> {
+            var grid = low.getGrid();
+            var source = IActionSource.ofMachine(low);
+            var storage = grid.getStorageService().getInventory();
+            for (var input : buildKeyCounterInputs(recipe.value(), 2)) {
+                for (var item : input) h.assertTrue(storage.insert(item.getKey(), item.getLongValue(), Actionable.MODULATE, source)
+                        == item.getLongValue(), "Reserve enough ingredients for two orders");
+            }
+            var service = grid.getCraftingService();
+            var cpu = service.getCpus().iterator().next();
+            var sequence = h.startSequence();
+            for (var expected : List.of(high, low)) {
+                var plan = new java.util.concurrent.atomic.AtomicReference<Future<ICraftingPlan>>();
+                sequence.thenExecute(() -> plan.set(service.beginCraftingCalculation(h.getLevel(), () -> source,
+                                output.what(), output.amount(), CalculationStrategy.REPORT_MISSING_ITEMS)))
+                        .thenWaitUntil(() -> h.assertTrue(plan.get().isDone() && !cpu.isBusy(), "Wait for idle CPU and real plan"))
+                        .thenExecute(() -> h.assertTrue(service.submitJob(plan.get().resultNow(), null, cpu, false, source).successful(),
+                                "Submit real crafting order"))
+                        .thenWaitUntil(() -> h.assertTrue(rig.controller.getThreadScheduler().getQueuedRecipes().stream().anyMatch(
+                                q -> q.getReturnAddress().hatchId().equals(expected.returnIdentity()) && q.getPendingOperations() == 1),
+                                "CPU chooses the highest available hatch, then falls back while it is waiting"))
+                        .thenExecute(cpu::cancelJob);
+            }
+            sequence.thenExecute(() -> h.assertTrue(rig.controller.getThreadScheduler().getTotalQueuedOperations() == 2,
+                    "Two orders consume exactly two recipe inputs")).thenSucceed();
+        });
     }
 
     private static void verifyBulkCpuOrder(GameTestHelper h) {
