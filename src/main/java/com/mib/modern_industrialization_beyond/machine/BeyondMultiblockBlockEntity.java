@@ -7,6 +7,7 @@ import aztech.modern_industrialization.machines.BEP;
 import aztech.modern_industrialization.machines.MachineBlockEntity;
 import aztech.modern_industrialization.machines.MachineComponent;
 import aztech.modern_industrialization.machines.components.EnergyComponent;
+import aztech.modern_industrialization.machines.components.UpgradeComponent;
 import aztech.modern_industrialization.machines.components.IsActiveComponent;
 import aztech.modern_industrialization.machines.components.MultiblockInventoryComponent;
 import aztech.modern_industrialization.machines.components.OrientationComponent;
@@ -71,6 +72,7 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
     protected final MultiblockInventoryComponent inventory = new MultiblockInventoryComponent();
     protected final List<EnergyComponent> energyInputs = new ArrayList<>();
     protected final List<com.mib.modern_industrialization_beyond.integration.IPatternBridge> patternBridges = new ArrayList<>();
+    private final UpgradeComponent overclockUpgrades = new UpgradeComponent();
     protected final IsActiveComponent isActive = new IsActiveComponent();
     protected final RedstoneControlComponent redstoneControl = new RedstoneControlComponent();
     protected final com.mib.modern_industrialization_beyond.visual.VisualFrameComponent visualFrame;
@@ -106,7 +108,7 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
         this.visualFrame = new com.mib.modern_industrialization_beyond.visual.VisualFrameComponent(
                 this::onVisualFrameChanged,
                 this::notifyClientVisualRemesh);
-        registerComponents(isActive, redstoneControl, visualFrame, new VisualStructureSyncComponent(), new BeyondPersistenceComponent());
+        registerComponents(isActive, redstoneControl, overclockUpgrades, visualFrame, new VisualStructureSyncComponent(), new BeyondPersistenceComponent());
     }
 
     public abstract MachineRecipeType getRecipeType();
@@ -137,6 +139,10 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
 
     public MachineUserConfig getUserConfig() {
         return userConfig;
+    }
+
+    public long getOverclockBonusEu() {
+        return overclockUpgrades.getAddMaxEUPerTick();
     }
 
     public LubricantConsumerComponent getLubricantConsumer() {
@@ -431,6 +437,7 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
                     userConfig,
                     lubricantConsumer,
                     redstoneAllowed,
+                    getOverclockBonusEu(),
                     this::setChanged);
         }
 
@@ -449,6 +456,22 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
     @Override
     protected ItemInteractionResult useItemOn(Player player, InteractionHand hand, Direction face) {
         ItemStack held = player.getItemInHand(hand);
+
+        if (held.isEmpty() && player.isShiftKeyDown() && !overclockUpgrades.getDrop().isEmpty()) {
+            if (level != null && !level.isClientSide) {
+                ItemStack removed = overclockUpgrades.getDrop();
+                overclockUpgrades.setStackServer(this, ItemStack.EMPTY);
+                player.setItemInHand(hand, removed);
+            }
+            return ItemInteractionResult.sidedSuccess(player.level().isClientSide);
+        }
+        var upgradeResult = overclockUpgrades.onUse(this, player, hand);
+        if (upgradeResult.consumesAction()) {
+            ItemStack installed = overclockUpgrades.getDrop();
+            player.displayClientMessage(Component.translatable("message." + MIB.ID + ".overclock.installed",
+                    installed.getHoverName(), installed.getCount(), overclockUpgrades.getAddMaxEUPerTick()), true);
+            return upgradeResult;
+        }
 
         // 1. One-way Process Memory Chip transfer
         if (held.getItem() instanceof ProcessMemoryChipItem) {

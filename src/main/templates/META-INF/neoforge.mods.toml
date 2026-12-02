@@ -39,3 +39,6 @@ side="BOTH"
 
 [[mixins]]
 config="modern_industrialization_beyond.preview.mixins.json"
+
+[[mixins]]
+config="modern_industrialization_beyond.crafting.mixins.json"

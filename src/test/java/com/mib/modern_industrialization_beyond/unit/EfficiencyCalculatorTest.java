@@ -6,6 +6,16 @@ import com.mib.modern_industrialization_beyond.memory.EfficiencyCalculator;
 import org.junit.jupiter.api.Test;
 
 class EfficiencyCalculatorTest {
+    @Test
+    void overclockUsesOneLaneBudgetBeforeTheOneTickClamp() {
+        assertEquals(199, EfficiencyCalculator.computeLaneRate(2, 200, 8, 8192, 0, 191));
+        assertEquals(200, EfficiencyCalculator.computeLaneRate(2, 200, 8, 8192, 0, 192));
+        assertEquals(544, EfficiencyCalculator.computeLaneRate(2, 200, 8, 8192, 0, 536));
+        assertEquals(128, EfficiencyCalculator.computeLaneRate(2, 200, 8, 128, 600, Long.MAX_VALUE));
+        assertEquals(Long.MAX_VALUE, EfficiencyCalculator.computeLaneRate(1, Long.MAX_VALUE,
+                8, Long.MAX_VALUE, Integer.MAX_VALUE, Long.MAX_VALUE));
+    }
+
     private static int vanillaReferenceMaxTicks(long recipeEu, long totalEu, long baseMachineEu, long maxMachineEu) {
         long baseEu = Math.max(baseMachineEu, recipeEu);
         long target = Math.min(Math.max(baseEu, maxMachineEu), totalEu);

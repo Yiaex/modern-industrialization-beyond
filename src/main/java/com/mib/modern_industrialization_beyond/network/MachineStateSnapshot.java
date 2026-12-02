@@ -31,6 +31,8 @@ public record MachineStateSnapshot(
         long singleRecipeMaxEu,
         long structureMaxEuPerTick,
         long lastTickTotalPower,
+        long overclockBonusEu,
+        long completedLastTick,
         long availableEnergyInHatches,
         int rememberedRecipeCount,
         int activeThreadCount,
@@ -84,6 +86,8 @@ public record MachineStateSnapshot(
             128L,
             0L,
             0L,
+            0L,
+            0L,
             0,
             0,
             0,
@@ -130,6 +134,8 @@ public record MachineStateSnapshot(
                 buf.writeVarLong(s.singleRecipeMaxEu);
                 buf.writeVarLong(s.structureMaxEuPerTick);
                 buf.writeVarLong(s.lastTickTotalPower);
+                buf.writeVarLong(s.overclockBonusEu);
+                buf.writeVarLong(s.completedLastTick);
                 buf.writeVarLong(s.availableEnergyInHatches);
                 buf.writeVarInt(s.rememberedRecipeCount);
                 buf.writeVarInt(s.activeThreadCount);
@@ -179,6 +185,8 @@ public record MachineStateSnapshot(
                 long singleRecipeMaxEu = buf.readVarLong();
                 long structureMaxEuPerTick = buf.readVarLong();
                 long lastTickTotalPower = buf.readVarLong();
+                long overclockBonusEu = buf.readVarLong();
+                long completedLastTick = buf.readVarLong();
                 long availableEnergyInHatches = buf.readVarLong();
                 int rememberedRecipeCount = buf.readVarInt();
                 int activeThreadCount = buf.readVarInt();
@@ -228,6 +236,8 @@ public record MachineStateSnapshot(
                         singleRecipeMaxEu,
                         structureMaxEuPerTick,
                         lastTickTotalPower,
+                        overclockBonusEu,
+                        completedLastTick,
                         availableEnergyInHatches,
                         rememberedRecipeCount,
                         activeThreadCount,
@@ -324,6 +334,8 @@ public record MachineStateSnapshot(
                 caps.singleRecipeMaxEu(),
                 caps.structureMaxEuPerTick(),
                 engine.getLastTickTotalPower(),
+                be.getOverclockBonusEu(),
+                engine.getLastTickCompletedOperations(),
                 BeyondProcessingEngine.computeAvailableEu(be.getEnergyComponents()),
                 be.getMemoryDatabase().size(),
                 engine.getActiveThreadCount(),

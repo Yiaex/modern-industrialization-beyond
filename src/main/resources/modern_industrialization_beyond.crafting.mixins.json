@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.mib.modern_industrialization_beyond.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CrafterOverclockMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

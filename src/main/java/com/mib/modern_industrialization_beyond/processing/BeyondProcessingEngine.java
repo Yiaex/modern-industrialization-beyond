@@ -51,6 +51,7 @@ public final class BeyondProcessingEngine {
     private ResourceLocation lastActiveRecipeId;
     private PauseReason machinePauseReason = PauseReason.NONE;
     private long lastTickTotalPower = 0L;
+    private long lastTickCompletedOperations;
 
     // Idle physical recipe scan cache (keyed by inventory hash, structure rev, config rev, active recipe count)
     private int lastIdleInvHash = Integer.MIN_VALUE;
@@ -96,6 +97,10 @@ public final class BeyondProcessingEngine {
 
     public PauseReason getPauseReason() {
         return machinePauseReason;
+    }
+
+    public long getLastTickCompletedOperations() {
+        return lastTickCompletedOperations;
     }
 
     public long getLastTickTotalPower() {
@@ -186,7 +191,25 @@ public final class BeyondProcessingEngine {
             LubricantConsumerComponent fallbackLubricant,
             boolean redstoneAllowed,
             Runnable markDirty) {
+        return tick(level, conditionContext, recipeTypes, caps, structureRevision, inventory, energyInputs, memoryDb,
+                userConfig, fallbackLubricant, redstoneAllowed, 0, markDirty);
+    }
 
+    public boolean tick(
+            ServerLevel level,
+            MachineProcessCondition.Context conditionContext,
+            List<MachineRecipeType> recipeTypes,
+            StructureCapabilities caps,
+            long structureRevision,
+            MultiblockInventoryComponent inventory,
+            List<EnergyComponent> energyInputs,
+            RecipeMemoryDatabase memoryDb,
+            MachineUserConfig userConfig,
+            LubricantConsumerComponent fallbackLubricant,
+            boolean redstoneAllowed,
+            long upgradeEu,
+            Runnable markDirty) {
+        lastTickCompletedOperations = 0L;
         if (!caps.valid()) {
             handleStructureBroken();
             return false;
@@ -234,16 +257,16 @@ public final class BeyondProcessingEngine {
 
         // Phase C: Schedule idle slots within [0 .. allowedThreads - 1]
         long availableEuForStart = computeAvailableEu(energyInputs);
+        int independentParallelCap = scheduler.computeIndependentParallelLimit(caps, userConfig);
         PauseReason dispatchFailure = PauseReason.NONE;
         if (availableEuForStart > 0L) {
-            int independentParallelCap = scheduler.computeIndependentParallelLimit(caps, userConfig);
             for (int i = 0; i < allowedThreads; i++) {
                 LogicalThreadSlot slot = scheduler.getSlot(i);
                 if (!slot.isIdle() || completedDeliveryThisTick[i]) {
                     continue;
                 }
                 PauseReason attempt = tryDispatchQueuedTask(
-                        slot, level, conditionContext, recipeTypes, caps, inventory, memoryDb, userConfig, independentParallelCap, markDirty);
+                        slot, level, conditionContext, recipeTypes, caps, inventory, memoryDb, userConfig, independentParallelCap, null, markDirty);
                 if (attempt == PauseReason.NONE && !slot.isIdle()) {
                     continue;
                 }
@@ -274,6 +297,8 @@ public final class BeyondProcessingEngine {
         int[] maxEffs = new int[slotCount];
         int[] curEffs = new int[slotCount];
         long[] singleEus = new long[slotCount];
+        long[] overflowRates = upgradeEu > 0 ? new long[slotCount] : null;
+        ProcessingBatch[] completed = upgradeEu > 0 ? new ProcessingBatch[slotCount] : null;
         int runnableSlots = 0;
         PauseReason runFailure = PauseReason.NONE;
 
@@ -331,12 +356,12 @@ public final class BeyondProcessingEngine {
                     batch.getRecipeId(),
                     batch.getRecipeFingerprint(),
                     maxEff);
-            long singleEu = EfficiencyCalculator.computeSingleRecipeEuPerTick(
-                    batch.getRecipeEu(),
-                    batch.getSingleTotalEu(),
-                    caps.baseRecipeEu(),
-                    caps.singleRecipeMaxEu(),
-                    effTicks);
+            long laneRate = EfficiencyCalculator.computeLaneRate(batch.getRecipeEu(), batch.getSingleTotalEu(),
+                    caps.baseRecipeEu(), caps.singleRecipeMaxEu(), effTicks, upgradeEu);
+            long singleEu = Math.min(laneRate, batch.getSingleTotalEu());
+            if (overflowRates != null && i < allowedThreads && laneRate > batch.getSingleTotalEu()) {
+                overflowRates[i] = SafeLongMath.mulClamped(laneRate, independentParallelCap);
+            }
             long batchMaxEu = EfficiencyCalculator.computeBatchEuPerTick(singleEu, batch.getBatchParallel());
             long desired = Math.min(batchMaxEu, batch.getRemainingEnergy());
 
@@ -431,12 +456,27 @@ public final class BeyondProcessingEngine {
             if (batch.getUsedEnergy() >= batch.getBatchTotalEu()) {
                 batch.materializeOutputsOnce(runningRecipes[i], ThreadLocalRandom.current());
                 if (tryDeliverBatchOutputs(level, batch, inventory)) {
+                    if (completed != null && overflowRates[i] > give) completed[i] = batch;
                     finalizeCompletedSlot(slot, level, recipeTypes, caps, memoryDb, markDirty);
                 } else {
                     slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
                     anyBlockedDelivery = true;
                     markDirty.run();
                 }
+            }
+        }
+
+        if (completed != null && budget > actualConsumed) {
+            for (int i = 0; i < slotCount; i++) {
+                overflowRates[i] = completed[i] == null ? 0 : overflowRates[i] - allocation.allocations()[i];
+            }
+            var spare = PowerDistributor.allocate(overflowRates, budget - actualConsumed, scheduler.getPowerRoundRobinCursor());
+            for (int i = 0; i < slotCount; i++) {
+                if (spare.allocations()[i] <= 0) continue;
+                var slot = scheduler.getSlot(i);
+                lastTickTotalPower += continueOverclockedRecipe(slot, completed[i], spare.allocations()[i], level,
+                        conditionContext, recipeTypes, caps, inventory, energyInputs, memoryDb, userConfig, markDirty);
+                if (slot.getState() == BatchState.DELIVERING) anyBlockedDelivery = true;
             }
         }
 
@@ -451,6 +491,48 @@ public final class BeyondProcessingEngine {
         }
 
         return anyActive;
+    }
+
+    /** Settle fully affordable copies in bulk, then reserve and pay the fractional next copy. */
+    private long continueOverclockedRecipe(LogicalThreadSlot slot, ProcessingBatch source, long budget,
+            ServerLevel level, MachineProcessCondition.Context context, List<MachineRecipeType> types,
+            StructureCapabilities caps, MultiblockInventoryComponent inventory, List<EnergyComponent> energyInputs,
+            RecipeMemoryDatabase memory, MachineUserConfig config, Runnable markDirty) {
+        ResourceLocation locked = config.getLockedRecipeId();
+        if (locked != null && !locked.equals(source.getRecipeId())) return 0;
+        long cost = source.getSingleTotalEu();
+        long remaining = budget;
+        long copiesLeft = config.getMaxParallelLimit() == 0 ? Long.MAX_VALUE
+                : (long) config.effectiveParallelLimit(caps) - source.getBatchParallel();
+        var holder = source.isPhysicalRecipe() ? RecipeLookupCache.getById(level, types, source.getRecipeId()) : null;
+        if (source.isPhysicalRecipe() && (holder == null
+                || RecipeLookupCache.getFingerprint(level, types, holder) != source.getRecipeFingerprint())) return 0;
+        while (remaining > 0 && copiesLeft > 0) {
+            int requested = SafeLongMath.toIntClamped(Math.min(copiesLeft, Math.max(1L, remaining / cost)));
+            if (source.isPhysicalRecipe()) {
+                attemptStartPhysicalRecipe(slot, level, context, types, holder, caps, inventory, memory, requested, markDirty);
+            } else {
+                tryDispatchQueuedTask(slot, level, context, types, caps, inventory, memory, config, requested, source, markDirty);
+            }
+            ProcessingBatch next = slot.getActiveBatch();
+            if (next == null) break;
+            long paid = consumeEuFromHatches(energyInputs, Math.min(remaining, next.getBatchTotalEu()));
+            next.addUsedEnergy(paid);
+            next.setLastTickSingleRecipeEu(cost);
+            slot.setLastTickPower(paid);
+            markDirty.run();
+            remaining -= paid;
+            copiesLeft -= next.getBatchParallel();
+            if (next.getRemainingEnergy() > 0) break;
+            // Admission above validated the same recipe fingerprint and froze its inputs.
+            next.materializeOutputsOnce(next.resolveRecipe(level, types, markDirty), ThreadLocalRandom.current());
+            if (!tryDeliverBatchOutputs(level, next, inventory)) {
+                slot.setPauseReason(PauseReason.OUTPUT_BLOCKED);
+                break;
+            }
+            finalizeCompletedSlot(slot, level, types, caps, memory, markDirty, false);
+        }
+        return budget - remaining;
     }
 
     private void pauseAllRunningSlots(PauseReason reason) {
@@ -469,10 +551,13 @@ public final class BeyondProcessingEngine {
             StructureCapabilities caps,
             RecipeMemoryDatabase memoryDb,
             Runnable markDirty) {
+        finalizeCompletedSlot(slot, level, recipeTypes, caps, memoryDb, markDirty, true);
+    }
+
+    private void finalizeCompletedSlot(LogicalThreadSlot slot, ServerLevel level, List<MachineRecipeType> recipeTypes,
+            StructureCapabilities caps, RecipeMemoryDatabase memoryDb, Runnable markDirty, boolean trainEfficiency) {
         ProcessingBatch batch = slot.getActiveBatch();
-        if (batch == null) {
-            return;
-        }
+        if (batch == null) return;
         int maxEff = EfficiencyCalculator.computeMaxEfficiencyTicks(
                 batch.getRecipeEu(),
                 batch.getSingleTotalEu(),
@@ -480,8 +565,9 @@ public final class BeyondProcessingEngine {
                 caps.singleRecipeMaxEu());
         if (isCurrentRecipe(level, recipeTypes, batch.getRecipeId(), batch.getRecipeFingerprint())) {
             memoryDb.recordBatchCompletion(batch.getRecipeId(), batch.getRecipeFingerprint(), batch.getBatchParallel(),
-                    maxEff, level.getGameTime());
+                    maxEff, level.getGameTime(), trainEfficiency);
         }
+        lastTickCompletedOperations += batch.getBatchParallel();
         lastActiveRecipeId = batch.getRecipeId();
         scheduler.releaseSlot(slot.getSlotIndex());
         invalidateScanCache();
@@ -498,6 +584,7 @@ public final class BeyondProcessingEngine {
             RecipeMemoryDatabase memoryDb,
             MachineUserConfig userConfig,
             int independentParallelCap,
+            @Nullable ProcessingBatch continuation,
             Runnable markDirty) {
         if (scheduler.getQueuedRecipeCount() == 0) {
             return PauseReason.NONE;
@@ -509,6 +596,8 @@ public final class BeyondProcessingEngine {
             if (q.getPendingOperations() <= 0L || (q.getReturnAddress() != null && q.getReturnAddress().resolve(level) == null)) {
                 continue;
             }
+            if (continuation != null && (!continuation.getRecipeId().equals(q.getRecipeId())
+                    || !java.util.Objects.equals(continuation.getReturnAddress(), q.getReturnAddress()))) continue;
             if (locked != null && !locked.equals(q.getRecipeId())) {
                 continue;
             }
@@ -531,6 +620,7 @@ public final class BeyondProcessingEngine {
                 continue;
             }
             MachineRecipe recipe = snapshot.recipe();
+            if (continuation != null && RecipeFingerprint.compute(recipe) != continuation.getRecipeFingerprint()) continue;
             if (!TierGateValidator.canMachineRunRecipe(caps.machineTier(), caps.singleRecipeMaxEu(), recipe)) {
                 bestFailure = maxPauseReason(bestFailure, PauseReason.TIER_TOO_LOW);
                 continue;
@@ -811,6 +901,7 @@ public final class BeyondProcessingEngine {
         long batchTotalEu = EfficiencyCalculator.computeBatchTotalEu(singleTotalEu, batchParallel);
         ProcessingBatch batch = new ProcessingBatch(
                 holder.id(), fingerprint, recipe.eu, singleTotalEu, batchParallel, batchTotalEu);
+        batch.markPhysicalRecipe();
         batch.setRecipeSnapshot(snapshot);
         if (!scheduler.assignBatchToSlot(slot.getSlotIndex(), batch)) {
             return PauseReason.NO_RECIPE_MATCH;

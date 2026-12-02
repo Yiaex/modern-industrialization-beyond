@@ -32,6 +32,7 @@ public final class ProcessingBatch {
     @Nullable private MachineRecipe snapshotRecipe;
     private long lastRestoreAttempt = -1L;
 
+    private boolean physicalRecipe;
     private long usedEnergy;
     private BatchState state;
     private boolean outputsMaterialized;
@@ -61,6 +62,14 @@ public final class ProcessingBatch {
         this.usedEnergy = 0L;
         this.state = BatchState.RUNNING;
         this.outputsMaterialized = false;
+    }
+
+    public boolean isPhysicalRecipe() {
+        return physicalRecipe;
+    }
+
+    public void markPhysicalRecipe() {
+        physicalRecipe = true;
     }
 
     public void setRecipeSnapshot(BatchRecipeSnapshot snapshot) {
@@ -241,6 +250,7 @@ public final class ProcessingBatch {
     public CompoundTag toNbt(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putString("recipeId", recipeId.toString());
+        if (physicalRecipe) tag.putBoolean("physicalRecipe", true);
         tag.putLong("fingerprint", recipeFingerprint);
         tag.putLong("recipeEu", recipeEu);
         tag.putLong("singleTotalEu", singleTotalEu);
@@ -274,6 +284,7 @@ public final class ProcessingBatch {
         long batchTotalEu = Math.max(1L, tag.getLong("batchTotalEu"));
 
         ProcessingBatch batch = new ProcessingBatch(id, fp, recipeEu, singleTotalEu, parallel, batchTotalEu);
+        batch.physicalRecipe = tag.getBoolean("physicalRecipe");
         batch.usedEnergy = Math.max(0L, Math.min(batchTotalEu, tag.getLong("usedEnergy")));
         batch.state = BatchState.byOrdinal(tag.getInt("state"));
         batch.outputsMaterialized = tag.getBoolean("outputsMaterialized");

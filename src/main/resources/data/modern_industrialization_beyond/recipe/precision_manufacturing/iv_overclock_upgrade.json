@@ -1,0 +1,37 @@
+{
+  "type": "modern_industrialization_beyond:precision_manufacturing",
+  "eu": 2048,
+  "duration": 240,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:highly_advanced_upgrade",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:photolithography_microprocessor",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:soldering_alloy",
+      "amount": 250
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:iv_overclock_upgrade",
+      "amount": 4
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "iv"
+    },
+    {
+      "type": "modern_industrialization_beyond:cleanroom_level",
+      "level": 1
+    }
+  ]
+}

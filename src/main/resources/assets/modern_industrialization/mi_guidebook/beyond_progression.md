@@ -22,3 +22,5 @@ navigation:
 | **ST (T9)** | 11×9×11 Tri-Ring Spacetime & Antimatter | 512 | **32** | **16,384** | 1,024 MEU/t |
 
 > **Core Rule**: Logical threads NEVER share a global parallel pool, and different threads MUST execute different recipes.
+
+[Overclock upgrades and one-tick recipes](beyond/overclock_upgrades.md)

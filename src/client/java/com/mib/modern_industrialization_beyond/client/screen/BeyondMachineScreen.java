@@ -293,7 +293,7 @@ public class BeyondMachineScreen extends AbstractContainerScreen<BeyondMachineMe
                 .build());
 
         resetParallelButton = addRenderableWidget(Button.builder(
-                        tr("button.max"),
+                        tr("button.parallel_auto"),
                         btn -> sendConfigUpdate(s -> new C2SUpdateConfigPacket(
                                 menu.containerId,
                                 s.configEnabled(),
@@ -552,6 +552,9 @@ public class BeyondMachineScreen extends AbstractContainerScreen<BeyondMachineMe
         } else {
             g.drawString(font, tr("status.single_recipe_cap", s.singleRecipeMaxEu()), 10, y, 0xFF8B949E, false);
         }
+        if (s.overclockBonusEu() > 0) {
+            g.drawString(font, tr("status.overclock", s.overclockBonusEu(), s.completedLastTick()), 10, y + 12, 0xFF79C0FF, false);
+        }
     }
 
     private void renderMemoryTab(GuiGraphics g) {
@@ -651,7 +654,9 @@ public class BeyondMachineScreen extends AbstractContainerScreen<BeyondMachineMe
 
     private void renderConfigTab(GuiGraphics g, MachineStateSnapshot s) {
         int curParallel = s.configMaxParallel() <= 0 ? s.effectiveMaxParallel() : Math.min(s.effectiveMaxParallel(), s.configMaxParallel());
-        g.drawString(font, tr("config.parallel_label", curParallel, s.effectiveMaxParallel()), 10, 86, 0xFFE6EDF3, false);
+        Component parallelLabel = s.configMaxParallel() <= 0 ? tr("config.parallel_auto", curParallel)
+                : tr("config.parallel_label", curParallel, s.effectiveMaxParallel());
+        g.drawString(font, parallelLabel, 10, 86, 0xFFE6EDF3, false);
 
         int curThreads = s.configMaxThreads() <= 0 ? s.effectiveMaxThreads() : Math.min(s.effectiveMaxThreads(), s.configMaxThreads());
         Component threadLine = s.effectiveMaxThreads() <= 1

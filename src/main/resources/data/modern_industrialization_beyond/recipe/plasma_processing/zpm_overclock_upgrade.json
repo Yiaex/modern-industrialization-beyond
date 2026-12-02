@@ -1,0 +1,37 @@
+{
+  "type": "modern_industrialization_beyond:plasma_processing",
+  "eu": 262144,
+  "duration": 280,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization_beyond:luv_overclock_upgrade",
+      "amount": 4
+    },
+    {
+      "item": "modern_industrialization_beyond:fusion_control_core",
+      "amount": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization_beyond:high_energy_plasma",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "modern_industrialization_beyond:zpm_overclock_upgrade",
+      "amount": 4
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "zpm"
+    },
+    {
+      "type": "modern_industrialization_beyond:coil_temperature",
+      "kelvin": 5400
+    }
+  ]
+}

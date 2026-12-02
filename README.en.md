@@ -14,6 +14,8 @@ After steam come nine voltage tiers, **LV → MV → HV → EV → IV → LuV �
 | EV through LuV | Distill and desulfurize oil to make diesel. Route the sulfuric acid by-product back to platinum leaching. Turn high-purity silicon into wafers and use photolithography to make chips in a cleanroom, then work toward nano superconductors and multicore processors. |
 | ZPM through ST | Use a tokamak and a plasma processing center to make neutron-resistant alloy and a fusion control core. At QT, produce UU matter and concentrate it into dense UU. Spacetime synthesis opens the route to spacetime alloy. |
 
+**Overclock upgrades in 0.4.1-alpha** add precision (IV), nano (LuV) and plasma (ZPM) upgrades before the final Quantum Upgrade. Electric crafters with MI upgrade slots and large MIB controllers can spend surplus power on more copies of the same recipe once it fits in one tick. A partly paid copy resumes after a restart. [Upgrade ratings and worked example](src/main/resources/assets/modern_industrialization/mi_guidebook/beyond/overclock_upgrades.md)
+
 **The 0.4.0-alpha fusion line** can make fuel continuously from ordinary water. Equip a Large Industrial Centrifuge with one reusable fluid pipe and lock its two output hatches. Each 3,000 mB of deuterium supplies the fusion reactor with 1,000 mB of deuterium and 1,000 mB of tritium. Turbine power runs the QT electrolyzer, the quantum manufacturing center and, through a transformer, ST synthesis. In one continuous run with external steam and diesel, 432 fusion batches generated **43.2 billion EU** and the plant produced ordinary UU, dense UU and its first **two spacetime alloy plates**.
 
 ## Building and automation
@@ -24,7 +26,7 @@ After steam come nine voltage tiers, **LV → MV → HV → EV → IV → LuV �
 
 ## Installation and upgrades
 
-1. Use Minecraft **1.21.1**, Java **21** and NeoForge. Version 0.4.0-alpha was tested with NeoForge **21.1.267** and Modern Industrialization **2.5.13**.
+1. Use Minecraft **1.21.1**, Java **21** and NeoForge. Version 0.4.1-alpha was tested with NeoForge **21.1.267** and Modern Industrialization **2.5.13**.
 2. Install Modern Industrialization, GrandPower and GuideME. Place the **MIB release JAR** in the `mods` directory and use the same MIB version on the client and server. JEI and AE2 are optional.
 3. When upgrading from **0.2.12-alpha or earlier**, back up the world and finish queued AE2 industrial pattern hatch orders in the old version first. [AE2 order migration](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 

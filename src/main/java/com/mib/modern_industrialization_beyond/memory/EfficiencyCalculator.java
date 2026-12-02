@@ -25,12 +25,17 @@ public final class EfficiencyCalculator {
         if (recipeEu <= 0L || totalEu <= 0L) {
             return 0L;
         }
+        return Math.min(totalEu, computeLaneRate(recipeEu, totalEu, machineBaseEu, machineMaxSingleRecipeEu, efficiencyTicks, 0));
+    }
+
+    /** Work available on one hardware lane, before limiting an individual operation to one tick. */
+    public static long computeLaneRate(long recipeEu, long totalEu, long machineBaseEu,
+            long machineMaxSingleRecipeEu, int efficiencyTicks, long upgradeEu) {
         int clampedTicks = Math.max(0, efficiencyTicks);
         long baseEu = Math.max(machineBaseEu, recipeEu);
         long bonusEu = SafeLongMath.mulDivFloor(clampedTicks, totalEu, EFFICIENCY_DENOMINATOR);
         long overclockedEu = SafeLongMath.addClamped(baseEu, bonusEu);
-        long upperBound = Math.min(totalEu, Math.max(baseEu, machineMaxSingleRecipeEu));
-        return Math.min(overclockedEu, upperBound);
+        return Math.min(SafeLongMath.addClamped(overclockedEu, upgradeEu), Math.max(baseEu, machineMaxSingleRecipeEu));
     }
 
     /**

@@ -1448,14 +1448,14 @@ public final class MIBGameTests {
 
     // ==================== Shared GameTest Helpers ====================
 
-    private record AssemblerRig(
+    record AssemblerRig(
             LargeAssemblerBlockEntity controller,
             ItemHatch itemInput,
             ItemHatch itemOutput,
             FluidHatch fluidInput,
             EnergyHatch energyInput) {}
 
-    private static AssemblerRig buildLargeAssembler(
+    static AssemblerRig buildLargeAssembler(
             GameTestHelper helper,
             BlockPos ctrlRel,
             TechTier casingTier,
@@ -1561,7 +1561,7 @@ public final class MIBGameTests {
         return null;
     }
 
-    private static IsolatedInputPool buildIsolatedPoolForRecipe(MachineRecipe recipe, int copies) {
+    static IsolatedInputPool buildIsolatedPoolForRecipe(MachineRecipe recipe, int copies) {
         IsolatedInputPool pool = new IsolatedInputPool();
         for (var in : recipe.itemInputs) {
             ItemStack sample = in.ingredient().getItems()[0];
@@ -1676,7 +1676,7 @@ public final class MIBGameTests {
         return items;
     }
 
-    private static void loadRecipeInputs(ItemHatch hatch, MachineRecipe recipe, int copies) {
+    static void loadRecipeInputs(ItemHatch hatch, MachineRecipe recipe, int copies) {
         for (var in : recipe.itemInputs) {
             ItemStack sample = in.ingredient().getItems()[0];
             ItemVariant variant = ItemVariant.of(sample);

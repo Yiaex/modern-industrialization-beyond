@@ -76,6 +76,10 @@ public final class MIBMaterials {
     public static final DeferredItem<Item> EXOTIC_MATTER_CORE = register("exotic_matter_core", "ST");
     public static final DeferredItem<Item> SPACETIME_STABILIZED_ALLOY_PLATE = register("spacetime_stabilized_alloy_plate", "ST");
 
+    public static final DeferredItem<Item> IV_OVERCLOCK_UPGRADE = register("iv_overclock_upgrade", "IV");
+    public static final DeferredItem<Item> LUV_OVERCLOCK_UPGRADE = register("luv_overclock_upgrade", "LuV");
+    public static final DeferredItem<Item> ZPM_OVERCLOCK_UPGRADE = register("zpm_overclock_upgrade", "ZPM");
+
     private MIBMaterials() {}
 
     private static DeferredItem<Item> register(String name, String stageCode) {

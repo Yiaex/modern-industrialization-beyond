@@ -125,9 +125,14 @@ public final class RecipeMemoryDatabase {
             int batchParallel,
             int currentMaxEfficiencyTicks,
             long gameTime) {
+        return recordBatchCompletion(recipeId, currentFingerprint, batchParallel, currentMaxEfficiencyTicks, gameTime, true);
+    }
+
+    public int recordBatchCompletion(ResourceLocation recipeId, long currentFingerprint, int batchParallel,
+            int currentMaxEfficiencyTicks, long gameTime, boolean trainEfficiency) {
         MutableEntry entry = ensureValidMutable(recipeId, currentFingerprint);
         int safeParallel = Math.max(1, batchParallel);
-        if (entry.accumulatedEfficiencyTicks < currentMaxEfficiencyTicks) {
+        if (trainEfficiency && entry.accumulatedEfficiencyTicks < currentMaxEfficiencyTicks) {
             entry.accumulatedEfficiencyTicks = Math.min(currentMaxEfficiencyTicks, entry.accumulatedEfficiencyTicks + 1);
         }
         entry.totalBatchesCompleted = SafeLongMath.addClamped(entry.totalBatchesCompleted, 1L);

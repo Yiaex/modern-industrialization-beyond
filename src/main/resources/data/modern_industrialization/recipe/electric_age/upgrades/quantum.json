@@ -3,7 +3,7 @@
   "eu": 524288,
   "duration": 1000,
   "item_inputs": [
-    { "item": "modern_industrialization:highly_advanced_upgrade", "amount": 32 },
+    { "item": "modern_industrialization_beyond:zpm_overclock_upgrade", "amount": 8 },
     { "item": "modern_industrialization:quantum_circuit", "amount": 8 },
     { "item": "modern_industrialization_beyond:quantum_compute_core", "amount": 4 },
     { "item": "modern_industrialization:singularity", "amount": 1 }

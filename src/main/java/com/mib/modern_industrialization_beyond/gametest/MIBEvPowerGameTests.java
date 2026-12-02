@@ -138,10 +138,14 @@ public final class MIBEvPowerGameTests {
     }
 
     static NativeEvGenerator buildNativeEvGenerator(GameTestHelper helper, BlockPos origin) {
-        Item pump = miItem("advanced_pump");
-        Item motor = miItem("advanced_motor");
+        var generatorRecipe = MI.id("electric_age/machine/large_diesel_generator_asbl");
+        // Early MI 2.5 releases use large pumps and motors in this same shaped recipe.
+        boolean largeParts = helper.getLevel().getRecipeManager().byKey(generatorRecipe).orElseThrow().value()
+                .getIngredients().getFirst().test(miItem("large_advanced_pump").getDefaultInstance());
+        Item pump = miItem(largeParts ? "large_advanced_pump" : "advanced_pump");
+        Item motor = miItem(largeParts ? "large_advanced_motor" : "advanced_motor");
         Item gears = miItem("titanium_gear");
-        var controller = craft(helper, MI.id("electric_age/machine/large_diesel_generator_asbl"),
+        var controller = craft(helper, generatorRecipe,
                 miItem("large_diesel_generator"), pump, miItem("processing_unit"), pump,
                 gears, miItem("highly_advanced_machine_hull"), gears, motor, miItem("hv_diesel_generator"), motor);
 

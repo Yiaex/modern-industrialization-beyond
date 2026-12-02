@@ -51,8 +51,8 @@ import org.jetbrains.annotations.Nullable;
  *   native Shift-click, bucket fluid I/O, wrench rotation/output face, and CrafterComponent!
  * - Extends with MIB's native {@link SmallMineralTelemetryGuiComponent} &
  *   {@link SmallMachineSpecializationComponent} for machine-specific telemetry and the 5
- *   late-game single-block upgrade modules, while strictly enforcing single-thread 1x parallel
- *   and EV+ multiblock-only recipe boundaries via {@link #banRecipe(MachineRecipe)}.
+ *   late-game single-block upgrade modules. The native crafter has one hardware lane and can spend
+ *   overclock headroom on more copies of the same recipe. It enforces recipe tier boundaries via {@link #banRecipe(MachineRecipe)}.
  */
 public class SmallElectricMineralMachineBlockEntity extends ElectricCraftingMachineBlockEntity {
     public static final int GUI_BG_HEIGHT = 190;

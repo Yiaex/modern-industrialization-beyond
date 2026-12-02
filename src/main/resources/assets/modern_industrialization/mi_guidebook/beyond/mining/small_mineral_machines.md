@@ -21,7 +21,7 @@ item_ids:
 
 # 7 Small Single-Block Mineral Machines & 5 Late-Game Upgrades
 
-MIB introduces a full **single-block mineral beneficiation tier (LV–HV)** sharing the exact same recipe definitions as large modular multiblocks. Small machines remain strictly **1×1 single-block, single-thread (1× parallel)** — ideal for early dispersed workshops and late-game specialized park roles, while large multiblocks remain essential for massive parallel throughput, permanent process memory, AE2 pattern hatches, IV+ multi-threading, and EV–ST high-energy reactions.
+The seven single-block mineral machines share ore-processing recipes with their larger counterparts. Their single thread can use spare upgrade power to process more of the same recipe within a tick. Large machines support parallel cores, permanent process memory and AE2 pattern hatches, and can run different recipes simultaneously from IV onward.
 
 ## The 7 Small Mineral Processing Machines
 | Small Machine | Stage / Base Cap | Unified Role | Paired Large Multiblock |
