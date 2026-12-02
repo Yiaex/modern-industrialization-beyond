@@ -42,3 +42,9 @@ The standard MI Plasma Turbine makes power from **MI helium plasma**, not MIB hi
 <Recipe id="modern_industrialization_beyond:crafting/qt_industrial_casing_bootstrap" />
 <Recipe id="modern_industrialization_beyond:electrolyzer/bulk_uu_matter" />
 <Recipe id="modern_industrialization_beyond:quantum_manufacturing/quantum_matrix_dense_uu" />
+
+### Make the turbine's first fuel
+
+Use the **native MI Fusion Reactor**, not the MIB Tokamak, to feed stock Plasma Turbines. Keep deuterium and tritium in separate input hatches. Lock one output to **helium plasma** and another to **hydrogen**. Set the fluid pipe to extract from the plasma hatch and insert into the turbine inlet; do not connect hydrogen to that line.
+
+In the startup test, one Large Diesel Generator on an EV cable paid the reactor's 14,400,000 EU from 18,000 mB diesel. The reactor used 1,000 mB of each isotope. The turbine converted the 1,000 mB of native plasma to 100,000,000 EU in a Superconductor input bank. This is gross electrical output; isotope production and sustained ST demand are separate budgets.

@@ -92,6 +92,14 @@ public final class ConnectedFrameBakedModel implements IDynamicBakedModel {
         this.defaultSurface = defaultSurface;
     }
 
+    /**
+     * The MI block-entity renderer needs the native model for its active overlays. Chunk and
+     * preview rendering must continue to use this wrapper for connected surfaces.
+     */
+    public BakedModel originalModel() {
+        return original;
+    }
+
     public static void clearCache() {
         DEDICATED_CACHE.clear();
         NATIVE_CTM_CACHE.clear();

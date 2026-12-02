@@ -42,3 +42,9 @@ QT 控制器在 ZPM 等离子加工中心制造。还没升级电网时，用四
 <Recipe id="modern_industrialization_beyond:crafting/qt_industrial_casing_bootstrap" />
 <Recipe id="modern_industrialization_beyond:electrolyzer/bulk_uu_matter" />
 <Recipe id="modern_industrialization_beyond:quantum_manufacturing/quantum_matrix_dense_uu" />
+
+### 制取涡轮的第一批燃料
+
+用**原版 MI 聚变反应堆**给原版等离子涡轮制燃料，不用 MIB 托卡马克代替。氘、氚分走两个输入仓，另设两个输出仓并分别锁定**氦等离子体**和**氢**。流体管设为从氦等离子体仓抽取、向涡轮输入仓送入，氢不要接入这条管线。
+
+实测一台大型柴油机经 EV 线路用 18,000 mB 柴油，为聚变反应堆支付 14,400,000 EU。投入氘、氚各 1,000 mB，实产 1,000 mB 原版氦等离子体，通过管道进涡轮后在超导能量输入仓收到 100,000,000 EU。这里是一次试车的发电总量，同位素制备成本与持续支撑 ST 所需的燃料和电力另算。

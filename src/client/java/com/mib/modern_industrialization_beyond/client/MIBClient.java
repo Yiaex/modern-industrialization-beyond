@@ -2,6 +2,9 @@ package com.mib.modern_industrialization_beyond.client;
 
 import aztech.modern_industrialization.client.machines.GuiComponentsClient;
 import aztech.modern_industrialization.client.machines.MachineBlockEntityRenderer;
+import aztech.modern_industrialization.client.pipes.MIPipesClient;
+import aztech.modern_industrialization.client.pipes.api.PipeRenderer;
+import aztech.modern_industrialization.pipes.api.PipeNetworkType;
 import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.client.guideme.MIBGuideMEClientVerifier;
 import com.mib.modern_industrialization_beyond.client.screen.BeyondMachineScreen;
@@ -12,6 +15,7 @@ import com.mib.modern_industrialization_beyond.client.structure.WorldHologramRen
 import com.mib.modern_industrialization_beyond.client.visual.MIBVisualClientHandler;
 import com.mib.modern_industrialization_beyond.core.MIBRegistries;
 import com.mib.modern_industrialization_beyond.energy.MIBEnergyHatches;
+import com.mib.modern_industrialization_beyond.energy.MIBSpacetimePower;
 import com.mib.modern_industrialization_beyond.material.MIBFluids;
 import com.mib.modern_industrialization_beyond.multiblock.machines.MIBMachines;
 import com.mib.modern_industrialization_beyond.network.ClientEngineeringHooks;
@@ -26,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -42,6 +47,7 @@ public final class MIBClient {
         modBus.addListener(RegisterMenuScreensEvent.class, this::registerMenuScreens);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, this::registerBlockEntityRenderers);
         modBus.addListener(RegisterClientExtensionsEvent.class, this::registerClientExtensions);
+        modBus.addListener(FMLClientSetupEvent.class, this::registerSpacetimeCableRenderer);
         MIBVisualClientHandler.init(modBus);
         GuiComponentsClient.register(SmallMineralTelemetryGuiComponent.TYPE, SmallMineralTelemetryGuiClient::new);
         NeoForge.EVENT_BUS.addListener(WorldHologramRenderer::onRenderLevelStage);
@@ -86,6 +92,21 @@ public final class MIBClient {
 
     private void registerMenuScreens(RegisterMenuScreensEvent event) {
         event.register(MIBRegistries.BEYOND_MACHINE_MENU.get(), BeyondMachineScreen::new);
+    }
+
+    private void registerSpacetimeCableRenderer(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            var stockCable = PipeNetworkType.getTypes().get(
+                    ResourceLocation.fromNamespaceAndPath("modern_industrialization", "superconductor_cable"));
+            var renderer = stockCable == null ? null : PipeRenderer.get(stockCable);
+            if (renderer == null) {
+                throw new IllegalStateException("MI's superconductor cable renderer is unavailable for the spacetime cable");
+            }
+            // MI scans cable types before addons can register late types. Use the same baked
+            // factory (including endpoint geometry); the ST network still supplies its own tint.
+            PipeRenderer.register(MIBSpacetimePower.CABLE.get().type, renderer);
+            MIPipesClient.RENDERERS.add(renderer);
+        });
     }
 
     private void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {

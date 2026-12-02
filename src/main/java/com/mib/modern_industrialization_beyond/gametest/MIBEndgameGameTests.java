@@ -334,27 +334,7 @@ public final class MIBEndgameGameTests {
 
     private static List<IFluidHandler> buildTurbineRail(GameTestHelper h, List<Integer> xs, ItemStack cable) {
         var fuel = new ArrayList<IFluidHandler>();
-        for (int x : xs) {
-            var p = new BlockPos(x, 2, 2);
-            var controller = craft(h, MI.id("electric_age/machine/plasma_turbine_asbl"), mi("plasma_turbine"), 1,
-                    stack(mi("superconductor_coil"), 1), stack(mi("quantum_circuit"), 1), stack(mi("superconductor_coil"), 1),
-                    stack(mi("titanium_rotor"), 1), stack(mi("quantum_machine_hull"), 1), stack(mi("titanium_rotor"), 1),
-                    stack(mi("superconductor_coil"), 1), stack(mi("quantum_circuit"), 1), stack(mi("superconductor_coil"), 1));
-            h.setBlock(p, Block.byItem(controller.getItem()));
-            var gen = (GeneratorMultiblockBlockEntity) h.getBlockEntity(p);
-            var casing = BuiltInRegistries.BLOCK.get(MI.id("plasma_handling_iridium_machine_casing"));
-            var pipe = BuiltInRegistries.BLOCK.get(MI.id("iridium_machine_casing_pipe"));
-            for (int z = 0; z <= 3; z++) for (int y = -1; y <= 1; y++) for (int dx = -1; dx <= 1; dx++) {
-                if (z == 0 && y == 0 && dx == 0) continue;
-                h.setBlock(p.offset(dx, y, z), z == 0 || z == 3 ? casing : pipe);
-            }
-            var pt = p.south(3);
-            fuel.add(fluid(h, p.west(), true));
-            h.setBlock(pt, MultiblockHatches.SUPERCONDUCTOR_ENERGY.output().asBlock());
-            gen.tick();
-            h.assertTrue(gen.isShapeValid(), "Actual native plasma turbine must form");
-            MIBEvPowerGameTests.faceOutputHatchSouth(h, pt, CableTier.SUPERCONDUCTOR);
-        }
+        for (int x : xs) fuel.add(buildNativePlasmaTurbine(h, new BlockPos(x, 2, 2)));
         MIBEvPowerGameTests.usePipeItem(h, new BlockPos(xs.getFirst(), 2, 5), Direction.SOUTH, cable);
         for (int x = xs.getFirst(); x < xs.getLast(); x++) {
             MIBEvPowerGameTests.usePipeItem(h, new BlockPos(x, 2, 6), Direction.EAST, cable);
@@ -362,6 +342,28 @@ public final class MIBEndgameGameTests {
         for (int x : xs.subList(1, xs.size())) {
             MIBEvPowerGameTests.usePipeItem(h, new BlockPos(x, 2, 5), Direction.SOUTH, cable);
         }
+        return fuel;
+    }
+
+    static IFluidHandler buildNativePlasmaTurbine(GameTestHelper h, BlockPos p) {
+        var controller = craft(h, MI.id("electric_age/machine/plasma_turbine_asbl"), mi("plasma_turbine"), 1,
+                stack(mi("superconductor_coil"), 1), stack(mi("quantum_circuit"), 1), stack(mi("superconductor_coil"), 1),
+                stack(mi("titanium_rotor"), 1), stack(mi("quantum_machine_hull"), 1), stack(mi("titanium_rotor"), 1),
+                stack(mi("superconductor_coil"), 1), stack(mi("quantum_circuit"), 1), stack(mi("superconductor_coil"), 1));
+        h.setBlock(p, Block.byItem(controller.getItem()));
+        var gen = (GeneratorMultiblockBlockEntity) h.getBlockEntity(p);
+        var casing = BuiltInRegistries.BLOCK.get(MI.id("plasma_handling_iridium_machine_casing"));
+        var pipe = BuiltInRegistries.BLOCK.get(MI.id("iridium_machine_casing_pipe"));
+        for (int z = 0; z <= 3; z++) for (int y = -1; y <= 1; y++) for (int dx = -1; dx <= 1; dx++) {
+            if (z == 0 && y == 0 && dx == 0) continue;
+            h.setBlock(p.offset(dx, y, z), z == 0 || z == 3 ? casing : pipe);
+        }
+        var pt = p.south(3);
+        var fuel = fluid(h, p.west(), true);
+        h.setBlock(pt, MultiblockHatches.SUPERCONDUCTOR_ENERGY.output().asBlock());
+        gen.tick();
+        h.assertTrue(gen.isShapeValid(), "Actual native plasma turbine must form");
+        MIBEvPowerGameTests.faceOutputHatchSouth(h, pt, CableTier.SUPERCONDUCTOR);
         return fuel;
     }
 

@@ -3,5 +3,5 @@
   "minVersion": "0.8",
   "package": "com.mib.modern_industrialization_beyond.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["PreviewFlowingFluidAccessor", "JeiLookupHistoryMixin"]
+  "client": ["PreviewFlowingFluidAccessor", "JeiLookupHistoryMixin", "NativeMachineOverlayMixin"]
 }
