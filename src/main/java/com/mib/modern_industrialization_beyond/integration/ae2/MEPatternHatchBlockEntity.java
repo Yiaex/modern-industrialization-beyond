@@ -49,6 +49,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -78,6 +79,8 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     private final int queueBufferCapacity;
 
     private final AppEngInternalInventory patternInventory;
+    private record IncomingBatch(KeyCounter[] inputs, int copies) {}
+    @Nullable private IncomingBatch incomingBatch;
     @Nullable private ReturnGridAnchor refundGrid;
     private final PendingMEReturnBuffer returnBuffer = new PendingMEReturnBuffer();
     private final StockMaintainController stockMaintain = new StockMaintainController();
@@ -614,7 +617,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         return boundController.getThreadScheduler().getTotalQueuedOperations() >= computeTotalQueueCapacity();
     }
 
-    private long computeTotalQueueCapacity() {
+    int computeTotalQueueCapacity() {
         if (boundController == null) {
             return queueBufferCapacity;
         }
@@ -622,11 +625,51 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         for (IPatternBridge bridge : boundController.getPatternBridges()) {
             sum += bridge.getQueueBufferCapacity();
         }
-        return Math.max(queueBufferCapacity, sum);
+        int parallel = boundController.getUserConfig().effectiveParallelLimit(boundController.getStructureCapabilities());
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(queueBufferCapacity, sum) * Math.max(1, parallel));
+    }
+
+    int bulkPatternLimit(IPatternDetails details) {
+        if (boundController == null || !(level instanceof ServerLevel serverLevel) || isBusy()) return 0;
+        refreshIfRecipeRevisionChanged();
+        var resolution = resolvePushedPattern(serverLevel, details);
+        if (!resolution.isValid()) return 0;
+        return availableBulkOperations() / resolution.patternMultiplier();
+    }
+
+    int availableBulkOperations() {
+        if (boundController == null || isBusy()) return 0;
+        long free = computeTotalQueueCapacity() - boundController.getThreadScheduler().getTotalQueuedOperations();
+        int parallel = boundController.getUserConfig().effectiveParallelLimit(boundController.getStructureCapabilities());
+        long max = Math.min(free, (long) queueBufferCapacity * Math.max(1, parallel));
+        return (int) max;
+    }
+
+    private PatternRecipeResolver.Resolution resolvePushedPattern(ServerLevel server, IPatternDetails pattern) {
+        return resolvedPatternMap.computeIfAbsent(pattern,
+                d -> PatternRecipeResolver.resolve(server, boundController.getSupportedRecipeTypes(), d));
+    }
+
+    boolean dispatchCpuBatch(KeyCounter[] inputs, int copies, BooleanSupplier dispatch) {
+        // Keep the ordinary AE2 provider call available to other integrations. Only this exact
+        // input array has been reserved for multiple copies by the calling CPU.
+        var previous = incomingBatch;
+        incomingBatch = new IncomingBatch(inputs, copies);
+        try {
+            return dispatch.getAsBoolean();
+        } finally {
+            incomingBatch = previous;
+        }
     }
 
     @Override
     public boolean pushPattern(IPatternDetails patternDetails, KeyCounter[] inputHolder) {
+        int copies = incomingBatch != null && incomingBatch.inputs() == inputHolder ? incomingBatch.copies() : 1;
+        return pushPatterns(patternDetails, inputHolder, copies);
+    }
+
+    boolean pushPatterns(IPatternDetails patternDetails, KeyCounter[] inputHolder, int copies) {
+        if (copies < 1) return false;
         if (boundController == null || !boundController.isShapeValid() || !(level instanceof ServerLevel serverLevel)) {
             return false;
         }
@@ -637,9 +680,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
             return false;
         }
         refreshIfRecipeRevisionChanged();
-        PatternRecipeResolver.Resolution resolution = resolvedPatternMap.computeIfAbsent(
-                patternDetails,
-                d -> PatternRecipeResolver.resolve(serverLevel, boundController.getSupportedRecipeTypes(), d));
+        PatternRecipeResolver.Resolution resolution = resolvePushedPattern(serverLevel, patternDetails);
         if (!resolution.isValid() || resolution.recipeHolder() == null) {
             return false;
         }
@@ -673,7 +714,8 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
             }
         }
 
-        int ops = resolution.patternMultiplier();
+        if (copies > 1 && copies > bulkPatternLimit(patternDetails)) return false;
+        int ops = Math.multiplyExact(resolution.patternMultiplier(), copies);
         var snapshot = RecipeLookupCache.getBatchSnapshot(serverLevel, resolution.recipeHolder());
         if (snapshot == null || !deposited.simulateConsume(snapshot.recipe(), ops)) {
             return false;

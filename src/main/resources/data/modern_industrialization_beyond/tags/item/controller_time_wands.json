@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "justdirethings:time_wand", "required": false },
+    { "id": "jdte:ultimate_time_wand", "required": false },
+    { "id": "justdynathings:advanced_time_wand", "required": false }
+  ]
+}

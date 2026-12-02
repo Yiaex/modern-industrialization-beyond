@@ -4,6 +4,8 @@ import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.IGrid;
+import appeng.api.networking.crafting.CalculationStrategy;
+import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
@@ -15,6 +17,7 @@ import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import appeng.crafting.pattern.AEProcessingPattern;
+import appeng.crafting.inv.ListCraftingInventory;
 import appeng.helpers.patternprovider.PatternContainer;
 import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatch;
 import aztech.modern_industrialization.machines.init.MIMachineRecipeTypes;
@@ -37,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,6 +70,8 @@ public final class MIBAE2GameTests {
     @GameTestGenerator
     public static List<TestFunction> generateAe2Tests() {
         return List.of(
+                test("ae2_bulk_order_respects_cpu_escrow_and_queue", MIBAE2GameTests::verifyBulkCpuOrder),
+                test("ae2_bulk_short_inputs_power_and_rollback", MIBAE2GameTests::verifyBulkLimits),
                 test("phase4_ae2_reencoded_pattern_shares_memory", MIBAE2GameTests::verifyReencodedPatternSharesMemory),
                 test("phase4_ae2_duplicate_patterns_single_thread", MIBAE2GameTests::verifyDuplicatePatternsSingleThread),
                 test("phase4_ae2_cancel_no_duplication_or_loss", MIBAE2GameTests::verifyCancelNoDuplicationOrLoss),
@@ -98,6 +104,104 @@ public final class MIBAE2GameTests {
                 1,
                 false,
                 body);
+    }
+
+    private static void verifyBulkCpuOrder(GameTestHelper h) {
+        var recipe = findDeterministicItemAssemblerRecipe(h);
+        var rig = buildAe2AssemblerRig(h, TechTier.MV, TechTier.MV, null, MIBAE2Hatches.MV_ME_PATTERN_HATCH.block().get(), null);
+        if (recipe == null || rig == null) return;
+        var hatch = rig.primaryHatch;
+        rig.controller.getUserConfig().setMaxParallelLimit(1);
+        rig.controller.getUserConfig().setEnabled(false);
+        h.setBlock(rig.driveRel.east(), AEBlocks.CRAFTING_STORAGE_64K.block());
+        var pattern = encodeProcessingPattern(recipe.value(), 1);
+        hatch.getPatternInventory().setItemDirect(0, pattern);
+        var details = PatternDetailsHelper.decodePattern(pattern, h.getLevel());
+        var output = details.getPrimaryOutput();
+        var source = IActionSource.ofMachine(hatch);
+        var stock = new KeyCounter();
+        for (var slot : buildKeyCounterInputs(recipe.value(), 40)) stock.addAll(slot);
+        h.runAfterDelay(25, () -> {
+            var grid = hatch.getGrid();
+            var storage = grid.getStorageService().getInventory();
+            for (var in : stock) h.assertTrue(storage.insert(in.getKey(), in.getLongValue(), Actionable.MODULATE, source)
+                    == in.getLongValue(), "Seed real ME drive");
+            var service = grid.getCraftingService();
+            Future<ICraftingPlan> plan = service.beginCraftingCalculation(h.getLevel(), () -> source, output.what(),
+                    output.amount() * 37, CalculationStrategy.REPORT_MISSING_ITEMS);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(plan.isDone(), "Wait for CPU plan"))
+                    .thenExecute(() -> {
+                        ICraftingPlan ready = plan.resultNow();
+                        h.assertTrue(!ready.simulation() && ready.patternTimes().get(details) == 37L, "37 ordinary patterns");
+                        h.assertTrue(service.submitJob(ready, null, service.getCpus().iterator().next(), false, source)
+                                .successful(), "Submit real AE2 order");
+                    }).thenExecuteAfter(5, () -> {
+                        h.assertTrue(hatch.isBusy() && rig.controller.getThreadScheduler().getTotalQueuedOperations() == 32,
+                                "First CPU dispatch fills the MV queue and stops at 32");
+                        service.getCpus().iterator().next().cancelJob();
+                        rig.controller.cancelQueuedRecipe(recipe.id());
+                    }).thenWaitUntil(() -> {
+                        for (var in : stock) h.assertTrue(storage.getAvailableStacks().get(in.getKey()) == in.getLongValue(),
+                                "Both the five CPU reservations and the 32 hatch reservations return exactly once");
+                    }).thenSucceed();
+        });
+    }
+
+    private static void verifyBulkLimits(GameTestHelper h) {
+        var recipe = findDeterministicItemAssemblerRecipe(h);
+        var rig = buildAe2AssemblerRig(h, TechTier.MV, TechTier.MV, null, MIBAE2Hatches.MV_ME_PATTERN_HATCH.block().get(), null);
+        if (recipe == null || rig == null) return;
+        var hatch = rig.primaryHatch;
+        rig.controller.getUserConfig().setEnabled(false);
+        var pattern = encodeProcessingPattern(recipe.value(), 2);
+        hatch.getPatternInventory().setItemDirect(0, pattern);
+        var details = PatternDetailsHelper.decodePattern(pattern, h.getLevel());
+        var first = buildKeyCounterInputs(recipe.value(), 2);
+        var perCopy = new KeyCounter();
+        for (var slot : first) perCopy.addAll(slot);
+        var returns = new KeyCounter();
+        for (var output : details.getOutputs()) returns.add(output.what(), output.amount());
+        h.runAfterDelay(8, () -> {
+            var inventory = new ListCraftingInventory(key -> {});
+            for (var item : perCopy) inventory.insert(item.getKey(), 4 * item.getLongValue(), Actionable.MODULATE);
+            var containers = new KeyCounter();
+            containers.add(AEItemKey.of(Items.BUCKET), 1);
+            h.assertTrue(CpuPatternBatch.tryDispatch(hatch, details, first, 50, inventory, returns, containers,
+                    (amount, mode, mult) -> amount, 10, inputs -> true) == 0, "Containers use single-dispatch semantics");
+            containers.clear();
+            int refused = CpuPatternBatch.tryDispatch(hatch, details, first, 50, inventory, returns, containers,
+                    (amount, mode, mult) -> amount, 10, inputs -> false);
+            h.assertTrue(refused == 0, "Declined provider releases every extra input");
+            for (var item : perCopy) h.assertTrue(inventory.list.get(item.getKey()) == 4 * item.getLongValue(), "Full rollback");
+
+            var shortRead = new ListCraftingInventory(key -> {}) {
+                @Override public long extract(AEKey key, long amount, Actionable mode) {
+                    return super.extract(key, mode == Actionable.MODULATE ? amount - 1 : amount, mode);
+                }
+            };
+            shortRead.list.addAll(inventory.list);
+            h.assertTrue(CpuPatternBatch.tryDispatch(hatch, details, first, 50, shortRead, returns, containers,
+                    (amount, mode, mult) -> amount, 10, inputs -> { throw new AssertionError("Short CPU withdrawal"); }) == 0,
+                    "Partial withdrawal must stop before provider admission");
+            for (var item : perCopy) h.assertTrue(shortRead.list.get(item.getKey()) == inventory.list.get(item.getKey()),
+                    "Partial actual withdrawal is restored");
+
+            int accepted = CpuPatternBatch.tryDispatch(hatch, details, first, 50, inventory, returns, containers,
+                    (amount, mode, mult) -> Math.min(35, amount), 10, inputs -> hatch.pushPattern(details, inputs));
+            h.assertTrue(accepted == 3 && rig.controller.getThreadScheduler().getTotalQueuedOperations() == 6,
+                    "Three paid pushes of a 2x pattern schedule six operations");
+            for (var item : perCopy) h.assertTrue(inventory.list.get(item.getKey()) == 2 * item.getLongValue(),
+                    "Debit only the two copies beyond the first");
+            for (var out : details.getOutputs()) h.assertTrue(returns.get(out.what()) == out.amount() * 3, "Scale CPU outputs");
+            returns.clear();
+            for (var out : details.getOutputs()) returns.add(out.what(), out.amount());
+            accepted = CpuPatternBatch.tryDispatch(hatch, details, first, 50, inventory, returns, containers,
+                    (amount, mode, mult) -> amount, 10, inputs -> hatch.pushPattern(details, inputs));
+            h.assertTrue(accepted == 3 && rig.controller.getThreadScheduler().getTotalQueuedOperations() == 12,
+                    "Job-local stock limits the second push despite unlimited network power");
+            for (var item : perCopy) h.assertTrue(inventory.list.get(item.getKey()) == 0, "Escrow is exhausted");
+            h.succeed();
+        });
     }
 
     private static void verifyReencodedPatternSharesMemory(GameTestHelper helper) {

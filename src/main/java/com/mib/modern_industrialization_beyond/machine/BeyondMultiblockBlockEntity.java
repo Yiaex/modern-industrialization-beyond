@@ -23,6 +23,7 @@ import aztech.modern_industrialization.machines.recipe.MachineRecipeType;
 import aztech.modern_industrialization.machines.recipe.condition.MachineProcessCondition;
 import aztech.modern_industrialization.util.Tickable;
 import com.mib.modern_industrialization_beyond.MIB;
+import com.mib.modern_industrialization_beyond.core.SafeLongMath;
 import com.mib.modern_industrialization_beyond.core.MIBDataComponents;
 import com.mib.modern_industrialization_beyond.energy.MIBCableTiers;
 import com.mib.modern_industrialization_beyond.memory.EfficiencyCalculator;
@@ -81,6 +82,9 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
     protected final MachineUserConfig userConfig = new MachineUserConfig();
     protected final LubricantConsumerComponent lubricantConsumer = new LubricantConsumerComponent();
     protected final BeyondProcessingEngine processingEngine = new BeyondProcessingEngine();
+    private long lastProcessingGameTime = Long.MIN_VALUE;
+    private long worldTickPower;
+    private long worldTickCompleted;
 
     private StructureCapabilities structureCapabilities = StructureCapabilities.INVALID;
     private long structureRevision = 0L;
@@ -151,6 +155,14 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
 
     public BeyondProcessingEngine getProcessingEngine() {
         return processingEngine;
+    }
+
+    public long getWorldTickPower() {
+        return worldTickPower;
+    }
+
+    public long getWorldTickCompleted() {
+        return worldTickCompleted;
     }
 
     public com.mib.modern_industrialization_beyond.scheduler.ThreadScheduler getThreadScheduler() {
@@ -439,6 +451,13 @@ public abstract class BeyondMultiblockBlockEntity extends MultiblockMachineBlock
                     redstoneAllowed,
                     getOverclockBonusEu(),
                     this::setChanged);
+            if (lastProcessingGameTime != serverLevel.getGameTime()) {
+                lastProcessingGameTime = serverLevel.getGameTime();
+                worldTickPower = 0;
+                worldTickCompleted = 0;
+            }
+            worldTickPower = SafeLongMath.addClamped(worldTickPower, processingEngine.getLastTickTotalPower());
+            worldTickCompleted = SafeLongMath.addClamped(worldTickCompleted, processingEngine.getLastTickCompletedOperations());
         }
 
         isActive.updateActive(active, this);

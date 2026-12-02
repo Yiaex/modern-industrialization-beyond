@@ -120,6 +120,7 @@ dependencies {
 
     // Optional: Applied Energistics 2 (isolated in integration.ae2)
     compileOnly "maven.modrinth:ae2:${project.ae2_modrinth_version}"
+    compileOnly("maven.modrinth:neoecoae:VvYa1k4B") { transitive = false }
     if (project.findProperty('mib_runtime_ae2')?.toString()?.toBoolean()) {
         localRuntime "maven.modrinth:ae2:${project.ae2_modrinth_version}"
     }

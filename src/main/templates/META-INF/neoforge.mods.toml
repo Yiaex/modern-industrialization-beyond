@@ -42,3 +42,7 @@ config="modern_industrialization_beyond.preview.mixins.json"
 
 [[mixins]]
 config="modern_industrialization_beyond.crafting.mixins.json"
+
+[[mixins]]
+config="modern_industrialization_beyond.ae2.mixins.json"
+requiredMods=["ae2"]

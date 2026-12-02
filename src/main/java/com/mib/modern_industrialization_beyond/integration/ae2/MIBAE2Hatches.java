@@ -1,6 +1,8 @@
 package com.mib.modern_industrialization_beyond.integration.ae2;
 
 import appeng.api.AECapabilities;
+import appeng.api.crafting.IPatternDetails;
+import appeng.api.stacks.KeyCounter;
 import aztech.modern_industrialization.machines.BEP;
 import aztech.modern_industrialization.machines.MachineBlock;
 import com.mib.modern_industrialization_beyond.MIB;
@@ -8,8 +10,10 @@ import com.mib.modern_industrialization_beyond.core.MIBRegistries;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
@@ -18,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -46,8 +51,28 @@ public final class MIBAE2Hatches {
     public static DeferredHolder<MenuType<?>, MenuType<MEPatternHatchMenu>> ME_PATTERN_HATCH_MENU;
 
     private static boolean initialized = false;
+    private static final boolean ECO_BATCH_AVAILABLE = hasEcoBatchApi();
+
+    private static boolean hasEcoBatchApi() {
+        if (!ModList.get().isLoaded("neoecoae")) return false;
+        try {
+            Class.forName("cn.dancingsnow.neoecoae.api.me.provider.ECOParallelCraftingProvider", false,
+                    MIBAE2Hatches.class.getClassLoader()).getMethod("eco$pushPatternBatch",
+                    IPatternDetails.class, KeyCounter[].class, long.class, UUID.class);
+            return true;
+        } catch (ReflectiveOperationException unavailable) {
+            return false;
+        }
+    }
 
     private MIBAE2Hatches() {}
+
+    // The common factory must be verifiable even on installations without the ECO interface.
+    private static final class EcoFactory {
+        static MEPatternHatchBlockEntity create(BEP bep, ResourceLocation id, TechTier tier, int slots, int capacity) {
+            return new EcoPatternHatchBlockEntity(bep, id, tier, slots, capacity);
+        }
+    }
 
     public static synchronized void init(IEventBus modBus) {
         if (initialized) {
@@ -69,13 +94,11 @@ public final class MIBAE2Hatches {
     @SuppressWarnings("unchecked")
     private static RegisteredPatternHatch register(String id, TechTier tier, int patternSlots, int queueCapacity) {
         BlockEntityType<MEPatternHatchBlockEntity>[] betHolder = new BlockEntityType[1];
-        BiFunction<BlockPos, BlockState, MEPatternHatchBlockEntity> ctor = (pos, state) ->
-                new MEPatternHatchBlockEntity(
-                        new BEP(betHolder[0], pos, state),
-                        MIB.id(id),
-                        tier,
-                        patternSlots,
-                        queueCapacity);
+        BiFunction<BlockPos, BlockState, MEPatternHatchBlockEntity> ctor = (pos, state) -> {
+            var bep = new BEP(betHolder[0], pos, state);
+            return ECO_BATCH_AVAILABLE ? EcoFactory.create(bep, MIB.id(id), tier, patternSlots, queueCapacity)
+                    : new MEPatternHatchBlockEntity(bep, MIB.id(id), tier, patternSlots, queueCapacity);
+        };
 
         DeferredBlock<MachineBlock> block = MIBRegistries.BLOCKS.registerBlock(
                 id,

@@ -365,7 +365,7 @@ public record PatternHatchSnapshot(
         return new PatternHatchSnapshot(
                 hatch.getHatchTier(),
                 hatch.getPatternSlotCapacity(),
-                hatch.getQueueBufferCapacity(),
+                hatch.computeTotalQueueCapacity(),
                 installedCount,
                 validCount,
                 gridPresent,

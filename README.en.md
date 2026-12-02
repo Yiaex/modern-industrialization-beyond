@@ -4,7 +4,9 @@
 
 **Modern Industrialization: Beyond (MIB)** is an add-on for Modern Industrialization (MI) on Minecraft 1.21.1. Start with coal and water in a bronze boiler, then run a tin cable from a steam turbine to your first macerator. By the quantum tier, water still feeds the factory. This time you extract fusion fuel from it to power a large electrolyzer that produces UU matter.
 
-**0.4.4-alpha adds 18 energy hatches.** Each of the nine voltage tiers gets a Busbar Input Hatch for independent cable networks and a Flux Coupler for straight-line power transfer over up to 16 blocks. The default ST coupler accepts **134,217,728,000,000 EU/t** to buffer and replenish heavily overclocked multiblocks. [Ratings, recipes and wiring](src/main/resources/assets/modern_industrialization/mi_guidebook/beyond/energy_engineering.md)
+**0.4.5-alpha speeds up large ME Industrial Pattern Hatch orders.** Keep your existing single-craft processing patterns. The crafting CPU can now send several copies at once using the ingredients already reserved for that job. Right-click a large machine controller with the Just Dire Things Time Wand to speed up work already in its queue. [Pattern hatches and stock maintenance](src/main/resources/assets/modern_industrialization/mi_guidebook/midgame/permanent_memory_and_ae2.md)
+
+Each of the nine voltage tiers has a Busbar Input Hatch for independent cable networks and a Flux Coupler for straight-line power transfer over up to 16 blocks. The default ST coupler accepts **134,217,728,000,000 EU/t**. [Ratings, recipes and wiring](src/main/resources/assets/modern_industrialization/mi_guidebook/beyond/energy_engineering.md)
 
 ## From steam to spacetime
 
@@ -28,7 +30,7 @@ After steam come nine voltage tiers, **LV → MV → HV → EV → IV → LuV �
 
 ## Installation and upgrades
 
-1. Use Minecraft **1.21.1**, Java **21** and NeoForge. For 0.4.4-alpha, use NeoForge **21.1.267** and Modern Industrialization **2.5.13 or 2.5.14**. MI 2.5.0 passed the energy hatch and overclock tests. Some steam and fusion production tests failed on that older release.
+1. Use Minecraft **1.21.1**, Java **21** and NeoForge. For 0.4.5-alpha, use NeoForge **21.1.267** and Modern Industrialization **2.5.13 or 2.5.14**. MI 2.5.0 passed the energy hatch and overclock tests. Some steam and fusion production tests failed on that older release.
 2. Install Modern Industrialization, GrandPower and GuideME. Place the **MIB release JAR** in the `mods` directory and use the same MIB version on the client and server. JEI and AE2 are optional.
 3. When upgrading from **0.2.12-alpha or earlier**, back up the world and finish queued AE2 industrial pattern hatch orders in the old version first. [AE2 order migration](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 

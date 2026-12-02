@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.mib.modern_industrialization_beyond.integration.ae2.mixin",
+  "plugin": "com.mib.modern_industrialization_beyond.integration.ae2.mixin.CpuMixinSelection",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["TaskProgressAccessor", "CraftingCpuMixin"]
+}
