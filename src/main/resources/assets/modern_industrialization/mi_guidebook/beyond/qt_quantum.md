@@ -12,7 +12,7 @@ navigation:
 </GameScene>
 
 - Construct the 7×7×7 **QT Quantum Manufacturing Center** (`quantum_compute_tier >= 1`) and **QT Large Matter Replicator Factory** (strict anti-bypass blacklist blocks all ZPM/QT/ST progression milestones!).
-- Condense UU-Matter into **Dense UU-Matter Crystals** & **Dense UU-Matter Fluid** to forge **ST Spacetime Machine Hulls**, **ST Energy Hatches (1,024 MEU/t)**, **Dimensional Anchor Modules**, and the **ST Spacetime Manufacturing Center**!
+- Condense UU-Matter into **Dense UU-Matter Crystals** & **Dense UU-Matter Fluid** to forge **ST Spacetime Machine Frames**, **ST Energy Hatches (1,024 MEU/t)**, **Dimensional Anchor Modules**, and the **ST Spacetime Manufacturing Center**!
 
 ## Make the first QT machine hull with ZPM machines
 

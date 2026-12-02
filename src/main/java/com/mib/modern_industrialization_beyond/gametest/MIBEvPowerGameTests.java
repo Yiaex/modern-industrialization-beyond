@@ -520,7 +520,7 @@ public final class MIBEvPowerGameTests {
             var hit = new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);
             var context = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
             helper.assertTrue(player.getMainHandItem().useOn(context).consumesAction(),
-                    "Pipe or cable did not place/connect: " + stack);
+                    "Pipe or cable did not place/connect: " + stack + " from " + source + " toward " + face);
         } finally {
             player.setItemInHand(InteractionHand.MAIN_HAND, previous);
         }

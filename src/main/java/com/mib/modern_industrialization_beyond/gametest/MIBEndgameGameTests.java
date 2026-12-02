@@ -314,7 +314,7 @@ public final class MIBEndgameGameTests {
                 origin.offset(0, 7, 5), origin.offset(0, 0, 10));
     }
 
-    private static void installQtStarterCasings(GameTestHelper h, BlockPos origin, StructureVariant variant, boolean useAll) {
+    static void installQtStarterCasings(GameTestHelper h, BlockPos origin, StructureVariant variant, boolean useAll) {
         Item plate = mib("neutron_resistant_alloy_plate");
         var empty = ItemStack.EMPTY;
         ItemStack batch = ItemStack.EMPTY;
@@ -404,7 +404,7 @@ public final class MIBEndgameGameTests {
         return new Power(h, energy, fuel);
     }
 
-    private static void reform(GameTestHelper h, BeyondMultiblockBlockEntity m, TechTier tier) {
+    static void reform(GameTestHelper h, BeyondMultiblockBlockEntity m, TechTier tier) {
         m.unlink();
         m.tick();
         h.assertTrue(m.isShapeValid() && m.getStructureCapabilities().machineTier() == tier,
