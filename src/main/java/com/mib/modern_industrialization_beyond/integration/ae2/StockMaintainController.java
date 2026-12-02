@@ -11,6 +11,7 @@ import appeng.api.storage.MEStorage;
 import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.fluid.FluidVariant;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant;
+import com.mib.modern_industrialization_beyond.core.SafeLongMath;
 import com.mib.modern_industrialization_beyond.machine.BeyondMultiblockBlockEntity;
 import com.mib.modern_industrialization_beyond.multiblock.StructureCapabilities;
 import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
@@ -20,6 +21,7 @@ import com.mib.modern_industrialization_beyond.scheduler.ThreadScheduler;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -37,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  * - Low-frequency periodic polling (default every 60 ticks, never scans full ME inventory every tick).
  * - Accounts for in-flight batches of the same recipe so it never over-crafts or floods queues.
  * - Immediately yields whenever normal AE2 autocrafting tasks exist in the machine queue.
- * - Strictly respects same-recipe uniqueness, tier caps, and atomic SIMULATE -> MODULATE extraction.
+ * - Respects same-recipe uniqueness and tier caps; preflights the aggregate demand and durably compensates short withdrawals.
  */
 public final class StockMaintainController {
     public record MaintainRule(
@@ -151,7 +153,7 @@ public final class StockMaintainController {
             IActionSource actionSource,
             BlockPos hatchPos) {
         if (!level.isLoaded(hatchPos) || !(level.getBlockEntity(hatchPos) instanceof MEPatternHatchBlockEntity hatch)) return 0;
-        if (!canRunLowPriorityMaintain(controller, grid)) {
+        if (hatch.getGrid() != grid || !canRunLowPriorityMaintain(controller, grid)) {
             return 0;
         }
         StructureCapabilities caps = controller.getStructureCapabilities();
@@ -181,25 +183,23 @@ public final class StockMaintainController {
             if (outPerOp <= 0L) continue;
 
             long stored = liveInventory.get(rule.targetKey());
-            long effectiveStock = stored + inFlightOps * outPerOp;
-            if (effectiveStock >= rule.startThreshold()) {
+            if (stored >= rule.startThreshold()) {
                 continue;
             }
-            long deficit = Math.max(0L, rule.stopThreshold() - effectiveStock);
-            int opsNeeded = (int) Math.min(Integer.MAX_VALUE / 4L, (deficit + outPerOp - 1L) / outPerOp);
+            long deficit = rule.stopThreshold() - stored;
+            int opsNeeded = (int) Math.min(Integer.MAX_VALUE / 4L, 1L + (deficit - 1L) / outPerOp);
             int tierParallelCap = caps.effectiveMaxParallel();
             int batchOps = Math.max(1, Math.min(opsNeeded, Math.min(rule.maxBatchParallel(), tierParallelCap)));
 
-            // Atomically SIMULATE -> MODULATE recipe inputs from ME Storage
-            if (!simulateRecipeInputs(storage, actionSource, recipe, batchOps)) {
-                // Try smaller single-op fallback if partial materials exist
+            var demand = recipeDemand(recipe, batchOps);
+            if (demand == null || !canExtract(storage, actionSource, demand)) {
+                if (batchOps == 1) continue;
                 batchOps = 1;
-                if (!simulateRecipeInputs(storage, actionSource, recipe, 1)) {
-                    continue;
-                }
+                demand = recipeDemand(recipe, 1);
+                if (demand == null || !canExtract(storage, actionSource, demand)) continue;
             }
 
-            IsolatedInputPool pool = extractRecipeInputs(storage, actionSource, recipe, batchOps);
+            IsolatedInputPool pool = withdraw(storage, actionSource, demand, hatch::refundUnconsumedInputs);
             if (pool == null) {
                 continue;
             }
@@ -224,8 +224,8 @@ public final class StockMaintainController {
         if (targetKey instanceof AEItemKey itemKey) {
             long sum = 0L;
             for (var out : recipe.itemOutputs) {
-                if (out.probability() >= 1.0f && out.variant().getItem() == itemKey.getItem()) {
-                    sum += out.amount();
+                if (out.probability() >= 1.0f && itemKey.equals(AEItemKey.of(out.variant().toStack(1)))) {
+                    sum = SafeLongMath.addClamped(sum, out.amount());
                 }
             }
             return sum;
@@ -233,8 +233,8 @@ public final class StockMaintainController {
         if (targetKey instanceof AEFluidKey fluidKey) {
             long sum = 0L;
             for (var out : recipe.fluidOutputs) {
-                if (out.probability() >= 1.0f && out.fluid() == fluidKey.getFluid()) {
-                    sum += out.amount();
+                if (out.probability() >= 1.0f && fluidKey.equals(AEFluidKey.of(out.fluid()))) {
+                    sum = SafeLongMath.addClamped(sum, out.amount());
                 }
             }
             return sum;
@@ -242,54 +242,60 @@ public final class StockMaintainController {
         return 0L;
     }
 
-    private static boolean simulateRecipeInputs(MEStorage storage, IActionSource src, MachineRecipe recipe, int ops) {
-        for (var in : recipe.itemInputs) {
-            if (in.probability() < 1.0f || in.ingredient().getItems().length == 0) return false;
-            long req = (long) in.amount() * ops;
-            AEItemKey key = AEItemKey.of(in.ingredient().getItems()[0]);
-            if (storage.extract(key, req, Actionable.SIMULATE, src) < req) return false;
+    @Nullable
+    private static Map<AEKey, Long> recipeDemand(MachineRecipe recipe, int ops) {
+        if (ops <= 0) return null;
+        Map<AEKey, Long> demand = new LinkedHashMap<>();
+        try {
+            for (var in : recipe.itemInputs) {
+                var alternatives = in.ingredient().getItems();
+                if (in.probability() < 1.0f || alternatives.length == 0 || in.amount() <= 0) return null;
+                var key = AEItemKey.of(alternatives[0]);
+                if (key == null) return null;
+                demand.merge(key, Math.multiplyExact((long) in.amount(), ops), Math::addExact);
+            }
+            for (var in : recipe.fluidInputs) {
+                var alternatives = in.fluid().getStacks();
+                if (in.probability() < 1.0f || alternatives.length == 0 || in.amount() <= 0) return null;
+                var key = AEFluidKey.of(alternatives[0]);
+                if (key == null) return null;
+                demand.merge(key, Math.multiplyExact(in.amount(), ops), Math::addExact);
+            }
+        } catch (ArithmeticException excessiveDemand) {
+            return null;
         }
-        for (var fin : recipe.fluidInputs) {
-            if (fin.probability() < 1.0f || fin.getInputFluids().isEmpty()) return false;
-            long req = fin.amount() * ops;
-            AEFluidKey key = AEFluidKey.of(fin.getInputFluids().getFirst());
-            if (storage.extract(key, req, Actionable.SIMULATE, src) < req) return false;
+        return demand;
+    }
+
+    private static boolean canExtract(MEStorage storage, IActionSource src, Map<AEKey, Long> demand) {
+        for (var entry : demand.entrySet()) {
+            if (storage.extract(entry.getKey(), entry.getValue(), Actionable.SIMULATE, src) < entry.getValue()) return false;
         }
         return true;
     }
 
+    /**
+     * Simulation is not an AE2 transaction: a provider may still return less on MODULATE.
+     * Give the exact amounts actually removed to the persistent hatch before abandoning the batch.
+     */
     @Nullable
-    private static IsolatedInputPool extractRecipeInputs(MEStorage storage, IActionSource src, MachineRecipe recipe, int ops) {
+    static IsolatedInputPool withdraw(MEStorage storage, IActionSource src, Map<AEKey, Long> demand,
+            Consumer<IsolatedInputPool> compensate) {
         IsolatedInputPool pool = new IsolatedInputPool();
-        for (var in : recipe.itemInputs) {
-            long req = (long) in.amount() * ops;
-            AEItemKey key = AEItemKey.of(in.ingredient().getItems()[0]);
-            long got = storage.extract(key, req, Actionable.MODULATE, src);
-            if (got > 0) pool.depositItem(ItemVariant.of(key.getItem()), got);
-            if (got < req) {
-                // Rollback cleanly
-                refundPool(storage, src, pool);
-                return null;
+        for (var entry : demand.entrySet()) {
+            AEKey key = entry.getKey();
+            long wanted = entry.getValue();
+            long got = storage.extract(key, wanted, Actionable.MODULATE, src);
+            if (got > 0) {
+                if (key instanceof AEItemKey item) pool.depositItem(ItemVariant.of(item.toStack(1)), got);
+                else if (key instanceof AEFluidKey fluid) pool.depositFluid(FluidVariant.of(fluid.toStack(1)), got);
             }
-        }
-        for (var fin : recipe.fluidInputs) {
-            long req = fin.amount() * ops;
-            AEFluidKey key = AEFluidKey.of(fin.getInputFluids().getFirst());
-            long got = storage.extract(key, req, Actionable.MODULATE, src);
-            if (got > 0) pool.depositFluid(FluidVariant.of(key.getFluid()), got);
-            if (got < req) {
-                refundPool(storage, src, pool);
+            if (got < wanted) {
+                if (!pool.isEmpty()) compensate.accept(pool);
                 return null;
             }
         }
         return pool;
-    }
-
-    private static void refundPool(MEStorage storage, IActionSource src, IsolatedInputPool pool) {
-        for (var stack : pool.drainItemsForDrop()) {
-            AEItemKey k = AEItemKey.of(stack);
-            if (k != null) storage.insert(k, stack.getCount(), Actionable.MODULATE, src);
-        }
     }
 
     public CompoundTag toNbt(HolderLookup.Provider registries) {

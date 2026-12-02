@@ -1,12 +1,16 @@
 package com.mib.modern_industrialization_beyond.integration.ae2;
 
+import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.networking.IGrid;
+import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
+import appeng.api.storage.MEStorage;
 import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
@@ -16,17 +20,22 @@ import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatc
 import aztech.modern_industrialization.machines.init.MIMachineRecipeTypes;
 import aztech.modern_industrialization.machines.init.MultiblockHatches;
 import aztech.modern_industrialization.machines.recipe.MachineRecipe;
+import aztech.modern_industrialization.thirdparty.fabrictransfer.api.fluid.FluidVariant;
 import aztech.modern_industrialization.util.Simulation;
 import com.mib.modern_industrialization_beyond.MIB;
+import com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData;
+import com.mib.modern_industrialization_beyond.integration.PatternReturnAddress;
 import com.mib.modern_industrialization_beyond.multiblock.ModuleBlocks;
 import com.mib.modern_industrialization_beyond.multiblock.machines.LargeAssemblerBlockEntity;
 import com.mib.modern_industrialization_beyond.multiblock.machines.MIBMachines;
 import com.mib.modern_industrialization_beyond.processing.BatchState;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
+import com.mib.modern_industrialization_beyond.scheduler.IsolatedInputPool;
 import com.mib.modern_industrialization_beyond.scheduler.ThreadScheduler;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -35,12 +44,16 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -59,6 +72,9 @@ public final class MIBAE2GameTests {
                 test("ae2_queued_recipe_epoch_survives_reload", MIBAE2GameTests::verifyQueuedRecipeEpoch),
                 test("ae2_legacy_queued_escrow_is_refundable", MIBAE2GameTests::verifyLegacyQueuedEscrow),
                 test("ae2_durable_refund_rejects_wrong_hatch", MIBAE2GameTests::verifyRefundEscrowOwnership),
+                test("ae2_stock_maintain_aggregate_shortage", MIBAE2GameTests::verifyStockAggregateShortage),
+                test("ae2_stock_maintain_compensates_short_modulate", MIBAE2GameTests::verifyStockCompensation),
+                test("ae2_removed_hatch_fluid_recovery", MIBAE2GameTests::verifyRemovedHatchFluidRecovery),
                 test("phase4_ae2_disconnect_reconnect_returns_outputs", MIBAE2GameTests::verifyDisconnectReconnectReturnsOutputs),
                 test("phase4_ae2_terminal_group_and_probabilistic_guard", MIBAE2GameTests::verifyTerminalGroupAndProbabilisticGuard),
                 test("overhaul_p4_ae2_wireless_terminal_link_and_extract", MIBAE2GameTests::verifyWirelessEngineeringTerminal),
@@ -424,6 +440,168 @@ public final class MIBAE2GameTests {
                 return;
             }
             helper.succeed();
+        });
+    }
+
+    private static void verifyStockAggregateShortage(GameTestHelper helper) {
+        var recipe = findDeterministicItemAssemblerRecipe(helper);
+        if (recipe == null) return;
+        var rig = buildAe2AssemblerRig(helper, TechTier.IV, TechTier.IV, TechTier.IV,
+                MIBAE2Hatches.IV_ME_PATTERN_HATCH.block().get(), null);
+        if (rig == null) return;
+        DriveBlockEntity drive = helper.getBlockEntity(rig.driveRel);
+        drive.getInternalInventory().setItemDirect(1, AEItems.FLUID_CELL_64K.stack());
+        helper.runAfterDelay(6, () -> {
+            var level = helper.getLevel();
+            var hatch = rig.primaryHatch;
+            helper.assertTrue(hatch.isNetworkOnline(), "ME network must be online");
+            var storage = hatch.getGrid().getStorageService().getInventory();
+            var source = IActionSource.ofMachine(hatch);
+            var water = AEFluidKey.of(Fluids.WATER);
+            helper.assertTrue(storage.insert(water, 1_500, Actionable.MODULATE, source) == 1_500, "Seed 1,500 mB");
+            var changed = com.mib.modern_industrialization_beyond.processing.BatchRecipeSnapshot
+                    .capture(recipe.value(), level.registryAccess()).recipe();
+            changed.itemInputs = List.of();
+            var input = new MachineRecipe.FluidInput(FluidIngredient.of(Fluids.WATER), 1_000, 1);
+            changed.fluidInputs = List.of(input, input);
+            var id = MIB.id("test_stock_duplicate_fluid");
+            var original = List.copyOf(level.getRecipeManager().getRecipes());
+            var withTestRecipe = new ArrayList<RecipeHolder<?>>(original);
+            withTestRecipe.add(new RecipeHolder<>(id, changed));
+            var target = AEItemKey.of(changed.itemOutputs.getFirst().variant().toStack(1));
+            try {
+                level.getRecipeManager().replaceRecipes(withTestRecipe);
+                RecipeLookupCache.invalidateAll();
+                var maintenance = hatch.getStockMaintain();
+                maintenance.setRule(new StockMaintainController.MaintainRule(target, id, 1, 1, 1, 1, 0, true));
+                helper.assertTrue(maintenance.pollAndSchedule(level, rig.controller, hatch.getGrid(), source,
+                        hatch.getBlockPos()) == 0 && rig.controller.getThreadScheduler().getQueuedRecipeCount() == 0,
+                        "Two 1,000 mB entries must not schedule from 1,500 mB");
+                helper.assertTrue(storage.getAvailableStacks().get(water) == 1_500 && hatch.getReturnBuffer().isEmpty(),
+                        "Preflight must leave all 1,500 mB untouched");
+                helper.assertTrue(storage.insert(water, 500, Actionable.MODULATE, source) == 500,
+                        "Complete the exact aggregate demand");
+                helper.assertTrue(maintenance.pollAndSchedule(level, rig.controller, hatch.getGrid(), source,
+                        hatch.getBlockPos()) == 1 && storage.getAvailableStacks().get(water) == 0,
+                        "2,000 mB must schedule exactly one order and withdraw exactly 2,000 mB");
+            } finally {
+                hatch.getStockMaintain().removeRule(target);
+                rig.controller.cancelQueuedRecipe(id);
+                level.getRecipeManager().replaceRecipes(original);
+                RecipeLookupCache.invalidateAll();
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void verifyStockCompensation(GameTestHelper helper) {
+        var rig = buildAe2AssemblerRig(helper, TechTier.MV, TechTier.MV, null,
+                MIBAE2Hatches.MV_ME_PATTERN_HATCH.block().get(), null);
+        if (rig == null) return;
+        var level = helper.getLevel();
+        var hatch = rig.primaryHatch;
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(hatch.isNetworkOnline(), "ME network must be online");
+            var stack = new ItemStack(Items.DIAMOND);
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Escrow exact variant"));
+            var named = AEItemKey.of(stack);
+            var water = AEFluidKey.of(Fluids.WATER);
+            var storage = hatch.getGrid().getStorageService().getInventory();
+            var source = IActionSource.ofMachine(hatch);
+            long capacity = storage.insert(named, 1_000_000_000, Actionable.MODULATE, source);
+            helper.assertTrue(capacity > 13 && storage.extract(named, 4, Actionable.MODULATE, source) == 4,
+                    "Only four named items can be reinserted");
+            var demand = new LinkedHashMap<AEKey, Long>();
+            demand.put(named, 13L);
+            demand.put(water, 2_000L);
+            var shortStorage = new MEStorage() {
+                @Override
+                public Component getDescription() {
+                    return Component.literal("Controlled short withdrawal");
+                }
+
+                @Override
+                public long extract(AEKey key, long amount, Actionable mode, IActionSource source) {
+                    return key.equals(water) && mode == Actionable.MODULATE ? 1_500 : amount;
+                }
+            };
+            helper.assertTrue(StockMaintainController.withdraw(shortStorage, source, demand,
+                    hatch::refundUnconsumedInputs) == null, "A short MODULATE must abandon the batch");
+            helper.assertTrue(getStoredInGrid(hatch, named) == capacity
+                    && getStoredInGrid(hatch, AEItemKey.of(new ItemStack(Items.DIAMOND))) == 0,
+                    "Named items must be compensated without changing components");
+            var roundTrip = new PendingMEReturnBuffer();
+            roundTrip.loadNbt(hatch.getReturnBuffer().toNbt(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(roundTrip.getEntries().getOrDefault(named, 0L) == 9
+                    && roundTrip.getEntries().getOrDefault(water, 0L) == 1_500,
+                    "Nine rejected named items and 1,500 mB must survive buffer save/load");
+            helper.succeed();
+        });
+    }
+
+    private static void verifyRemovedHatchFluidRecovery(GameTestHelper helper) {
+        var hatchBlock = MIBAE2Hatches.MV_ME_PATTERN_HATCH.block().get();
+        var rig = buildAe2AssemblerRig(helper, TechTier.MV, TechTier.MV, null, hatchBlock, null);
+        if (rig == null) return;
+        DriveBlockEntity drive = helper.getBlockEntity(rig.driveRel);
+        drive.getInternalInventory().setItemDirect(1, AEItems.FLUID_CELL_64K.stack());
+        helper.runAfterDelay(6, () -> {
+            var level = helper.getLevel();
+            var hatch = rig.primaryHatch;
+            var pos = hatch.getBlockPos();
+            var address = new PatternReturnAddress(pos, hatch.returnIdentity());
+            var escrow = PatternRefundSavedData.get(level);
+            helper.assertTrue(hatch.isNetworkOnline(), "Original ME hatch must be online");
+            var storage = hatch.getGrid().getStorageService().getInventory();
+            var source = IActionSource.ofMachine(hatch);
+            var water = AEFluidKey.of(Fluids.WATER);
+            long capacity = storage.insert(water, 1_000_000_000, Actionable.MODULATE, source);
+            helper.assertTrue(capacity > 6_000 && storage.insert(water, 1, Actionable.SIMULATE, source) == 0,
+                    "Fill a physical ME fluid cell to capacity");
+            helper.assertTrue(storage.extract(water, 2_000, Actionable.MODULATE, source) == 2_000,
+                    "Make space for exactly 2,000 mB");
+            var input = new IsolatedInputPool();
+            input.depositFluid(FluidVariant.of(Fluids.WATER), 6_000);
+            var order = MIB.id("test_cancel_with_fluid_remainder");
+            rig.controller.getThreadScheduler().enqueueTask(order, 1, input, address);
+            helper.assertTrue(rig.controller.cancelQueuedRecipe(order), "Cancel a queued controller order normally");
+            helper.assertTrue(storage.getAvailableStacks().get(water) == capacity
+                    && hatch.getPendingReturnFluidMb() == 4_000, "Accept 2,000 mB; leave 4,000 buffered");
+            helper.assertTrue(!escrow.recoverStranded(level, address, pos), "Cannot redirect a living hatch");
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            var restored = PatternRefundSavedData.load(escrow.save(new CompoundTag(), level.registryAccess()),
+                    level.registryAccess());
+            helper.assertTrue(restored.strandedHatches(level, pos).equals(List.of(address.hatchId())),
+                    "Normal block removal must persist the old UUID and remainder");
+            level.getDataStorage().set(PatternRefundSavedData.SAVE_ID, restored);
+            level.setBlockAndUpdate(pos, hatchBlock.defaultBlockState());
+            helper.runAfterDelay(6, () -> {
+                var replacement = (MEPatternHatchBlockEntity) level.getBlockEntity(pos);
+                helper.assertTrue(replacement != null && replacement.isNetworkOnline()
+                        && !replacement.returnIdentity().equals(address.hatchId()), "Same-position replacement must have a new UUID");
+                var newStorage = replacement.getGrid().getStorageService().getInventory();
+                var newSource = IActionSource.ofMachine(replacement);
+                helper.assertTrue(newStorage.extract(water, 4_000, Actionable.MODULATE, newSource) == 4_000,
+                        "Make room for the remainder");
+                restored.refundIfAvailable(level, address);
+                helper.assertTrue(newStorage.getAvailableStacks().get(water) == capacity - 4_000
+                        && replacement.getPendingReturnFluidMb() == 0, "Replacement cannot automatically claim an old refund");
+                var dispatcher = level.getServer().getCommands().getDispatcher();
+                var commandSource = level.getServer().createCommandSourceStack().withLevel(level).withPermission(4);
+                String from = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+                String claim = "mib_recover_pattern_refund " + from + " " + address.hatchId() + " " + from;
+                try {
+                    helper.assertTrue(dispatcher.execute("mib_recover_pattern_refund " + from, commandSource) == 1,
+                            "Operator can discover the stranded refund");
+                    helper.assertTrue(dispatcher.execute(claim, commandSource) == 1
+                            && dispatcher.execute(claim, commandSource) == 0, "Explicit recovery must only succeed once");
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
+                    throw new AssertionError(error);
+                }
+                helper.assertTrue(newStorage.getAvailableStacks().get(water) == capacity
+                        && replacement.getPendingReturnFluidMb() == 0, "Exactly 4,000 mB recovered");
+                helper.succeed();
+            });
         });
     }
 

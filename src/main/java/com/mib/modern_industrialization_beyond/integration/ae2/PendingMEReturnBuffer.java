@@ -160,6 +160,20 @@ public final class PendingMEReturnBuffer {
         return drops;
     }
 
+    /** Move only fluids out on removal; items retain their ordinary physical drop behavior. */
+    public IsolatedInputPool drainFluidsForEscrow() {
+        var fluids = new IsolatedInputPool();
+        var it = pending.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            if (entry.getKey() instanceof AEFluidKey key) {
+                fluids.depositFluid(FluidVariant.of(key.toStack(1)), entry.getValue());
+                it.remove();
+            }
+        }
+        return fluids;
+    }
+
     public CompoundTag toNbt(HolderLookup.Provider registries) {
         CompoundTag root = new CompoundTag();
         ListTag list = new ListTag();

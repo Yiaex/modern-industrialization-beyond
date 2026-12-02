@@ -371,6 +371,11 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
             }
         }
         patternInventory.clear();
+        if (level instanceof ServerLevel serverLevel && !returnBuffer.isEmpty()) {
+            com.mib.modern_industrialization_beyond.integration.PatternRefundSavedData.get(serverLevel)
+                    .deposit(new com.mib.modern_industrialization_beyond.integration.PatternReturnAddress(
+                            worldPosition, returnIdentity), returnBuffer.drainFluidsForEscrow());
+        }
         drops.addAll(returnBuffer.drainItemsForDrop());
         return drops;
     }
