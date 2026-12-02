@@ -54,10 +54,16 @@ public final class MIBZpmPlasmaGameTests {
                 helper -> verifyFirstPlasma(helper, false)),
                 new TestFunction("defaultBatch", MIB.ID + ".voltage_bootstrap_zpm_isotope_to_components",
                         MIB.id("empty_industrial_line").toString(), Rotation.NONE, 1750, 0, true, false, 1, 1, false,
-                        helper -> verifyFirstPlasma(helper, true)));
+                        helper -> verifyFirstPlasma(helper, true)),
+                new TestFunction("defaultBatch", MIB.ID + ".voltage_bootstrap_repeated_high_yield_tokamak",
+                        MIB.id("empty_large").toString(), Rotation.NONE, 10_000, 0, true, false, 1, 1, false,
+                        MIBZpmPlasmaGameTests::verifyHighYield));
     }
 
-    private static void verifyFirstPlasma(GameTestHelper helper, boolean fullLine) {
+    private record Tokamak(BeyondMultiblockBlockEntity reactor, Bank bank, IFluidHandler deuterium,
+            IFluidHandler tritium, IFluidHandler output) {}
+
+    private static Tokamak buildTokamak(GameTestHelper helper) {
         var id = MIBMachines.LARGE_FUSION_REACTOR.block().getId();
         var variant = UnifiedStructureRegistry.get(id).getVariant("v2_tokamak");
         var origin = new BlockPos(8, 5, 5);
@@ -92,7 +98,16 @@ public final class MIBZpmPlasmaGameTests {
                         && reactor.getEnergyComponents().size() == 11,
                 "Restored v2 Tokamak must form with LuV core and 11 EV inlets: " + caps.mismatchReason());
 
-        var bank = connectBank(helper, 8, hatchPositions);
+        return new Tokamak(reactor, connectBank(helper, 8, hatchPositions), input, tritiumInput, output);
+    }
+
+    private static void verifyFirstPlasma(GameTestHelper helper, boolean fullLine) {
+        var plant = buildTokamak(helper);
+        var reactor = plant.reactor;
+        var bank = plant.bank;
+        var input = plant.deuterium;
+        var tritiumInput = plant.tritium;
+        var output = plant.output;
         var downstream = fullLine ? buildDownstream(helper) : null;
 
         var deuterium = MIFluids.DEUTERIUM.asFluid();
@@ -143,6 +158,33 @@ public final class MIBZpmPlasmaGameTests {
                     .thenExecute(() -> downstream.verifyProducts(output));
         }
         sequence.thenSucceed();
+    }
+
+    private static void verifyHighYield(GameTestHelper helper) {
+        var plant = buildTokamak(helper);
+        int rate = 1_048_576;
+        configure(plant.reactor, MIB.id("large_fusion/tokamak_high_yield_plasma"), rate);
+        var meter = new Draw(helper, plant.reactor, rate);
+        var sequence = helper.startSequence().thenExecuteAfter(8, () -> {
+            plant.bank.assertCold();
+            fill(helper, plant.deuterium, new FluidStack(MIFluids.DEUTERIUM.asFluid(), 2_000));
+            fill(helper, plant.tritium, new FluidStack(MIFluids.TRITIUM.asFluid(), 2_000));
+        });
+        int fuelLot = 16_400;
+        for (int i = 0; i < 8; i++) {
+            sequence.thenWaitUntil(() -> helper.assertTrue(plant.bank.dieselRemaining() == 0, "Consume the previous diesel lot"))
+                    .thenExecute(() -> plant.bank.charge(fuelLot)).thenIdle(1);
+        }
+        var plasma = new FluidStack(MIBFluids.HIGH_ENERGY_PLASMA.source().get(), 5_001);
+        sequence.thenWaitUntil(() -> helper.assertTrue(plant.output.drain(plasma, FluidAction.SIMULATE).getAmount() == 5_000,
+                        "Produce both high-yield batches on the EV diesel supply; paid=" + meter.paid))
+                .thenWaitUntil(() -> plant.bank.assertBalance(8 * fuelLot, meter.paid))
+                .thenExecute(() -> {
+                    helper.assertTrue(meter.paid == 2L * rate * 200 && plant.deuterium.drain(1, FluidAction.SIMULATE).isEmpty()
+                            && plant.tritium.drain(1, FluidAction.SIMULATE).isEmpty(), "High-yield isotope and EU balance");
+                    MIB.LOGGER.info("High-yield Tokamak: 5000 mB, {} EU paid at tick {}, {} EU reserve", meter.paid,
+                            helper.getTick(), plant.bank.stored());
+                }).thenSucceed();
     }
 
     static void fill(GameTestHelper helper, IFluidHandler target, FluidStack stack) {
@@ -387,7 +429,7 @@ public final class MIBZpmPlasmaGameTests {
         boolean uninterrupted = true;
 
         Draw(GameTestHelper helper, BeyondMultiblockBlockEntity machine, int rate) {
-            helper.onEachTick(() -> {
+            helper.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
                 long draw = machine.getProcessingEngine().getLastTickTotalPower();
                 if (draw == 0) return;
                 long t = helper.getTick();

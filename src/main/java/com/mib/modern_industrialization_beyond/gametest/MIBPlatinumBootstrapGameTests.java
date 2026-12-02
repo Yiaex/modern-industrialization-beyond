@@ -46,7 +46,10 @@ public final class MIBPlatinumBootstrapGameTests {
     public static List<TestFunction> generatePlatinumBootstrap() {
         return List.of(new TestFunction("defaultBatch", MIB.ID + ".voltage_bootstrap_platinum_recycling",
                 MIB.id("empty_large").toString(), Rotation.NONE, TIMEOUT, 0, true, false, 1, 1, false,
-                MIBPlatinumBootstrapGameTests::verifyPlatinum));
+                MIBPlatinumBootstrapGameTests::verifyPlatinum),
+                new TestFunction("defaultBatch", MIB.ID + ".bauxite_ore_to_titanium_plate",
+                        MIB.id("empty_large").toString(), Rotation.NONE, TIMEOUT, 0, true, false, 1, 1, false,
+                        MIBPlatinumBootstrapGameTests::verifyTitanium));
     }
 
     private static void verifyPlatinum(GameTestHelper helper) {
@@ -98,7 +101,7 @@ public final class MIBPlatinumBootstrapGameTests {
                     transferFluid(helper, electrolyzer.inventory(), leach.inventory(), acid, 8_100);
                     helper.assertTrue(fluidCount(electrolyzer.inventory(), acid) == 0, "Recovered acid transfer was incomplete");
                     insert(helper, leach.inventory(), 0, stack("raw_platinum", 1));
-                    insert(helper, furnace.input(), 0, craftDust(helper, electrolyzer.inventory(), tiny));
+                    insert(helper, furnace.input(), 0, craftDust(helper, electrolyzer.inventory(), "platinum"));
                 })
                 .thenExecuteAfter(250, () -> {
                     helper.assertTrue(fluidCount(leach.inventory(), acid) == 8_100
@@ -124,12 +127,53 @@ public final class MIBPlatinumBootstrapGameTests {
                 .thenSucceed();
     }
 
-    private static ItemStack craftDust(GameTestHelper helper, MIInventory inventory, Item tiny) {
+    private static void verifyTitanium(GameTestHelper h) {
+        var crusher = install(h, 1, "electric_macerator");
+        var mill = install(h, 4, "electric_macerator");
+        var electro = install(h, 7, "electrolyzer");
+        var press = install(h, 13, "electric_compressor");
+        var furnace = placeChamber(h, new BlockPos(4, 3, 9), true);
+        var freezer = placeChamber(h, new BlockPos(10, 3, 9), false);
+        var turbines = List.of(crusher.turbine(), mill.turbine(), electro.turbine(), press.turbine(),
+                furnace.turbine(), freezer.turbine());
+        var crushed = item("bauxite_crushed_dust");
+        var dust = item("bauxite_dust");
+        var tiny = item("titanium_tiny_dust");
+        h.onEachTick(() -> {
+            if (h.getTick() % 200 == 20) turbines.forEach(MIBPlatinumBootstrapGameTests::topUpSteam);
+        });
+        h.startSequence().thenExecute(() -> insert(h, crusher.inventory(), 0, stack("bauxite_ore", 10)))
+                .thenWaitUntil(() -> h.assertTrue(itemCount(crusher.inventory(), crushed) == 30, "Await crushed bauxite"))
+                .thenExecute(() -> transferItems(h, crusher.inventory(), mill.inventory(), crushed, 30))
+                .thenWaitUntil(() -> h.assertTrue(itemCount(mill.inventory(), dust) >= 30, "Await ground bauxite"))
+                .thenExecute(() -> transferItems(h, mill.inventory(), electro.inventory(), dust, 30))
+                .thenWaitUntil(() -> h.assertTrue(itemCount(electro.inventory(), tiny) == 9
+                                && itemCount(electro.inventory(), item("aluminum_dust")) == 12,
+                        "Three real bauxite electrolysis cycles must produce both metals"))
+                .thenExecute(() -> insert(h, furnace.input(), 0, craftDust(h, electro.inventory(), "titanium")))
+                .thenWaitUntil(() -> h.assertTrue(itemCount(furnace.output(), item("titanium_hot_ingot")) == 1, "Hot titanium"))
+                .thenExecute(() -> insert(h, freezer.input(), 0, take(furnace.output(), item("titanium_hot_ingot"))))
+                .thenWaitUntil(() -> h.assertTrue(itemCount(freezer.output(), item("titanium_ingot")) == 1, "Cooled titanium"))
+                .thenExecute(() -> insert(h, press.inventory(), 0, take(freezer.output(), item("titanium_ingot"))))
+                .thenWaitUntil(() -> h.assertTrue(itemCount(press.inventory(), item("titanium_plate")) == 1, "First titanium plate"))
+                .thenSucceed();
+    }
+
+    private static void transferItems(GameTestHelper h, MIInventory from, MIInventory to, Item item, int count) {
+        for (int i = 0; i < count; i++) {
+            var extracted = take(from, item);
+            h.assertTrue(extracted.is(item), "Missing upstream " + item);
+            insert(h, to, 0, extracted);
+        }
+    }
+
+    private static ItemStack craftDust(GameTestHelper helper, MIInventory inventory, String material) {
+        var tiny = item(material + "_tiny_dust");
         var level = helper.getLevel();
         var grid = CraftingInput.of(3, 3, Collections.nCopies(9, tiny.getDefaultInstance()));
-        var loaded = level.getRecipeManager().byKey(MI.id("materials/platinum/craft/dust_from_tiny_dust")).orElseThrow().value();
+        var loaded = level.getRecipeManager().byKey(MI.id("materials/" + material + "/craft/dust_from_tiny_dust")).orElseThrow().value();
         helper.assertTrue(loaded instanceof CraftingRecipe recipe && recipe.matches(grid, level),
-                "Native crafting did not accept nine platinum tiny dust");
+                "Native crafting did not accept nine tiny dusts of " + material);
         var actual = new java.util.ArrayList<ItemStack>();
         for (int i = 0; i < 9; i++) {
             var extracted = take(inventory, tiny);
@@ -137,7 +181,7 @@ public final class MIBPlatinumBootstrapGameTests {
             actual.add(extracted);
         }
         var crafted = ((CraftingRecipe) loaded).assemble(CraftingInput.of(3, 3, actual), level.registryAccess());
-        helper.assertTrue(crafted.is(item("platinum_dust")) && crafted.getCount() == 1, "Wrong platinum dust result");
+        helper.assertTrue(crafted.is(item(material + "_dust")) && crafted.getCount() == 1, "Wrong consolidated dust");
         return crafted;
     }
 

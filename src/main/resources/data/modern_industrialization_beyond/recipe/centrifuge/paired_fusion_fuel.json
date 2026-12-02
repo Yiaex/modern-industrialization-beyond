@@ -1,0 +1,35 @@
+{
+  "type": "modern_industrialization:centrifuge",
+  "eu": 256,
+  "duration": 360,
+  "fluid_inputs": [
+    {
+      "fluid": "modern_industrialization:deuterium",
+      "amount": 3000
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:tritium",
+      "amount": 1000
+    },
+    {
+      "fluid": "modern_industrialization:deuterium",
+      "amount": 1000
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:machine_property",
+      "property": "rotor_tier",
+      "min_level": 1
+    }
+  ],
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:fluid_pipe",
+      "amount": 1,
+      "probability": 0
+    }
+  ]
+}

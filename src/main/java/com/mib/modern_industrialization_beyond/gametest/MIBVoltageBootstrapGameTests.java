@@ -47,7 +47,7 @@ public final class MIBVoltageBootstrapGameTests {
     @GameTestGenerator
     public static List<TestFunction> generateVoltageBootstrap() {
         return List.of(
-                test("voltage_bootstrap_lv_cupronickel_furnace", 800, MIBVoltageBootstrapGameTests::verifyLvFurnace),
+                test("voltage_bootstrap_lv_cupronickel_furnace", 32_000, MIBVoltageBootstrapGameTests::verifyLvFurnace),
                 test("voltage_bootstrap_mv_chromite_roaster", 250, MIBVoltageBootstrapGameTests::verifyMvStartup),
                 test("voltage_bootstrap_lv_creosote_lubricant", 350, MIBVoltageBootstrapGameTests::verifyCreosoteLubricant));
     }
@@ -101,7 +101,21 @@ public final class MIBVoltageBootstrapGameTests {
         insert(helper, inA, new ItemStack(miItem("bauxite_dust")));
         Item aluminum = miItem("aluminum_nugget");
         Item silicon = miItem("silicon_dust");
+        ItemStack[] producedSilicon = {ItemStack.EMPTY};
 
+        BlockPos pressPos = new BlockPos(12, 2, 4);
+        helper.setBlock(pressPos, BuiltInRegistries.BLOCK.get(MI.id("electric_compressor")));
+        var press = (ElectricCraftingMachineBlockEntity) helper.getBlockEntity(pressPos);
+        BlockPos pressTurbinePos = pressPos.south(2);
+        helper.setBlock(pressTurbinePos, BuiltInRegistries.BLOCK.get(MI.id("lv_steam_turbine")));
+        var pressTurbine = (GeneratorMachineBlockEntity) helper.getBlockEntity(pressTurbinePos);
+        placeCable(helper, pressTurbinePos, Direction.NORTH, new ItemStack(miItem("tin_cable")), pressPos);
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 700 || helper.getTick() % 100 != 0) return;
+            for (var source : List.of(turbine, pressTurbine)) {
+                source.getInventory().fluidStorage.fluidHandler.fill(new FluidStack(MIFluids.STEAM.asFluid(), 32_000), FluidAction.EXECUTE);
+            }
+        });
         helper.startSequence()
                 .thenExecuteAfter(10, () -> {
                     helper.assertTrue(furnace.isShapeValid(), "Native MI cupronickel furnace did not form");
@@ -114,13 +128,59 @@ public final class MIBVoltageBootstrapGameTests {
                 .thenExecute(() -> {
                     var extracted = out.itemStorage.itemHandler.extractItem(0, 1, false);
                     helper.assertTrue(extracted.is(aluminum) && extracted.getCount() == 1, "First aluminum could not be extracted");
-                    insert(helper, inA, new ItemStack(miItem("quartz_dust")));
-                    insert(helper, inB, new ItemStack(miItem("coke_dust")));
+                    insert(helper, inA, new ItemStack(miItem("quartz_dust"), 4));
+                    insert(helper, inB, new ItemStack(miItem("coke_dust"), 4));
                     fillSteam(helper, turbine, 14_000);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(count(out, silicon) == 1,
-                        "Cupronickel LV furnace has not made first silicon dust from quartz and coke"))
+                .thenWaitUntil(() -> helper.assertTrue(count(out, silicon) == 4, "Four silicon dust for the two batteries"))
+                .thenExecute(() -> {
+                    producedSilicon[0] = extractReal(out, silicon, 4);
+                    insert(helper, inA, new ItemStack(miItem("bauxite_block"), 11));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(count(out, miItem("aluminum_ingot")) == 11,
+                        "Eleven aluminum ingots for the board and casing"))
+                .thenExecute(() -> insert(helper, press.getInventory(), extractReal(out, miItem("aluminum_ingot"), 11)))
+                .thenWaitUntil(() -> helper.assertTrue(count(press.getInventory(), miItem("aluminum_plate")) == 11,
+                        "Press all eleven LV-produced ingots"))
+                .thenExecute(() -> assembleFirstMvHull(helper, extractReal(press.getInventory(), miItem("aluminum_plate"), 11),
+                        producedSilicon[0]))
                 .thenSucceed();
+    }
+
+    private static ItemStack extractReal(MIInventory inv, Item item, int count) {
+        var slots = inv.itemStorage.itemHandler;
+        for (int i = 0; i < slots.getSlots(); i++) {
+            if (slots.getStackInSlot(i).is(item) && slots.getStackInSlot(i).getCount() >= count) {
+                return slots.extractItem(i, count, false);
+            }
+        }
+        throw new AssertionError("Missing actual " + count + " " + item);
+    }
+
+    private static void assembleFirstMvHull(GameTestHelper h, ItemStack plates, ItemStack silicon) {
+        var cable = miItem("electrum_cable");
+        var shell = miItem("battery_alloy_curved_plate");
+        var batteries = new ItemStack[2];
+        for (int i = 0; i < batteries.length; i++) {
+            batteries[i] = craft(h, MI.id("electric_age/battery/silicon_battery_asbl"), miItem("silicon_battery"),
+                    cable, miItem("battery_alloy_plate"), cable, shell, silicon.split(1).getItem(), shell,
+                    shell, silicon.split(1).getItem(), shell);
+        }
+        var board = craft(h, MI.id("electric_age/circuit/craft/electronic_circuit_board_asbl"), miItem("electronic_circuit_board"),
+                cable, plates.split(1).getItem(), cable, plates.split(1).getItem(), miItem("analog_circuit_board"), plates.split(1).getItem(),
+                cable, miItem("redstone_battery"), cable);
+        var analog = miItem("analog_circuit");
+        var diode = miItem("diode");
+        var transistor = miItem("transistor");
+        var circuit = craft(h, MI.id("electric_age/circuit/craft/electronic_circuit_asbl"), miItem("electronic_circuit"),
+                analog, diode, analog, transistor, board.getItem(), transistor, analog, diode, analog);
+        Item[] casingGrid = new Item[9];
+        for (int i = 0; i < casingGrid.length; i++) casingGrid[i] = i == 4 ? miItem("basic_machine_hull") : plates.split(1).getItem();
+        var casing = craft(h, MI.id("electric_age/casing/advanced_machine_casing_asbl"), miItem("advanced_machine_casing"), casingGrid);
+        Item frame = BuiltInRegistries.ITEM.get(MIB.id("structural_frame"));
+        craft(h, MI.id("electric_age/hull/advanced_machine_hull_asbl"), miItem("advanced_machine_hull"), frame, circuit.getItem(), frame,
+                batteries[0].getItem(), casing.getItem(), batteries[1].getItem(), cable, cable, cable);
+        h.assertTrue(plates.isEmpty() && silicon.isEmpty(), "Each intermediate must be allocated once");
     }
 
     /**

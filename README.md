@@ -1,6 +1,6 @@
 # Modern Industrialization: Beyond
 
-[English](README.en.md) · [下载 0.3.3-alpha（JAR）](https://github.com/Yiaex/modern-industrialization-beyond/releases/download/v0.3.3-alpha/modern_industrialization_beyond-0.3.3-alpha.jar) · [版本更新说明](https://github.com/Yiaex/modern-industrialization-beyond/releases)
+[English](README.en.md) · [下载模组](https://github.com/Yiaex/modern-industrialization-beyond/releases)
 
 **Modern Industrialization: Beyond（MIB）** 是 Minecraft 1.21.1 上的 Modern Industrialization（MI）附属模组。用煤和水烧起第一座青铜锅炉，让蒸汽涡轮带动锡缆尽头的研磨机。到了量子时代，水依然是工厂的原料，只是这一次，你要从中提取聚变燃料，为生产 UU 物质的大型电解机供电。
 
@@ -14,7 +14,7 @@
 | EV 至 LuV | 用蒸馏塔和脱硫设备制柴油，把副产硫酸送回铂浸出线。在洁净环境中把高纯硅制成晶圆、光刻出芯片，再生产纳米超导线和多核处理器。 |
 | ZPM 至 ST | 用托卡马克和等离子加工中心制造抗中子合金与聚变控制核心。进入 QT 后可生产普通 UU、浓缩为致密 UU，再用时空合成设备制造时空合金。 |
 
-**0.3.3-alpha 的聚变产线**把电动水泵接到重水分离和氘富集设备。将一部分氘送去离心制氚，剩余的氘与氚一起进入 MI 聚变堆。生成的氦等离子体驱动涡轮，经超导线缆为 QT 电解机供电。一次整线运行使用了预备的启动燃料，中途手动切换了一次氘管路，累计送出 **3 亿 EU**，产出 **2,000 mB 普通 UU**。[本版更新说明](https://github.com/Yiaex/modern-industrialization-beyond/releases/tag/v0.3.3-alpha)
+**0.4.0-alpha 的聚变产线**可以持续从普通水制取燃料。大型离心机配一根可重复使用的流体管和两个锁定的输出仓，每批将 3,000 mB 氘配成供聚变堆使用的 1,000 mB 氘和 1,000 mB 氚。涡轮经超导线缆为 QT 电解机和量子制造中心供电，再经变压器驱动 ST 合成。在外供蒸汽和柴油的一次连续运行中，432 批聚变累计发电 **432 亿 EU**，工厂依次制出普通 UU、致密 UU 和首批 **2 块时空合金板**。
 
 ## 建造与自动化
 
@@ -24,7 +24,7 @@
 
 ## 安装与升级
 
-1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.3.3-alpha 使用 NeoForge **21.1.267**、Modern Industrialization **2.5.13** 验证。
+1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.0-alpha 使用 NeoForge **21.1.267**、Modern Industrialization **2.5.13** 验证。
 2. 安装 Modern Industrialization、GrandPower 和 GuideME，将 **MIB 安装 JAR** 放入 `mods` 目录。联机时客户端与服务端使用同一版 MIB。JEI 和 AE2 按需安装。
 3. 从 **0.2.12-alpha 或更早版本**升级时，先备份存档，并在旧版完成 AE2 工业样板仓中的待处理订单。[AE2 订单迁移说明](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 

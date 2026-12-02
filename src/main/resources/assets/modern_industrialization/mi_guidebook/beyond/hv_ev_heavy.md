@@ -63,3 +63,9 @@ The Large Distillation Tower can turn 2,000 mB crude oil into 500 mB photoresist
 - **EV (T4 — 8,192 EU/t, 1×16 — Strictly Single-Threaded)**:
   - Scale **Large Distillation Tower** to height 7–11 (`tower_height >= 2`) for simultaneous **Photoresist Fluid** & **Carbon Vapor Precursor** cracking.
   - Scale **Industrial Assembly Line** to length 7–11 (`assembly_stations >= 2`) to mass-produce **IV Precision Machine Hulls**, **Cleanroom Filter Modules**, and the **IV Precision Manufacturing Center**!
+
+## The first titanium plate from bauxite
+
+Macerate ten bauxite ore into thirty crushed dust, then macerate the crushed dust again. Feed thirty bauxite dust to an electrolyzer in three lots. Collect twelve aluminum dust and nine tiny titanium dust. Craft the tiny dust into one titanium dust, smelt it in a Kanthal electric blast furnace, cool the hot ingot in a vacuum freezer and press the cooled ingot into a plate.
+
+<Recipe id="modern_industrialization:materials/electrolyzer/bauxite" />

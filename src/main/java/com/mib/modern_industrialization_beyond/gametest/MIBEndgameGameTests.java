@@ -67,7 +67,39 @@ public final class MIBEndgameGameTests {
     public static List<TestFunction> generateEndgame() {
         return List.of(new TestFunction("defaultBatch", MIB.ID + ".qt_to_st_without_injected_power",
                 MIB.id("empty_industrial_line").toString(), Rotation.NONE, 90_000, 0, true, false, 1, 1, false,
-                MIBEndgameGameTests::verifyEndgame));
+                MIBEndgameGameTests::verifyEndgame),
+                new TestFunction("defaultBatch", MIB.ID + ".qt_replication_uses_normal_uu",
+                        MIB.id("empty_large").toString(), Rotation.NONE, 1200, 0, true, false, 1, 1, false,
+                        MIBEndgameGameTests::verifyReplication));
+    }
+
+    private static void verifyReplication(GameTestHelper h) {
+        var id = MIBMachines.LARGE_MATTER_REPLICATOR.block().getId();
+        var origin = new BlockPos(8, 5, 7);
+        var shape = UnifiedStructureRegistry.get(id).getVariant("v2_standard");
+        var machine = MIBOverhaulPhase3GameTests.buildVariantInWorld(h, origin, id, shape, TechTier.QT, TechTier.ZPM, null, null);
+        installQtStarterCasings(h, origin, shape, true);
+        var pos = origin.below();
+        var inlet = quantumHatch(h, pos);
+        var input = fluid(h, pos.west(), true);
+        var out = item(h, pos.east(), false);
+        reform(h, machine, TechTier.QT);
+        var supply = connectTurbines(h, pos, inlet, List.of(8));
+        configure(machine, MIB.id("matter_replication/iron_ingot"), 2_097_152);
+        var draw = new Meter(h, machine, 2_097_152);
+        long budget = 2_097_152L * 40;
+        h.startSequence().thenExecuteAfter(8, () -> {
+            supply.cold();
+            supply.supply(budget);
+            fill(h, input, new FluidStack(NORMAL_UU, 24));
+        }).thenWaitUntil(() -> h.assertTrue(inlet.getEu() > 0, "Supplied QT replication power"))
+                .thenExecuteAfter(8, () -> {
+                    h.assertTrue(draw.paid == 0 && out.getStackInSlot(0).isEmpty(), "24 mB cannot start replication");
+                    fill(h, input, new FluidStack(NORMAL_UU, 1));
+                }).thenWaitUntil(() -> h.assertTrue(count(out, net.minecraft.world.item.Items.IRON_INGOT) == 16,
+                        "Produce sixteen iron ingots from 25 mB of ordinary UU"))
+                .thenIdle(1).thenExecute(() -> h.assertTrue(amount(input, NORMAL_UU) == 0 && draw.paid == budget,
+                        "Replication consumes exactly 25 mB and 83,886,080 EU")).thenSucceed();
     }
 
     private static void verifyEndgame(GameTestHelper h) {

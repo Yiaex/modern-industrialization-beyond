@@ -20,7 +20,9 @@ navigation:
 Dual chamfered 5×5 UU confinement rings stabilized by 4 exterior towers around a transparent central matter-reconstruction chamber.
 
 ## Industrial Role
-High-parallel industrial replication of legal base materials using Dense UU-Matter (all ZPM/QT/ST progression milestones strictly blacklisted!).
+Feed **25 mB of ordinary UU-Matter** and supply 83,886,080 EU to produce 16 iron ingots. Dense UU-Matter serves the quantum manufacturing and spacetime synthesis lines.
+
+<Recipe id="modern_industrialization_beyond:matter_replication/iron_ingot" />
 
 ## Construction & Migration Tip
 Click **3D** in the controller GUI or use an **Industrial Engineering Terminal** to inspect layers, project a 5-state in-world hologram, auto-build from Inventory/Backpacks/AE2, and align any height or asymmetric footprint using the unified anchor solver with 100% permanent process memory preserved.

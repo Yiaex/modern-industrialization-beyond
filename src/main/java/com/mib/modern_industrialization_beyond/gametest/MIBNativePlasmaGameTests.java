@@ -59,28 +59,102 @@ public final class MIBNativePlasmaGameTests {
     private static final long FUSION_WORK_EU = 14_400_000L;
     private static final long TURBINE_GROSS_EU = 100_000_000L;
 
-    private enum Feed { SINGLE_SEEDED_BATCH, DEUTERIUM_TANKS, RAW_WATER }
+    private enum Feed { SINGLE_SEEDED_BATCH, DEUTERIUM_TANKS, RAW_WATER, ENDURANCE }
 
     private MIBNativePlasmaGameTests() {}
 
     @GameTestGenerator
     public static List<TestFunction> nativePlasma() {
-        return List.of(new TestFunction("defaultBatch", MIB.ID + ".native_helium_plasma_fuel_bridge",
+        var suite = new ArrayList<>(List.of(new TestFunction("defaultBatch", MIB.ID + ".native_helium_plasma_fuel_bridge",
                 MIB.id("empty_industrial_line").toString(), Rotation.NONE, 1_850, 0, true, false, 1, 1, false,
                 h -> verify(h, Feed.SINGLE_SEEDED_BATCH)),
                 new TestFunction("defaultBatch", MIB.ID + ".native_plasma_automated_repeat_fuel",
                         MIB.id("empty_industrial_line").toString(), Rotation.NONE, 4_500, 0, true, false, 1, 1, false,
                         h -> verify(h, Feed.DEUTERIUM_TANKS)),
+                pairedFuelRestart(true), pairedFuelRestart(false),
                 new TestFunction("defaultBatch", MIB.ID + ".water_pump_to_deuterium",
                         MIB.id("empty_industrial_line").toString(), Rotation.NONE, 18_000, 0, true, false, 1, 1, false,
                         MIBNativePlasmaGameTests::verifyWaterToDeuterium),
                 new TestFunction("defaultBatch", MIB.ID + ".water_to_native_fusion_to_qt_uu",
                         MIB.id("empty_fusion_plant").toString(), Rotation.NONE, 22_000, 0, true, false, 1, 1, false,
-                        h -> verify(h, Feed.RAW_WATER)));
+                        h -> verify(h, Feed.RAW_WATER))));
+        if (Boolean.getBoolean("mib.endurance")) {
+            suite.add(new TestFunction("endurance", MIB.ID + ".water_to_spacetime_alloy",
+                    "mib_endurance:empty_endurance_plant", Rotation.NONE, 600_000, 0, true, false, 1, 1, false,
+                    h -> verify(h, Feed.ENDURANCE)));
+        }
+        return suite;
+    }
+
+    private static TestFunction pairedFuelRestart(boolean blockDeuterium) {
+        String name = blockDeuterium ? "paired_fuel_blocked_deuterium_reload" : "paired_fuel_blocked_tritium_reload";
+        return new TestFunction("defaultBatch", MIB.ID + "." + name, MIB.id("empty_industrial_line").toString(),
+                Rotation.NONE, 2_500, 0, true, false, 1, 1, false, h -> verifyBlockedOutlet(h, blockDeuterium));
+    }
+
+    private static void verifyBlockedOutlet(GameTestHelper h, boolean blockDeuterium) {
+        var origin = new BlockPos(8, 3, 8);
+        var id = MIBMachines.LARGE_INDUSTRIAL_CENTRIFUGE.block().getId();
+        var machine = MIBOverhaulPhase3GameTests.buildVariantInWorld(h, origin, id,
+                UnifiedStructureRegistry.get(id).getVariant("v2_standard"), TechTier.HV, TechTier.HV, null, null);
+        var deuterium = MIFluids.DEUTERIUM.asFluid();
+        var tritium = MIFluids.TRITIUM.asFluid();
+        var input = MIBZpmPlasmaGameTests.fluid(h, origin.below().west(), true);
+        var direct = MIBZpmPlasmaGameTests.fluid(h, origin.west(), false);
+        var converted = MIBZpmPlasmaGameTests.fluid(h, origin.below().east(), false);
+        var selector = MIBZpmPlasmaGameTests.item(h, origin.east(), true);
+        var power = MIBZpmPlasmaGameTests.energy(h, origin.below());
+        lock(h, origin.west(), deuterium);
+        lock(h, origin.below().east(), tritium);
+        machine.unlink();
+        machine.tick();
+        h.assertTrue(machine.isShapeValid(), "Two dedicated isotope outlets and one selector hatch must form");
+        var recipe = MIB.id("centrifuge/paired_fusion_fuel");
+        MIBZpmPlasmaGameTests.configure(machine, recipe, 256);
+        var blockedPos = blockDeuterium ? origin.west() : origin.below().east();
+        var blocked = blockDeuterium ? direct : converted;
+        var isotope = blockDeuterium ? deuterium : tritium;
+        var tank = ((FluidHatch) h.getBlockEntity(blockedPos)).getInventory().getFluidStacks().getFirst();
+        int capacity = blocked.getTankCapacity(0);
+        h.startSequence().thenExecuteAfter(8, () -> {
+                    MIBZpmPlasmaGameTests.fill(h, input, new FluidStack(deuterium, 9_000));
+                    selector.insertItem(0, stack(MI.id("fluid_pipe")), false);
+                    power.insertEu(276_480, Simulation.ACT);
+                })
+                .thenWaitUntil(() -> h.assertTrue(machine.getProcessingEngine().getActiveBatch() != null,
+                        "First complete feed dose must start"))
+                .thenExecute(() -> {
+                    tank.setKey(FluidVariant.of(isotope));
+                    tank.setAmount(capacity);
+                })
+                .thenExecuteAfter(400, () -> {
+                    h.assertTrue(amount(blocked, isotope) == capacity, "Blocked outlet cannot accept fluid");
+                    var level = h.getLevel();
+                    var pos = machine.getBlockPos();
+                    var saved = machine.saveWithFullMetadata(level.registryAccess());
+                    var restored = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(
+                            pos, machine.getBlockState(), saved, level.registryAccess());
+                    h.assertTrue(restored instanceof BeyondMultiblockBlockEntity, "Reload saved centrifuge");
+                    level.removeBlockEntity(pos);
+                    level.setBlockEntity(restored);
+                    h.assertTrue(blocked.drain(new FluidStack(isotope, capacity), IFluidHandler.FluidAction.EXECUTE)
+                            .getAmount() == capacity, "Remove exactly the initial obstruction after reload");
+                })
+                .thenWaitUntil(() -> h.assertTrue(amount(direct, deuterium) == 3_000 && amount(converted, tritium) == 3_000,
+                        "Await both reserved outputs from all three doses"))
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    BeyondMultiblockBlockEntity restored = h.getBlockEntity(origin);
+                    h.assertTrue(restored != machine && restored.getMemoryDatabase().getEntry(recipe).orElseThrow()
+                                    .totalOperationsCompleted() == 3 && amount(input, deuterium) == 0
+                                    && amount(direct, deuterium) == 3_000 && amount(converted, tritium) == 3_000
+                                    && selector.getStackInSlot(0).getCount() == 1 && power.getEu() == 0,
+                            "Reload must preserve all three doses, both products, the pipe and the energy balance");
+                }).thenSucceed();
     }
 
     private static void verify(GameTestHelper h, Feed feed) {
-        boolean waterFed = feed == Feed.RAW_WATER;
+        boolean waterFed = feed == Feed.RAW_WATER || feed == Feed.ENDURANCE;
         var origin = new BlockPos(15, 4, 1);
         var id = MI.id("fusion_reactor");
         var shape = UnifiedStructureRegistry.get(id).defaultVariant();
@@ -162,14 +236,14 @@ public final class MIBNativePlasmaGameTests {
         setExtraction(h, plasmaPos.east(), Direction.WEST, plasma);
         if (feed != Feed.SINGLE_SEEDED_BATCH) {
             verifyAutomaticFeed(h, origin, d, t, gas, plasmaOutput, turbineFuel, qtPower, reactorPower,
-                    diesel, evRoute, fluidPipe, ev, load, qtRail);
+                    diesel, evRoute, fluidPipe, ev, load, qtRail, feed == Feed.ENDURANCE);
             return;
         }
         var fuel = MIFluids.DIESEL.asFluid();
         var dieselTank = diesel.fuel().fluidStorage.fluidHandler;
         long[] peak = {0};
         long[] prior = {0};
-        h.onEachTick(() -> {
+        h.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
             long now = qtPower.getEu();
             peak[0] = Math.max(peak[0], now - prior[0]);
             prior[0] = now;
@@ -216,7 +290,7 @@ public final class MIBNativePlasmaGameTests {
             EnergyComponent qtPower,
             EnergyComponent reactorPower,
             MIBEvPowerGameTests.NativeEvGenerator diesel, List<BlockPos> evRoute, ItemStack fluidPipe, ItemStack ev,
-            QtLoad load, List<BlockPos> qtRail) {
+            QtLoad load, List<BlockPos> qtRail, boolean endurance) {
         var deuterium = MIFluids.DEUTERIUM.asFluid();
         var tritium = MIFluids.TRITIUM.asFluid();
         var plasma = MIFluids.HELIUM_PLASMA.asFluid();
@@ -241,10 +315,17 @@ public final class MIBNativePlasmaGameTests {
         var rotorInput = MIBZpmPlasmaGameTests.fluid(h, rotorIn, true);
         var rotorOutput = MIBZpmPlasmaGameTests.fluid(h, rotorOut, false);
         lock(h, rotorOut, tritium);
+        var bypassOut = rotorPos.west();
+        if (load != null) {
+            MIBZpmPlasmaGameTests.fluid(h, bypassOut, false);
+            lock(h, bypassOut, deuterium);
+            var selector = MIBZpmPlasmaGameTests.item(h, rotorPos.east(), true);
+            h.assertTrue(selector.insertItem(0, fluidPipe.copyWithCount(1), false).isEmpty(), "Fit the reusable routing pipe");
+        }
         centrifuge.unlink();
         centrifuge.tick();
         h.assertTrue(centrifuge.isShapeValid(), "The piped HV isotope centrifuge must really form");
-        MIBZpmPlasmaGameTests.configure(centrifuge, MIB.id("centrifuge/industrial_tritium_separation"), 256);
+        MIBZpmPlasmaGameTests.configure(centrifuge, MIB.id(load == null ? "centrifuge/industrial_tritium_separation" : "centrifuge/paired_fusion_fuel"), 256);
         var rotorDraw = new MIBZpmPlasmaGameTests.Draw(h, centrifuge, 256);
         var rotorDiesel = MIBEvPowerGameTests.buildNativeEvGenerator(h, new BlockPos(39, 2, 2));
         var rotorRail = new ArrayList<BlockPos>();
@@ -256,8 +337,7 @@ public final class MIBNativePlasmaGameTests {
         MIBEvPowerGameTests.usePipeItem(h, rotorIn, Direction.WEST, fluidPipe);
         var rotorEndpoint = rotorIn.west();
         if (load == null) setExtraction(h, rotorEndpoint, Direction.WEST, deuterium);
-        setEndpoint(h, rotorEndpoint, Direction.EAST, deuterium,
-                load == null ? PipeEndpointType.BLOCK_IN : PipeEndpointType.BLOCK_OUT);
+        setEndpoint(h, rotorEndpoint, Direction.EAST, deuterium, PipeEndpointType.BLOCK_IN);
 
         // Independent return pipe below the floor, so neither input branch can accept the wrong isotope.
         MIBEvPowerGameTests.usePipeItem(h, rotorOut, Direction.DOWN, fluidPipe);
@@ -277,9 +357,9 @@ public final class MIBNativePlasmaGameTests {
         var rotorDieselTank = rotorDiesel.fuel().fluidStorage.fluidHandler;
         if (load != null) {
             setExtraction(h, rotorOut.below(), Direction.UP, tritium);
-            verifyIntegratedPlant(h, origin, rotorEndpoint, ringEndpoint, d, t, rotorInput, rotorOutput, gas,
+            verifyIntegratedPlant(h, bypassOut, rotorEndpoint, ringEndpoint, d, t, rotorInput, rotorOutput, gas,
                     plasmaOutput, turbineFuel, qtPower, reactorPower, rotorPower, diesel, rotorDiesel,
-                    evRoute, rotorRail, qtRail, rotorDraw, load, fluidPipe);
+                    evRoute, rotorRail, qtRail, rotorDraw, load, fluidPipe, endurance);
             return;
         }
         long[] delivered = {0};
@@ -288,7 +368,7 @@ public final class MIBNativePlasmaGameTests {
         long[] primed = {-1};
         long loadRate = 32_768;
         long grossExpected = 3 * TURBINE_GROSS_EU;
-        h.onEachTick(() -> {
+        h.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
             if (primed[0] == -1 && qtPower.getEu() >= 4_000_000) primed[0] = h.getTick();
             if (primed[0] >= 0) {
                 var accepted = qtPower.consumeEu(loadRate, Simulation.ACT);
@@ -348,7 +428,7 @@ public final class MIBNativePlasmaGameTests {
     private record WaterPlant(GameTestSequence sequence, BlockPos outlet, IFluidHandler output, Runnable verifyLedger) {}
 
     private static void verifyWaterToDeuterium(GameTestHelper h) {
-        var plant = setupWaterToDeuterium(h, BlockPos.ZERO, 9);
+        var plant = setupWaterToDeuterium(h, BlockPos.ZERO, 9, false);
         plant.sequence.thenWaitUntil(() -> h.assertTrue(amount(plant.output, MIFluids.DEUTERIUM.asFluid()) == 9_000,
                         "Exact recipe lock must turn the first 9,000 mB of captured heavy water into 9,000 mB deuterium"))
                 .thenExecute(plant.verifyLedger)
@@ -356,7 +436,7 @@ public final class MIBNativePlasmaGameTests {
     }
 
     /** One cold electric pump and two prepared large machines; never seeds an intermediate fluid. */
-    private static WaterPlant setupWaterToDeuterium(GameTestHelper h, BlockPos offset, int width) {
+    private static WaterPlant setupWaterToDeuterium(GameTestHelper h, BlockPos offset, int width, boolean endurance) {
         var steam = MIFluids.STEAM.asFluid();
         var diesel = MIFluids.DIESEL.asFluid();
         var heavyWater = MIFluids.HEAVY_WATER.asFluid();
@@ -413,12 +493,12 @@ public final class MIBNativePlasmaGameTests {
                 "The stock-recipe centrifuge and industrial electrolyzer must be formed");
         var separationId = MI.id("materials/centrifuge/heavy_water");
         var enrichmentId = MIB.id("electrolyzer/industrial_deuterium_enrichment");
-        MIBZpmPlasmaGameTests.configure(separator, separationId, 2_048);
+        MIBZpmPlasmaGameTests.configure(separator, separationId, endurance ? 16_384 : 2_048);
         MIBZpmPlasmaGameTests.configure(enrichment, enrichmentId, 2_304);
         separator.getUserConfig().setMaxParallelLimit(64);
         enrichment.getUserConfig().setMaxParallelLimit(width);
-        separator.getUserConfig().setEnabled(false);
-        enrichment.getUserConfig().setEnabled(false);
+        separator.getUserConfig().setEnabled(endurance);
+        enrichment.getUserConfig().setEnabled(endurance);
 
         var ev = stack(MI.id("annealed_copper_cable"));
         var rotorGenerator = MIBEvPowerGameTests.buildNativeEvGenerator(h, offset.offset(12, 2, 2));
@@ -444,11 +524,41 @@ public final class MIBNativePlasmaGameTests {
         setExtraction(h, rotorOut.north(), Direction.SOUTH, heavyWater);
         setEndpoint(h, electroIn.north(), Direction.SOUTH, heavyWater, PipeEndpointType.BLOCK_IN);
 
+        if (endurance) {
+            var steamFeed = FusionEndurance.supply(h, steamInput, steam, 500_000);
+            var separatorFuel = FusionEndurance.supply(h, rotorFuel, diesel, 3_110_400);
+            var enrichmentFuel = FusionEndurance.supply(h, electroFuel, diesel, 66_356);
+            // Each accepted stroke produces 16 buckets. Stop pumping at 4,050 strokes.
+            boolean[] stopped = {false};
+            h.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
+                if (stopped[0] || h.getTick() % 10 != 0) return;
+                var memory = separator.getMemoryDatabase().getEntry(separationId);
+                long recipes = memory.map(m -> m.totalOperationsCompleted()).orElse(0L);
+                var active = separator.getProcessingEngine().getActiveBatch();
+                if (active != null) recipes += active.getBatchParallel();
+                long total = recipes * 1_000L + amount(water, Fluids.WATER) + amount(pumpWater, Fluids.WATER) + pipeFluid(h, waterRoute);
+                if (total >= 64_800_000L) {
+                    h.assertTrue(total == 64_800_000L, "Endurance feedwater ledger: " + total);
+                    for (var source : sources) h.setBlock(source, Blocks.STONE);
+                    stopped[0] = true;
+                }
+            });
+            return new WaterPlant(h.startSequence(), electroOut, result, () -> {
+                long waterOps = separator.getMemoryDatabase().getEntry(separationId).orElseThrow().totalOperationsCompleted();
+                long enriched = enrichment.getMemoryDatabase().getEntry(enrichmentId).orElseThrow().totalOperationsCompleted();
+                h.assertTrue(stopped[0] && waterOps == 64_800 && enriched == 1_296 && amount(pumpWater, Fluids.WATER) == 0
+                                && amount(water, Fluids.WATER) == 0 && amount(separated, heavyWater) == 0
+                                && amount(enrichedInput, heavyWater) == 0 && pipeFluid(h, waterRoute) + pipeFluid(h, heavyRoute) == 0,
+                        "All pump strokes must be accounted for through enriched deuterium");
+                MIB.LOGGER.info("Endurance intake: {} water, {} heavy water converted; steam drawn {}, diesel drawn {} + {} mB",
+                        waterOps * 1000, enriched * 1000, steamFeed.consumed(), separatorFuel.consumed(), enrichmentFuel.consumed());
+            });
+        }
         long[] firstWater = {-1};
         int[] widest = {0};
         var separationDraw = new MIBZpmPlasmaGameTests.Draw(h, separator, 2_048);
         var enrichmentDraw = new MIBZpmPlasmaGameTests.Draw(h, enrichment, 2_304);
-        h.onEachTick(() -> {
+        h.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
             if (firstWater[0] < 0 && amount(water, Fluids.WATER) > 0) firstWater[0] = h.getTick();
             var batch = separator.getProcessingEngine().getActiveBatch();
             if (batch != null) widest[0] = Math.max(widest[0], batch.getBatchParallel());
@@ -526,13 +636,13 @@ public final class MIBNativePlasmaGameTests {
         return new QtLoad(machine, catalyst, output, new MIBZpmPlasmaGameTests.Draw(h, machine, 1_048_576));
     }
 
-    /** Commission the deuterium split by reversing two MI pipe endpoints; no intermediate or downstream EU is injected. */
-    private static void verifyIntegratedPlant(GameTestHelper h, BlockPos origin, BlockPos rotorEndpoint, BlockPos ringEndpoint,
+    /** Supply both reactor inputs from individually locked centrifuge output hatches. */
+    private static void verifyIntegratedPlant(GameTestHelper h, BlockPos bypassOut, BlockPos rotorEndpoint, BlockPos ringEndpoint,
             IFluidHandler d, IFluidHandler t, IFluidHandler rotorInput, IFluidHandler rotorOutput, IFluidHandler gas,
             IFluidHandler plasmaOutput, IFluidHandler turbineFuel, EnergyComponent qtPower, EnergyComponent reactorPower,
             EnergyComponent rotorPower, MIBEvPowerGameTests.NativeEvGenerator ringDiesel,
             MIBEvPowerGameTests.NativeEvGenerator rotorDiesel, List<BlockPos> evRoute, List<BlockPos> rotorRail,
-            List<BlockPos> qtRail, MIBZpmPlasmaGameTests.Draw rotorDraw, QtLoad load, ItemStack fluidPipe) {
+            List<BlockPos> qtRail, MIBZpmPlasmaGameTests.Draw rotorDraw, QtLoad load, ItemStack fluidPipe, boolean endurance) {
         var deuterium = MIFluids.DEUTERIUM.asFluid();
         var tritium = MIFluids.TRITIUM.asFluid();
         var plasma = MIFluids.HELIUM_PLASMA.asFluid();
@@ -541,7 +651,7 @@ public final class MIBNativePlasmaGameTests {
         var uu = MIFluids.UU_MATTER.asFluid();
         var ringFuel = ringDiesel.fuel().fluidStorage.fluidHandler;
         var rotorFuel = rotorDiesel.fuel().fluidStorage.fluidHandler;
-        var water = setupWaterToDeuterium(h, new BlockPos(0, 0, 24), 3);
+        var water = setupWaterToDeuterium(h, new BlockPos(0, 0, 24), 3, endurance);
         var electroOut = water.outlet;
         var isotopeRail = new ArrayList<BlockPos>();
         pipe(h, electroOut, Direction.DOWN, fluidPipe, isotopeRail);
@@ -551,32 +661,47 @@ public final class MIBNativePlasmaGameTests {
         extend(h, branch, rotorEndpoint.below(), Direction.EAST, fluidPipe, isotopeRail);
         pipe(h, rotorEndpoint.below(), Direction.UP, fluidPipe, isotopeRail);
 
-        // Stay two columns away from the independent tritium return pipe at (15,1,1).
-        extend(h, branch, new BlockPos(12, 1, 7), Direction.WEST, fluidPipe, isotopeRail);
-        extend(h, new BlockPos(12, 1, 7), new BlockPos(12, 1, 0), Direction.NORTH, fluidPipe, isotopeRail);
-        extend(h, new BlockPos(12, 1, 0), new BlockPos(12, 7, 0), Direction.UP, fluidPipe, isotopeRail);
-        extend(h, new BlockPos(12, 7, 0), new BlockPos(origin.getX(), 7, 0), Direction.EAST, fluidPipe, isotopeRail);
-        pipe(h, new BlockPos(origin.getX(), 7, 0), Direction.SOUTH, fluidPipe, isotopeRail);
+        // Keep the reserved deuterium above the centrifuge feed and tritium return.
+        pipe(h, bypassOut, Direction.NORTH, fluidPipe, isotopeRail);
+        var high = bypassOut.north().above(5);
+        extend(h, bypassOut.north(), high, Direction.UP, fluidPipe, isotopeRail);
+        var turn = new BlockPos(high.getX(), high.getY(), ringEndpoint.getZ());
+        extend(h, high, turn, Direction.NORTH, fluidPipe, isotopeRail);
+        extend(h, turn, ringEndpoint.above(2), Direction.WEST, fluidPipe, isotopeRail);
+        extend(h, ringEndpoint.above(2), ringEndpoint.above(), Direction.DOWN, fluidPipe, isotopeRail);
         isotopeRail.add(ringEndpoint);
-        // As with an in-game wrench, explicitly join the tee and the separately placed hatch stub.
-        joinFluidPipes(h, branch, Direction.WEST);
         joinFluidPipes(h, ringEndpoint, Direction.UP);
+        setExtraction(h, bypassOut.north(), Direction.SOUTH, deuterium);
         setExtraction(h, electroOut.below(), Direction.UP, deuterium);
 
         var singularity = stack(MI.id("singularity"));
         h.assertTrue(load.catalyst.insertItem(0, singularity, false).isEmpty(),
                 "The real QT electrolyzer catalyst must be accepted");
 
+        if (endurance) {
+            var ringSupply = FusionEndurance.supply(h, ringFuel, diesel, 7_776_000);
+            var rotorSupply = FusionEndurance.supply(h, rotorFuel, diesel, 49_767);
+            FusionEndurance.run(h, water.sequence, load.machine, load.catalyst, load.output, load.draw,
+                    qtPower, qtRail, gas, () -> {
+                        water.verifyLedger.run();
+                        h.assertTrue(amount(water.output, deuterium) + amount(d, deuterium) + amount(t, tritium)
+                                        + amount(rotorInput, deuterium) + amount(rotorOutput, tritium)
+                                        + amount(plasmaOutput, plasma) + amount(turbineFuel, plasma) + pipeFluid(h, isotopeRail) == 0,
+                                "No intermediate isotope left after the final pulse");
+                        MIB.LOGGER.info("Endurance isotope/MI reactor diesel drawn {} + {} mB", rotorSupply.consumed(), ringSupply.consumed());
+                    });
+            return;
+        }
         final long gross = 3 * TURBINE_GROSS_EU;
         final long qtWork = 2 * 104_857_600L;
+        h.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
+            if (load.draw.paid <= TURBINE_GROSS_EU) {
+                h.assertTrue(amount(load.output, uu) == 0, "One fusion pulse cannot pay for a UU batch");
+            }
+        });
         // The upstream setup creates the shared sequence and proves the raw-water and heavy-water account.
-        water.sequence.thenWaitUntil(() -> h.assertTrue(amount(d, deuterium) == 3_000 && amount(rotorInput, deuterium) == 0,
-                        "Await first three deuterium doses piped to the ring (no tritium yet): " + amount(d, deuterium)))
-                .thenExecute(() -> {
-                    h.assertTrue(amount(t, tritium) == 0 && qtPower.getEu() == 0 && load.draw.paid == 0,
-                            "The reactor and the QT electrolyzer must still be cold");
-                    setEndpoint(h, ringEndpoint, Direction.DOWN, deuterium, PipeEndpointType.BLOCK_OUT);
-                    setEndpoint(h, rotorEndpoint, Direction.EAST, deuterium, PipeEndpointType.BLOCK_IN);
+        water.sequence.thenExecute(() -> {
+                    h.assertTrue(qtPower.getEu() == 0 && load.draw.paid == 0, "Cold QT load");
                     MIBZpmPlasmaGameTests.fill(h, ringFuel, new FluidStack(diesel, 54_000));
                     MIBZpmPlasmaGameTests.fill(h, rotorFuel, new FluidStack(diesel, 346));
                 })
@@ -693,7 +818,7 @@ public final class MIBNativePlasmaGameTests {
         if (!positions.contains(pipe)) positions.add(pipe);
     }
 
-    private static long rail(GameTestHelper h, List<BlockPos> positions) {
+    static long rail(GameTestHelper h, List<BlockPos> positions) {
         long total = 0;
         for (var p : positions) {
             var be = (PipeBlockEntity) h.getBlockEntity(p);
@@ -703,7 +828,7 @@ public final class MIBNativePlasmaGameTests {
         return total;
     }
 
-    private static int amount(IFluidHandler h, Fluid fluid) {
+    static int amount(IFluidHandler h, Fluid fluid) {
         int total = 0;
         for (int tank = 0; tank < h.getTanks(); tank++) {
             var s = h.getFluidInTank(tank);

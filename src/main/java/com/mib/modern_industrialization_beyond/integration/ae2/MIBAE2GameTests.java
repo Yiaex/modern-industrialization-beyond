@@ -71,6 +71,7 @@ public final class MIBAE2GameTests {
                 test("phase4_ae2_cancel_no_duplication_or_loss", MIBAE2GameTests::verifyCancelNoDuplicationOrLoss),
                 test("ae2_queued_recipe_epoch_survives_reload", MIBAE2GameTests::verifyQueuedRecipeEpoch),
                 test("ae2_legacy_queued_escrow_is_refundable", MIBAE2GameTests::verifyLegacyQueuedEscrow),
+                test("ae2_refund_stays_on_original_network", MIBAE2GameTests::verifyRewiredRefund),
                 test("ae2_durable_refund_rejects_wrong_hatch", MIBAE2GameTests::verifyRefundEscrowOwnership),
                 test("ae2_stock_maintain_aggregate_shortage", MIBAE2GameTests::verifyStockAggregateShortage),
                 test("ae2_stock_maintain_compensates_short_modulate", MIBAE2GameTests::verifyStockCompensation),
@@ -537,6 +538,55 @@ public final class MIBAE2GameTests {
                     "Nine rejected named items and 1,500 mB must survive buffer save/load");
             helper.succeed();
         });
+    }
+
+    private static void verifyRewiredRefund(GameTestHelper h) {
+        var hp = new BlockPos(2, 3, 2);
+        var ap = new BlockPos(5, 3, 2);
+        var bp = new BlockPos(9, 3, 2);
+        h.setBlock(hp, MIBAE2Hatches.MV_ME_PATTERN_HATCH.block().get());
+        MEPatternHatchBlockEntity hatch = h.getBlockEntity(hp);
+        for (var p : List.of(ap, bp)) {
+            h.setBlock(p, AEBlocks.DRIVE.block());
+            DriveBlockEntity drive = h.getBlockEntity(p);
+            drive.getInternalInventory().setItemDirect(0, AEItems.FLUID_CELL_64K.stack());
+            h.setBlock(p.above(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        }
+        DriveBlockEntity a = h.getBlockEntity(ap);
+        DriveBlockEntity b = h.getBlockEntity(bp);
+        var water = AEFluidKey.of(Fluids.WATER);
+        var source = IActionSource.ofMachine(hatch);
+        var link = new appeng.api.networking.IGridConnection[1];
+        long[] initial = {0};
+        h.startSequence().thenExecuteAfter(8, () -> {
+                    link[0] = appeng.api.networking.GridHelper.createConnection(hatch.getMainNode().getNode(), a.getMainNode().getNode());
+                }).thenWaitUntil(() -> h.assertTrue(hatch.isNetworkOnline(), "Boot original ME network"))
+                .thenExecute(() -> {
+                    var storage = a.getMainNode().getGrid().getStorageService().getInventory();
+                    initial[0] = storage.insert(water, Long.MAX_VALUE / 2, Actionable.MODULATE, source);
+                    h.assertTrue(initial[0] >= 6_000, "Fill original disk");
+                    var pool = new IsolatedInputPool();
+                    pool.depositFluid(FluidVariant.of(Fluids.WATER), 6_000);
+                    hatch.refundUnconsumedInputs(pool);
+                    h.assertTrue(hatch.getPendingReturnFluidMb() == 6_000, "Source drive full");
+                    var id = hatch.returnIdentity();
+                    var saved = hatch.saveWithoutMetadata(h.getLevel().registryAccess());
+                    h.assertTrue(saved.toString().contains("mib_ae2_refund_grid") && hatch.returnIdentity().equals(id),
+                            "Network anchor and hatch identity are saved");
+                    link[0].destroy();
+                    link[0] = appeng.api.networking.GridHelper.createConnection(hatch.getMainNode().getNode(), b.getMainNode().getNode());
+                }).thenExecuteAfter(45, () -> {
+                    h.assertTrue(hatch.getGrid() == b.getMainNode().getGrid() && hatch.getMainNode().isActive()
+                                    && !hatch.isNetworkOnline() && hatch.getPendingReturnFluidMb() == 6_000
+                                    && b.getMainNode().getGrid().getStorageService().getInventory().getAvailableStacks().get(water) == 0,
+                            "Powered replacement network must not receive the original network's fluid");
+                    link[0].destroy();
+                    link[0] = appeng.api.networking.GridHelper.createConnection(hatch.getMainNode().getNode(), a.getMainNode().getNode());
+                    h.assertTrue(a.getMainNode().getGrid().getStorageService().getInventory().extract(water, 6_000,
+                            Actionable.MODULATE, source) == 6_000, "Make room in original drive");
+                }).thenWaitUntil(() -> h.assertTrue(hatch.isNetworkOnline() && hatch.getPendingReturnFluidMb() == 0
+                                && a.getMainNode().getGrid().getStorageService().getInventory().getAvailableStacks().get(water) == initial[0],
+                        "Original network receives its 6,000 mB exactly once")).thenSucceed();
     }
 
     private static void verifyRemovedHatchFluidRecovery(GameTestHelper helper) {

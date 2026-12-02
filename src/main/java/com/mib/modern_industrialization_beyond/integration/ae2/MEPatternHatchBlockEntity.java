@@ -78,6 +78,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     private final int queueBufferCapacity;
 
     private final AppEngInternalInventory patternInventory;
+    @Nullable private ReturnGridAnchor refundGrid;
     private final PendingMEReturnBuffer returnBuffer = new PendingMEReturnBuffer();
     private final StockMaintainController stockMaintain = new StockMaintainController();
 
@@ -129,6 +130,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
                 patternInventory.writeToNBT(tag, "mib_ae2_patterns", registries);
                 tag.putIntArray("mib_ae2_disabled_slots", disabledSlots.stream().mapToInt(Integer::intValue).toArray());
                 tag.put("mib_ae2_return_buffer", returnBuffer.toNbt(registries));
+                if (refundGrid != null) tag.put("mib_ae2_refund_grid", refundGrid.save());
                 tag.put("mib_ae2_stock_maintain", stockMaintain.toNbt(registries));
                 CompoundTag nodeTag = new CompoundTag();
                 mainNode.saveToNBT(nodeTag);
@@ -147,6 +149,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
                         }
                     }
                 }
+                refundGrid = ReturnGridAnchor.load(tag.getCompound("mib_ae2_refund_grid"));
                 if (tag.contains("mib_ae2_return_buffer")) {
                     returnBuffer.loadNbt(tag.getCompound("mib_ae2_return_buffer"), registries);
                 }
@@ -288,7 +291,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     public void forceRefreshAndFlush() {
         refreshPatterns();
         if (mainNode.isActive() && mainNode.getGrid() != null && !returnBuffer.isEmpty()) {
-            returnBuffer.flushToGrid(mainNode.getGrid(), actionSource);
+            flushReturns(mainNode.getGrid());
         }
         setChanged();
     }
@@ -394,10 +397,10 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (mainNode.isActive()) {
             IGrid grid = mainNode.getGrid();
             if (grid != null) {
-                if (!returnBuffer.isEmpty() && returnBuffer.flushToGrid(grid, actionSource)) {
+                if (!returnBuffer.isEmpty() && flushReturns(grid)) {
                     setChanged();
                 }
-                if (boundController != null && level instanceof ServerLevel serverLevel
+                if (permitsRefundNetwork(grid) && boundController != null && level instanceof ServerLevel serverLevel
                         && stockMaintain.getActiveRuleCount() > 0 && stockMaintain.shouldPollThisTick()) {
                     if (stockMaintain.pollAndSchedule(serverLevel, boundController, grid, actionSource, worldPosition) > 0) {
                         boundController.setChanged();
@@ -412,7 +415,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
         if (mainNode.isActive()) {
             IGrid grid = mainNode.getGrid();
             if (grid != null && !returnBuffer.isEmpty()) {
-                if (returnBuffer.flushToGrid(grid, actionSource)) {
+                if (flushReturns(grid)) {
                     setChanged();
                 }
                 if (!returnBuffer.isEmpty()) {
@@ -474,7 +477,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
 
     @Override
     public boolean isNetworkOnline() {
-        return mainNode.isActive();
+        return mainNode.isActive() && permitsRefundNetwork(mainNode.getGrid());
     }
 
     @Override
@@ -525,7 +528,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     public void enqueueReturnOutputs(PendingOutputBuffer completedOutputs) {
         returnBuffer.absorbFromOutputBuffer(completedOutputs);
         if (mainNode.isActive() && mainNode.getGrid() != null) {
-            returnBuffer.flushToGrid(mainNode.getGrid(), actionSource);
+            flushReturns(mainNode.getGrid());
         }
         mainNode.ifPresent((grid, node) -> grid.getTickManager().alertDevice(node));
         setChanged();
@@ -533,12 +536,27 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
 
     @Override
     public void refundUnconsumedInputs(IsolatedInputPool unconsumedInputs) {
+        // Bind a remainder while the source is identifiable. Legacy, unbound returns retain their saved semantics.
+        if (refundGrid == null && mainNode.isActive() && !unconsumedInputs.isEmpty()) {
+            refundGrid = ReturnGridAnchor.capture(mainNode.getGrid(), this);
+        }
         returnBuffer.absorbUnconsumedInputs(unconsumedInputs);
         if (mainNode.isActive() && mainNode.getGrid() != null) {
-            returnBuffer.flushToGrid(mainNode.getGrid(), actionSource);
+            flushReturns(mainNode.getGrid());
         }
         mainNode.ifPresent((grid, node) -> grid.getTickManager().alertDevice(node));
         setChanged();
+    }
+
+    private boolean permitsRefundNetwork(@Nullable IGrid grid) {
+        return refundGrid == null || (level instanceof ServerLevel server && refundGrid.matches(server, grid));
+    }
+
+    private boolean flushReturns(@Nullable IGrid grid) {
+        if (!permitsRefundNetwork(grid)) return false;
+        boolean progressed = returnBuffer.flushToGrid(grid, actionSource);
+        if (returnBuffer.isEmpty()) refundGrid = null;
+        return progressed;
     }
 
     @Override
@@ -590,7 +608,7 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
 
     @Override
     public boolean isBusy() {
-        if (boundController == null || !boundController.isShapeValid()) {
+        if (boundController == null || !boundController.isShapeValid() || !permitsRefundNetwork(mainNode.getGrid())) {
             return true;
         }
         return boundController.getThreadScheduler().getTotalQueuedOperations() >= computeTotalQueueCapacity();
@@ -704,11 +722,12 @@ public class MEPatternHatchBlockEntity extends HatchBlockEntity
     @Override
     public TickRateModulation tickingRequest(IGridNode node, int ticksSinceLastCall) {
         if (!returnBuffer.isEmpty()) {
-            boolean progressed = returnBuffer.flushToGrid(node.getGrid(), actionSource);
+            boolean progressed = flushReturns(node.getGrid());
             if (progressed) {
                 setChanged();
             }
-            return returnBuffer.isEmpty() ? TickRateModulation.SLEEP : TickRateModulation.URGENT;
+            return returnBuffer.isEmpty() ? TickRateModulation.SLEEP
+                    : progressed ? TickRateModulation.URGENT : TickRateModulation.SLOWER;
         }
         return TickRateModulation.SLEEP;
     }

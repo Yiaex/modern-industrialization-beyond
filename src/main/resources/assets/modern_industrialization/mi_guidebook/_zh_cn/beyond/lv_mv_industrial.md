@@ -53,3 +53,10 @@ MV 大型机器为单线程、每线程最多 4 并行。优先建下列三座�
 <Recipe id="modern_industrialization_beyond:assembler/precision_servo_assembly" />
 <Recipe id="modern_industrialization_beyond:compressor/high_density_alloy_billet" />
 <Recipe id="modern_industrialization:electric_age/hull/turbo_machine_hull_asbl" />
+
+## 首个 MV 机器框架的铝和硅
+
+预留 11 块铝板和 4 份硅粉。用 8 块铝板围住基础机器框架，做出进阶机器外壳；另外 3 块铝板用于电子电路板。每块硅电池用 2 份硅粉，共做两块。用二极管、晶体管与模拟电路完成电子电路，再将它与两块电池、结构框架和琥珀金线缆装到外壳上。
+
+<Recipe id="modern_industrialization:electric_age/circuit/craft/electronic_circuit_board_asbl" />
+<Recipe id="modern_industrialization:electric_age/battery/silicon_battery_asbl" />

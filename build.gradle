@@ -90,8 +90,9 @@ neoForge {
 
         gameTestServer {
             type = 'gameTestServer'
+            systemProperty 'mib.endurance', providers.gradleProperty('mib_endurance').getOrElse('false')
             gameDirectory = project.file('build/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('mib_endurance').getOrElse('false').toBoolean() ? 'mib_endurance' : project.mod_id
         }
 
         data {

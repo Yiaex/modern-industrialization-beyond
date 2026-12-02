@@ -53,3 +53,10 @@ One **64 EU/t** batch in the Large Industrial Assembler (assembly precision ≥ 
 <Recipe id="modern_industrialization_beyond:assembler/precision_servo_assembly" />
 <Recipe id="modern_industrialization_beyond:compressor/high_density_alloy_billet" />
 <Recipe id="modern_industrialization:electric_age/hull/turbo_machine_hull_asbl" />
+
+## Budget for the first MV hull
+
+Reserve eleven aluminum plates and four silicon dust. Eight plates surround a Basic Machine Hull to form the advanced casing. The other three plates go into the Electronic Circuit Board. Use two silicon dust for each of the two Silicon Batteries. Finish the Electronic Circuit with diodes, transistors and analog circuits, then fit it and the batteries to the casing with the structural frames and electrum cables.
+
+<Recipe id="modern_industrialization:electric_age/circuit/craft/electronic_circuit_board_asbl" />
+<Recipe id="modern_industrialization:electric_age/battery/silicon_battery_asbl" />
