@@ -17,9 +17,11 @@ navigation:
 | IV | Precision Overclock | 4,096 |
 | LuV | Nano Overclock | 32,768 |
 | ZPM | Plasma Overclock | 262,144 |
-| QT and ST | Quantum | 16,777,216 |
+| QT and ST | Quantum | 2,048,000,000 |
 
-Identical upgrades stack. Turn the previous upgrade into the next one in the precision manufacturing center, nano manufacturing center and plasma processing center respectively. Assemble the final Quantum Upgrade at QT and keep using it through ST.
+Identical upgrades stack. Turn the previous upgrade into the next one in the precision manufacturing center, nano manufacturing center and plasma processing center respectively. The final Quantum Upgrade unlocks at QT and remains in use at ST. Each adds 2,048,000,000 EU/t. A full stack of 64 in one slot adds 131,072,000,000 EU/t. Existing upgrades gain the new rating and accept additional modules.
+
+A default ST multiblock can use up to 1,024,000,000 EU/t per base parallel lane. One module already reaches that limit. Machines with a higher ceiling can use more modules. Actual throughput depends on the machine, available power and energy per recipe.
 
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/iv_overclock_upgrade" />
 <Recipe id="modern_industrialization_beyond:nano_manufacturing/luv_overclock_upgrade" />

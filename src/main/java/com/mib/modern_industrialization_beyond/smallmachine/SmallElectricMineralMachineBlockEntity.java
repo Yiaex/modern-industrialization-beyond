@@ -18,6 +18,7 @@ import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import aztech.modern_industrialization.machines.recipe.condition.MachineProcessCondition;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant;
 import aztech.modern_industrialization.util.Simulation;
+import com.mib.modern_industrialization_beyond.core.SafeLongMath;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
 import com.mib.modern_industrialization_beyond.visual.MIBVisualFrames;
 import com.mib.modern_industrialization_beyond.visual.VisualClientBridge;
@@ -214,7 +215,7 @@ public class SmallElectricMineralMachineBlockEntity extends ElectricCraftingMach
         long combined = machineType.baseMaxRecipeEu() + miUpgradeBonus;
         SmallMachineUpgradeType spec = getInstalledSpecialization();
         if (spec != null && spec.euCapMultiplier() > 1.0f) {
-            combined = Math.round(combined * spec.euCapMultiplier());
+            combined = Math.round(combined * (double) spec.euCapMultiplier());
         }
         return combined;
     }
@@ -243,15 +244,18 @@ public class SmallElectricMineralMachineBlockEntity extends ElectricCraftingMach
     @Override
     public long consumeEu(long max, Simulation simulation) {
         SmallMachineUpgradeType spec = getInstalledSpecialization();
-        if (spec != null && spec.energyCostMultiplier() < 1.0f && max > 0L) {
-            long discounted = Math.max(1L, Math.round(max * spec.energyCostMultiplier()));
-            long actual = super.consumeEu(discounted, simulation);
-            if (actual >= discounted) {
-                return max; // Delivered full recipe progress using discounted real EU!
-            }
-            return Math.min(max, Math.round(actual / spec.energyCostMultiplier()));
-        }
-        return super.consumeEu(max, simulation);
+        if (spec == null || spec.energyCostPercent() == 100 || max <= 0) return super.consumeEu(max, simulation);
+        int percent = spec.energyCostPercent();
+        long cost = Math.max(1L, scaleEnergy(max, percent, 100));
+        long paid = super.consumeEu(cost, simulation);
+        return paid == cost ? max : Math.min(max, scaleEnergy(paid, 100, percent));
+    }
+
+    private static long scaleEnergy(long value, int numerator, int denominator) {
+        // Round to the nearest EU without narrowing the power or overflowing the intermediate product.
+        long whole = SafeLongMath.mulClamped(value / denominator, numerator);
+        long fraction = (value % denominator * numerator + denominator / 2) / denominator;
+        return SafeLongMath.addClamped(whole, fraction);
     }
 
     @Override
@@ -328,12 +332,12 @@ public class SmallElectricMineralMachineBlockEntity extends ElectricCraftingMach
 
     private SmallMineralTelemetryGuiComponent.Data extractTelemetry() {
         boolean active = isActiveComponent.isActive;
-        int euTick = crafter.hasActiveRecipe() ? (int) Math.min(Integer.MAX_VALUE, crafter.getCurrentRecipeEu()) : 0;
+        long euTick = crafter.hasActiveRecipe() ? crafter.getCurrentRecipeEu() : 0;
         long maxEu = getMaxRecipeEu();
         SmallMachineUpgradeType spec = getInstalledSpecialization();
         int upOrd = spec != null ? spec.ordinal() : -1;
         int bypPct = spec != null ? Math.round(spec.byproductChanceBonus() * 100.0f) : 0;
-        int savePct = spec != null ? Math.round((1.0f - spec.energyCostMultiplier()) * 100.0f) : 0;
+        int savePct = spec != null ? 100 - spec.energyCostPercent() : 0;
         boolean autoOut = orientation.extractItems || orientation.extractFluids;
 
         int fluidInMb = sumFluidMb(0, machineType.fluidInCount());
@@ -356,7 +360,7 @@ public class SmallElectricMineralMachineBlockEntity extends ElectricCraftingMach
                 secondaryMetric = itemOutCount; // enriched concentrate stack count
             }
             case ROASTER -> {
-                primaryMetric = active ? (920 + (int) Math.min(380, euTick * 2)) : 298; // Hearth temp K
+                primaryMetric = active ? (920 + 2 * (int) Math.min(190, euTick)) : 298; // Hearth temp K
                 secondaryMetric = fluidOutMb; // recovered sulfuric acid / exhaust mB
             }
             case LEACHING_REACTOR -> {
@@ -372,7 +376,7 @@ public class SmallElectricMineralMachineBlockEntity extends ElectricCraftingMach
                 secondaryMetric = fluidOutMb; // recyclable wastewater mB
             }
             default -> {
-                primaryMetric = euTick;
+                primaryMetric = SafeLongMath.toIntClamped(euTick);
                 secondaryMetric = completedCycles;
             }
         }

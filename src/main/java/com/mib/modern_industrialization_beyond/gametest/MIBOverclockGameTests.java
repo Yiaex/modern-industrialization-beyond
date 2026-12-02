@@ -12,6 +12,7 @@ import aztech.modern_industrialization.machines.recipe.MachineRecipe;
 import aztech.modern_industrialization.thirdparty.fabrictransfer.api.item.ItemVariant;
 import aztech.modern_industrialization.util.Simulation;
 import com.mib.modern_industrialization_beyond.MIB;
+import com.mib.modern_industrialization_beyond.energy.MIBEnergyHatches;
 import com.mib.modern_industrialization_beyond.material.MIBMaterials;
 import com.mib.modern_industrialization_beyond.multiblock.ModuleBlocks;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
@@ -23,6 +24,7 @@ import com.mib.modern_industrialization_beyond.recipe.RecipeLookupCache;
 import com.mib.modern_industrialization_beyond.smallmachine.MIBSmallMachines;
 import com.mib.modern_industrialization_beyond.smallmachine.SmallElectricMineralMachineBlockEntity;
 import com.mib.modern_industrialization_beyond.smallmachine.SmallMachineType;
+import com.mib.modern_industrialization_beyond.smallmachine.SmallMachineUpgradeType;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -50,11 +52,16 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 
 @GameTestHolder(MIB.ID)
 public final class MIBOverclockGameTests {
+    private static final long QUANTUM_EU = 2_048_000_000L;
+
     private MIBOverclockGameTests() {}
 
     @GameTestGenerator
     public static List<TestFunction> tests() {
         return List.of(test("native_one_tick_and_partial_restart", MIBOverclockGameTests::nativeMacerator),
+                test("native_quantum_stacks_and_paid_work", MIBOverclockGameTests::nativeQuantumStacks),
+                test("large_quantum_stack_and_st_power", MIBOverclockGameTests::largeQuantumStack),
+                test("quantum_stack_with_energy_specialization", MIBOverclockGameTests::quantumSpecialization),
                 test("small_machine_fluid_and_per_craft_callbacks", MIBOverclockGameTests::smallWasher),
                 test("large_physical_fraction_and_limits", h -> largeAssembler(h, false)),
                 test("large_queued_fraction_and_limits", h -> largeAssembler(h, true)),
@@ -157,6 +164,143 @@ public final class MIBOverclockGameTests {
         crafter.writeNbt(restored, registries);
         h.assertTrue(restored.getLong("usedEnergy") == 3_000_000_000L && restored.getLong("recipeEnergy") == 4_000_000_000L
                         && restored.getLong("recipeMaxEu") == 3_500_000_000L, "Native paid work survives a long-valued NBT round trip");
+        h.succeed();
+    }
+
+    private static void nativeQuantumStacks(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var block = BuiltInRegistries.BLOCK.get(MI.id("assembler"));
+        var quantum = BuiltInRegistries.ITEM.get(MI.id("quantum_upgrade"));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var registries = h.getLevel().registryAccess();
+        var recipe = RecipeLookupCache.getById(h.getLevel(), MIMachineRecipeTypes.ASSEMBLER, MI.id("electric_age/upgrades/quantum")).value();
+        h.assertTrue(quantum.getDefaultMaxStackSize() == 64, "Native quantum item stacks to 64");
+
+        for (int modules = 1; modules <= 2; modules++) {
+            h.setBlock(pos, Blocks.AIR);
+            h.setBlock(pos, block);
+            ElectricCraftingMachineBlockEntity m = h.getBlockEntity(pos);
+            m.components.getOrThrow(CasingComponent.class).setCasingServer(m,
+                    BuiltInRegistries.ITEM.get(MIB.id("st_machine_hull")).getDefaultInstance());
+            var upgrades = m.components.getOrThrow(UpgradeComponent.class);
+            // Older saves stored an ordinary singleton without a max-stack-size component patch.
+            var oldItem = new CompoundTag();
+            oldItem.putString("id", MI.id("quantum_upgrade").toString());
+            oldItem.putInt("count", 1);
+            var oldSlot = new CompoundTag();
+            oldSlot.put("upgradesItemStack", oldItem);
+            upgrades.readNbt(oldSlot, registries, false);
+            if (modules == 2) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, quantum.getDefaultInstance());
+                use(h, pos, player);
+                h.assertTrue(player.getMainHandItem().isEmpty(), "Legacy singleton accepts a second module");
+            }
+            long ceiling = modules * QUANTUM_EU + 32;
+            h.assertTrue(m.getMaxRecipeEu() == ceiling, "Native power ceiling includes every installed quantum upgrade");
+            int slot = 0;
+            for (var in : recipe.itemInputs) {
+                var stack = in.ingredient().getItems()[0].copyWithCount(in.amount() * 8);
+                h.assertTrue(m.getInventory().itemStorage.itemHandler.insertItem(slot++, stack, false).isEmpty(), "Load eight quantum recipes");
+            }
+            var liquid = recipe.fluidInputs.getFirst();
+            var fluid = liquid.fluid().getStacks()[0].copyWithAmount(Math.toIntExact(liquid.amount() * 8));
+            h.assertTrue(m.getInventory().fluidStorage.fluidHandler.fill(fluid, IFluidHandler.FluidAction.EXECUTE) == fluid.getAmount(),
+                    "Load the eight portions of UU matter");
+            var energy = m.getEnergyComponent();
+            long total = 8 * recipe.getTotalEu();
+            h.assertTrue(energy.insertEu(total, Simulation.ACT) == total, "ST hull buffers the full test load");
+            m.tick();
+            var crafter = m.getCrafterComponent();
+            long warmup = total - energy.getEu();
+            h.assertTrue(warmup == recipe.eu, "Cold start pays the native base cost");
+            crafter.increaseEfficiencyTicks(600);
+            m.tick();
+            long spent = warmup + ceiling;
+            var output = crafter.getInventory().getItemOutputs().getFirst();
+            h.assertTrue(total - energy.getEu() == spent && output.getResource().isOf(quantum)
+                            && output.getAmount() == spent / recipe.getTotalEu() && output.getAmount() == 4 * modules - 1
+                            && savedWork(h, crafter) == spent % recipe.getTotalEu(),
+                    "One / two quantum upgrades finish three / seven real recipes and retain the exact paid remainder");
+            if (modules == 2) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, 63));
+                use(h, pos, player);
+                h.assertTrue(upgrades.getDrop().getCount() == 64 && player.getMainHandItem().getCount() == 1,
+                        "Only 62 additional modules fit in the slot");
+                var saved = m.saveWithoutMetadata(registries);
+                h.setBlock(pos, Blocks.AIR);
+                h.setBlock(pos, block);
+                ElectricCraftingMachineBlockEntity restored = h.getBlockEntity(pos);
+                restored.loadWithComponents(saved, registries);
+                h.assertTrue(restored.getMaxRecipeEu() == 64 * QUANTUM_EU + 32
+                                && savedWork(h, restored.getCrafterComponent()) == spent % recipe.getTotalEu(),
+                        "A full stack and the partly paid quantum recipe survive reload");
+            }
+        }
+        h.succeed();
+    }
+
+    private static void largeQuantumStack(GameTestHelper h) {
+        var pos = new BlockPos(3, 3, 2);
+        var rig = MIBGameTests.buildLargeAssembler(h, pos, TechTier.ST, TechTier.LV);
+        var ctrl = rig.controller();
+        var hatchPos = pos.offset(0, -1, 1);
+        h.setBlock(hatchPos, MIBEnergyHatches.ST_ENERGY.input().block().get());
+        MIBEndgameGameTests.reform(h, ctrl, TechTier.ST);
+        var energy = ((EnergyHatch) h.getBlockEntity(hatchPos)).getEnergyComponent();
+        var quantum = BuiltInRegistries.ITEM.get(MI.id("quantum_upgrade"));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, 63));
+        use(h, pos, player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, 2));
+        use(h, pos, player);
+        h.assertTrue(ctrl.getOverclockBonusEu() == 64 * QUANTUM_EU && player.getMainHandItem().getCount() == 1,
+                "MIB controller installs a full stack and leaves the 65th item");
+        var id = MI.id("electric_age/upgrades/quantum");
+        var recipe = RecipeLookupCache.getById(h.getLevel(), MIMachineRecipeTypes.ASSEMBLER, id).value();
+        ctrl.getUserConfig().setLockedRecipeId(id);
+        MIBGameTests.loadRecipeInputs(rig.itemInput(), recipe, 8);
+        var liquid = recipe.fluidInputs.getFirst();
+        MIBZpmPlasmaGameTests.fill(h, rig.fluidInput().getInventory().fluidStorage.fluidHandler,
+                liquid.fluid().getStacks()[0].copyWithAmount(Math.toIntExact(liquid.amount() * 8)));
+        long supply = energy.insertEu(8 * recipe.getTotalEu(), Simulation.ACT);
+        ctrl.tick();
+        var engine = ctrl.getProcessingEngine();
+        long cap = ctrl.getStructureCapabilities().structureMaxEuPerTick();
+        var output = rig.itemOutput().getInventory().itemStorage.itemHandler.getStackInSlot(0);
+        h.assertTrue(supply > cap && supply - energy.getEu() == cap && engine.getLastTickTotalPower() == cap
+                        && output.is(quantum) && output.getCount() == cap / recipe.getTotalEu()
+                        && engine.getActiveBatch() != null && engine.getActiveBatch().getUsedEnergy() == cap % recipe.getTotalEu(),
+                "ST casing and LV core limit actual paid work to the structure's two lanes");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        use(h, pos, player);
+        h.assertTrue(player.getMainHandItem().is(quantum) && player.getMainHandItem().getCount() == 64
+                        && ctrl.getOverclockBonusEu() == 0, "Return the whole stack once");
+        h.succeed();
+    }
+
+    private static void quantumSpecialization(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        h.setBlock(pos, MIBSmallMachines.blockOf(SmallMachineType.ORE_WASHER).get());
+        SmallElectricMineralMachineBlockEntity machine = h.getBlockEntity(pos);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var quantum = BuiltInRegistries.ITEM.get(MI.id("quantum_upgrade"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, 64));
+        use(h, pos, player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, MIBSmallMachines.upgradeOf(SmallMachineUpgradeType.ENERGY_MODULE).toStack());
+        use(h, pos, player);
+        machine.components.getOrThrow(CasingComponent.class).setCasingServer(machine,
+                BuiltInRegistries.ITEM.get(MIB.id("st_machine_hull")).getDefaultInstance());
+        h.assertTrue(machine.getMaxRecipeEu() == 2 * (64 * QUANTUM_EU + SmallMachineType.ORE_WASHER.baseMaxRecipeEu()),
+                "Power specialization doubles the entire 64-bit quantum rating");
+        var energy = machine.getEnergyComponent();
+        energy.insertEu(7_000_000_000L, Simulation.ACT);
+        h.assertTrue(machine.consumeEu(6_000_000_000L, Simulation.SIMULATE) == 6_000_000_000L && energy.getEu() == 7_000_000_000L,
+                "Simulation previews the full discounted demand without withdrawing EU");
+        h.assertTrue(machine.consumeEu(6_000_000_000L, Simulation.ACT) == 6_000_000_000L && energy.getEu() == 2_800_000_000L,
+                "Six billion units of work draw exactly 4.2 billion EU at 70 percent");
+        h.assertTrue(machine.consumeEu(6_000_000_000L, Simulation.ACT) == 4_000_000_000L && energy.getEu() == 0,
+                "A short supply grants only its four billion units of paid work");
         h.succeed();
     }
 
@@ -305,7 +449,7 @@ public final class MIBOverclockGameTests {
                 "modern_industrialization:turbo_upgrade", "modern_industrialization:highly_advanced_upgrade",
                 MIB.id("iv_overclock_upgrade").toString(), MIB.id("luv_overclock_upgrade").toString(),
                 MIB.id("zpm_overclock_upgrade").toString(), "modern_industrialization:quantum_upgrade"};
-        int[] rated = {2, 16, 64, 512, 4096, 32768, 262144, 16777216};
+        int[] rated = {2, 16, 64, 512, 4096, 32768, 262144, 2_048_000_000};
         String[] ids = {"precision_manufacturing/iv_overclock_upgrade", "nano_manufacturing/luv_overclock_upgrade",
                 "plasma_processing/zpm_overclock_upgrade", "electric_age/upgrades/quantum"};
         for (int i = 0; i < names.length; i++) {

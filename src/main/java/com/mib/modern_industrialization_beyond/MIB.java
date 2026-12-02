@@ -1,5 +1,6 @@
 package com.mib.modern_industrialization_beyond;
 
+import aztech.modern_industrialization.MIItem;
 import com.mib.modern_industrialization_beyond.config.MIBClientConfig;
 import com.mib.modern_industrialization_beyond.config.MIBServerConfig;
 import com.mib.modern_industrialization_beyond.config.MIBStartupConfig;
@@ -42,6 +43,7 @@ import com.mib.modern_industrialization_beyond.visual.MIBVisualFrames;
 import com.mib.modern_industrialization_beyond.visual.MIBVisualRegistry;
 import com.mib.modern_industrialization_beyond.worldgen.MIBWorldgen;
 import com.mib.modern_industrialization_beyond.worldgen.retrogen.VeinRetrogenCommand;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -50,6 +52,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -74,6 +77,8 @@ public final class MIB {
         MIBRegistries.init(modBus);
         MIBWorldgen.init(modBus);
         MIBDataComponents.init();
+        modBus.addListener(ModifyDefaultComponentsEvent.class, event -> event.modify(MIItem.QUANTUM_UPGRADE.asItem(),
+                components -> components.set(DataComponents.MAX_STACK_SIZE, 64)));
         MIBBlocks.init();
         MIBItems.init();
         MIBMaterials.init();

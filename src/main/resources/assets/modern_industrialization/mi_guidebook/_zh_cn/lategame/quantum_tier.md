@@ -13,7 +13,7 @@ navigation:
 - **量子机器外壳**：需要 **ZPM 聚变工业机器框架** + **抗中子合金板**；
 - **量子电路板**：需要 `ZPM` 级机器、**光刻微处理器**、**纳米超导线材** 与 **高能等离子体**；
 - **量子电路和量子机器框架**：需要 **量子计算核心（Quantum Compute Core）**；
-- **量子升级**：需在 **QT** 阶段组装，且严禁用于低阶机器绕过科技阶段门槛。
+- **量子升级**在 QT 组装，每枚增加 2,048,000,000 EU/t，可叠至 64 枚。机器的阶段限制仍然生效。
 
 <Recipe id="modern_industrialization:electric_age/hull/quantum_machine_hull_asbl" />
 

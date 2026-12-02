@@ -16,7 +16,7 @@ public final class MIBPackets {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToClient(
                 S2CMachineStateSyncPacket.TYPE,
                 S2CMachineStateSyncPacket.STREAM_CODEC,

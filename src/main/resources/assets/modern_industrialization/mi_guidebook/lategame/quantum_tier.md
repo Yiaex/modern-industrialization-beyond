@@ -13,7 +13,7 @@ In **Modern Industrialization: Beyond**, Quantum equipment and machines are stri
 - **Quantum Machine Casing**: requires **ZPM Fusion Machine Frame** + **Neutron-Resistant Alloy Plates**;
 - **Quantum Circuit Board**: requires a `ZPM`-tier machine, **Photolithography Microprocessors**, **Nano Superconductor Wire**, and **High-Energy Plasma**;
 - **Quantum Circuit & Quantum Machine Hull**: require **Quantum Compute Cores**;
-- **Quantum Upgrade**: crafted at **QT** tier and strictly prevented from bypassing lower-tier caps.
+- The **Quantum Upgrade** is crafted at QT. Each adds 2,048,000,000 EU/t and up to 64 fit in one slot. Machine tier requirements still apply.
 
 <Recipe id="modern_industrialization:electric_age/hull/quantum_machine_hull_asbl" />
 

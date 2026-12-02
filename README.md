@@ -14,7 +14,7 @@
 | EV 至 LuV | 用蒸馏塔和脱硫设备制柴油，把副产硫酸送回铂浸出线。在洁净环境中把高纯硅制成晶圆、光刻出芯片，再生产纳米超导线和多核处理器。 |
 | ZPM 至 ST | 用托卡马克和等离子加工中心制造抗中子合金与聚变控制核心。进入 QT 后可生产普通 UU、浓缩为致密 UU，再用时空合成设备制造时空合金。 |
 
-**0.4.1-alpha 的超频升级**在原有四档与终档量子升级之间，补入 IV 精密、LuV 纳米和 ZPM 等离子三档。带 MI 升级槽的电动加工机和 MIB 大型控制器都能在一刻完成一份配方后，用富余电力继续加工同一配方。未凑整的电量计入下一份，重启后继续。[查看数值与实例](src/main/resources/assets/modern_industrialization/mi_guidebook/_zh_cn/beyond/overclock_upgrades.md)
+**0.4.2-alpha 的量子升级**在 QT 解锁，沿用至 ST。单枚额定加成提高到 **2,048,000,000 EU/t**，每槽可叠 **64 枚**，满组为 **131,072,000,000 EU/t**。默认 ST 大型机器一枚就能达到单条并行的外壳功率上限。MI 原生升级槽和 MIB 大型控制器都支持向已安装的量子升级继续加装。达到一刻一份后，余量用于加工同一配方。[完整超频阶梯与实例](src/main/resources/assets/modern_industrialization/mi_guidebook/_zh_cn/beyond/overclock_upgrades.md)
 
 **0.4.0-alpha 的聚变产线**可以持续从普通水制取燃料。大型离心机配一根可重复使用的流体管和两个锁定的输出仓，每批将 3,000 mB 氘配成供聚变堆使用的 1,000 mB 氘和 1,000 mB 氚。涡轮经超导线缆为 QT 电解机和量子制造中心供电，再经变压器驱动 ST 合成。在外供蒸汽和柴油的一次连续运行中，432 批聚变累计发电 **432 亿 EU**，工厂依次制出普通 UU、致密 UU 和首批 **2 块时空合金板**。
 
@@ -26,7 +26,7 @@
 
 ## 安装与升级
 
-1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.1-alpha 建议使用 NeoForge **21.1.267** 和 Modern Industrialization **2.5.13 或 2.5.14**。MI 2.5.0 通过了超频专项测试，部分蒸汽和聚变产线未通过整线验证。
+1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.2-alpha 建议使用 NeoForge **21.1.267** 和 Modern Industrialization **2.5.13 或 2.5.14**。MI 2.5.0 通过了超频专项测试，部分蒸汽和聚变产线未通过整线验证。
 2. 安装 Modern Industrialization、GrandPower 和 GuideME，将 **MIB 安装 JAR** 放入 `mods` 目录。联机时客户端与服务端使用同一版 MIB。JEI 和 AE2 按需安装。
 3. 从 **0.2.12-alpha 或更早版本**升级时，先备份存档，并在旧版完成 AE2 工业样板仓中的待处理订单。[AE2 订单迁移说明](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 

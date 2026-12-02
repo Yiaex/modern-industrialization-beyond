@@ -38,7 +38,7 @@ public final class SmallMineralTelemetryGuiComponent
 
     public record Data(
             boolean active,
-            int currentEuPerTick,
+            long currentEuPerTick,
             long effectiveMaxEu,
             int completedCycles,
             int primaryMetric,
@@ -51,7 +51,7 @@ public final class SmallMineralTelemetryGuiComponent
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.of(
                 (buf, d) -> {
                     buf.writeBoolean(d.active);
-                    buf.writeVarInt(d.currentEuPerTick);
+                    buf.writeVarLong(d.currentEuPerTick);
                     buf.writeVarLong(d.effectiveMaxEu);
                     buf.writeVarInt(d.completedCycles);
                     buf.writeVarInt(d.primaryMetric);
@@ -63,7 +63,7 @@ public final class SmallMineralTelemetryGuiComponent
                 },
                 buf -> new Data(
                         buf.readBoolean(),
-                        buf.readVarInt(),
+                        buf.readVarLong(),
                         buf.readVarLong(),
                         buf.readVarInt(),
                         buf.readVarInt(),

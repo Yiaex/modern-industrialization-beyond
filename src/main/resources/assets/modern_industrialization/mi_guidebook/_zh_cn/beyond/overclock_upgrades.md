@@ -17,9 +17,11 @@ navigation:
 | IV | 精密超频升级 | 4,096 |
 | LuV | 纳米超频升级 | 32,768 |
 | ZPM | 等离子超频升级 | 262,144 |
-| QT、ST | 量子升级 | 16,777,216 |
+| QT、ST | 量子升级 | 2,048,000,000 |
 
-同一种升级可堆叠安装。精密、纳米和等离子升级依次在精密制造中心、纳米制造中心和等离子加工中心用前一级升级制作。最后在 QT 组装量子升级，ST 继续使用它。
+同一种升级可堆叠安装。精密、纳米和等离子升级依次在精密制造中心、纳米制造中心和等离子加工中心用前一级升级制作。量子升级在 QT 解锁，是 ST 继续使用的终档升级。一个槽可装 64 枚，单枚额定 +2,048,000,000 EU/t，满组为 +131,072,000,000 EU/t。原有量子升级随版本更新生效，可以直接补装。
+
+默认 ST 大型机器每条基础并行的上限是 1,024,000,000 EU/t，一枚已足以达到这条上限。更高功率的机器可以继续叠加。实际产量取决于机器、供电和每份配方的耗能。
 
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/iv_overclock_upgrade" />
 <Recipe id="modern_industrialization_beyond:nano_manufacturing/luv_overclock_upgrade" />
