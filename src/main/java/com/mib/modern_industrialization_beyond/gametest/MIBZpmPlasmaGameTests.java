@@ -92,7 +92,7 @@ public final class MIBZpmPlasmaGameTests {
                         && reactor.getEnergyComponents().size() == 11,
                 "Restored v2 Tokamak must form with LuV core and 11 EV inlets: " + caps.mismatchReason());
 
-        var bank = connectBank(helper, 8, 14, hatchPositions);
+        var bank = connectBank(helper, 8, hatchPositions);
         var downstream = fullLine ? buildDownstream(helper) : null;
 
         var deuterium = MIFluids.DEUTERIUM.asFluid();
@@ -145,7 +145,7 @@ public final class MIBZpmPlasmaGameTests {
         sequence.thenSucceed();
     }
 
-    private static void fill(GameTestHelper helper, IFluidHandler target, FluidStack stack) {
+    static void fill(GameTestHelper helper, IFluidHandler target, FluidStack stack) {
         helper.assertTrue(target.fill(stack, FluidAction.EXECUTE) == stack.getAmount(), "Rejected " + stack);
     }
 
@@ -156,31 +156,31 @@ public final class MIBZpmPlasmaGameTests {
         return actual;
     }
 
-    private static void configure(BeyondMultiblockBlockEntity machine, ResourceLocation recipe, int rate) {
+    static void configure(BeyondMultiblockBlockEntity machine, ResourceLocation recipe, int rate) {
         var config = machine.getUserConfig();
         config.setLockedRecipeId(recipe);
         config.setMaxParallelLimit(1);
         config.setPowerCapEuPerTick(rate);
     }
 
-    private static EnergyComponent energy(GameTestHelper helper, BlockPos pos) {
+    static EnergyComponent energy(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, MultiblockHatches.EV_ENERGY.input().asBlock());
         return ((EnergyHatch) helper.getBlockEntity(pos)).getEnergyComponent();
     }
 
-    private static IFluidHandler fluid(GameTestHelper helper, BlockPos pos, boolean input) {
+    static IFluidHandler fluid(GameTestHelper helper, BlockPos pos, boolean input) {
         helper.setBlock(pos, (input ? MultiblockHatches.HIGHLY_ADVANCED_FLUID.input()
                 : MultiblockHatches.HIGHLY_ADVANCED_FLUID.output()).asBlock());
         return ((FluidHatch) helper.getBlockEntity(pos)).getInventory().fluidStorage.fluidHandler;
     }
 
-    private static IItemHandler item(GameTestHelper helper, BlockPos pos, boolean input) {
+    static IItemHandler item(GameTestHelper helper, BlockPos pos, boolean input) {
         helper.setBlock(pos, (input ? MultiblockHatches.HIGHLY_ADVANCED_ITEM.input()
                 : MultiblockHatches.HIGHLY_ADVANCED_ITEM.output()).asBlock());
         return ((ItemHatch) helper.getBlockEntity(pos)).getInventory().itemStorage.itemHandler;
     }
 
-    private static Bank connectBank(GameTestHelper helper, int x, int farZ, List<BlockPos> hatchPositions) {
+    static Bank connectBank(GameTestHelper helper, int x, List<BlockPos> hatchPositions) {
         var sources = List.of(-6, -2, 2, 6).stream()
                 .map(i -> MIBEvPowerGameTests.buildNativeEvGenerator(helper, new BlockPos(x + i, 2, 2))).toList();
         var stores = hatchPositions.stream()
@@ -198,11 +198,15 @@ public final class MIBZpmPlasmaGameTests {
         for (int i = x - 6; i < x + 6; i++) wire.extend(new BlockPos(i, 2, 6), Direction.EAST);
         for (var source : sources.subList(1, sources.size())) wire.extend(source.outputPos(), Direction.SOUTH);
         wire.extend(new BlockPos(x, 2, 6), Direction.UP);
-        for (int z = 6; z < farZ; z++) wire.extend(new BlockPos(x, 3, z), Direction.SOUTH);
-        for (int i = x; i > x - 3; i--) wire.extend(new BlockPos(i, 3, 6), Direction.WEST);
-        for (int i = x; i < x + 3; i++) wire.extend(new BlockPos(i, 3, 6), Direction.EAST);
-        for (int i = x; i > x - 2; i--) wire.extend(new BlockPos(i, 3, farZ), Direction.WEST);
-        wire.extend(new BlockPos(x, 3, farZ), Direction.EAST);
+        int maxZ = hatchPositions.stream().mapToInt(BlockPos::getZ).max().orElseThrow();
+        for (int z = 6; z < maxZ; z++) wire.extend(new BlockPos(x, 3, z), Direction.SOUTH);
+        for (int z = 6; z <= maxZ; z++) {
+            final int row = z;
+            var columns = hatchPositions.stream().filter(p -> p.getZ() == row).mapToInt(BlockPos::getX).summaryStatistics();
+            if (columns.getCount() == 0) continue;
+            for (int i = x; i > columns.getMin(); i--) wire.extend(new BlockPos(i, 3, z), Direction.WEST);
+            for (int i = x; i < columns.getMax(); i++) wire.extend(new BlockPos(i, 3, z), Direction.EAST);
+        }
         for (var p : hatchPositions) MIBEvPowerGameTests.usePipeItem(helper, p, Direction.DOWN, cable);
         return new Bank(helper, stores, sources, rails);
     }
@@ -254,7 +258,7 @@ public final class MIBZpmPlasmaGameTests {
                         + center.getStructureCapabilities().mismatchReason());
         configure(center, MIB.id("plasma_processing/neutron_alloy_and_fusion_core"), 262_144);
         var plasmaDraw = new Draw(helper, center, 262_144);
-        var bank = connectBank(helper, 24, 7, hatches);
+        var bank = connectBank(helper, 24, hatches);
         return new Downstream(helper, deuterium, tritium, isotopeDraw, isotopeBank, plasmaInput, itemInput,
                 itemOutput, plasmaDraw, bank);
     }
@@ -325,7 +329,7 @@ public final class MIBZpmPlasmaGameTests {
         }
     }
 
-    private record Bank(GameTestHelper helper, List<EnergyComponent> inlets,
+    record Bank(GameTestHelper helper, List<EnergyComponent> inlets,
                         List<MIBEvPowerGameTests.NativeEvGenerator> sources, Iterable<BlockPos> rails) {
         long stored() {
             return inlets.stream().mapToLong(EnergyComponent::getEu).sum();
@@ -376,7 +380,7 @@ public final class MIBZpmPlasmaGameTests {
         }
     }
 
-    private static final class Draw {
+    static final class Draw {
         long last = -1;
         long paid;
         int ticks;
