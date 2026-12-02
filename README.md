@@ -1,29 +1,40 @@
 # Modern Industrialization: Beyond
 
-[English](README.en.md) · [下载](https://github.com/Yiaex/modern-industrialization-beyond/releases)
+[English](README.en.md) · [下载 0.3.3-alpha（JAR）](https://github.com/Yiaex/modern-industrialization-beyond/releases/download/v0.3.3-alpha/modern_industrialization_beyond-0.3.3-alpha.jar) · [版本更新说明](https://github.com/Yiaex/modern-industrialization-beyond/releases)
 
-Modern Industrialization: Beyond（MIB）是 [Modern Industrialization](https://github.com/AztechMC/Modern-Industrialization) 的 NeoForge 附属模组，将工业进度从蒸汽时代扩展至时空级，并提供大型模块化机器及工程建造工具。
+**Modern Industrialization: Beyond（MIB）** 是 Minecraft 1.21.1 上的 Modern Industrialization（MI）附属模组。用煤和水烧起第一座青铜锅炉，让蒸汽涡轮带动锡缆尽头的研磨机。到了量子时代，水依然是工厂的原料，只是这一次，你要从中提取聚变燃料，为生产 UU 物质的大型电解机供电。
 
-- 大型机器支持独立配方线程与可迁移的永久工艺记忆。
-- 工业工程终端提供材料清单、蓝图、全息投影和分批施工。3D 结构预览可分层查看并高亮舱室。
-- 可选 AE2 集成提供 ME 工业样板仓。可选 JEI 集成提供多方块结构浏览。
+## 从蒸汽到时空
 
-## 安装
+蒸汽之后是九个电压等级：**LV → MV → HV → EV → IV → LuV → ZPM → QT → ST**。游戏内的 MI 指南提供中英文工艺说明、配方和多方块结构图。
 
-在 Minecraft **1.21.1**、Java **21** 和 NeoForge 环境中，将发布页的主 JAR 放入 `mods` 目录。客户端和服务端使用同一版本。需要 Modern Industrialization 及其前置 GrandPower、GuideME。本版以 NeoForge **21.1.267** 验证，Modern Industrialization **2.5.13** 和 **2.5.14** 均可用。不必为修复时空线缆而升级 MI。
+| 工业阶段 | 可以搭建的产线 |
+| --- | --- |
+| 蒸汽至 HV | 用焦炉和蒸汽高炉取得首批钢，搭建低压电力高炉冶炼铝、生产硅粉，再用离心机和化工设备加工不锈钢与润滑剂所需的原料。 |
+| EV 至 LuV | 用蒸馏塔和脱硫设备制柴油，把副产硫酸送回铂浸出线。在洁净环境中把高纯硅制成晶圆、光刻出芯片，再生产纳米超导线和多核处理器。 |
+| ZPM 至 ST | 用托卡马克和等离子加工中心制造抗中子合金与聚变控制核心。进入 QT 后可生产普通 UU、浓缩为致密 UU，再用时空合成设备制造时空合金。 |
 
-从 0.2.12-alpha 或更早版本升级时，请先清完 AE2 工业样板仓订单。具体见 [AE2 订单归属](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)。
+**0.3.3-alpha 的聚变产线**把电动水泵接到重水分离和氘富集设备。将一部分氘送去离心制氚，剩余的氘与氚一起进入 MI 聚变堆。生成的氦等离子体驱动涡轮，经超导线缆为 QT 电解机供电。一次整线运行使用了预备的启动燃料，中途手动切换了一次氘管路，累计送出 **3 亿 EU**，产出 **2,000 mB 普通 UU**。[本版更新说明](https://github.com/Yiaex/modern-industrialization-beyond/releases/tag/v0.3.3-alpha)
 
-### JEI 结构预览与 AE2 材料发配
+## 建造与自动化
 
-JEI 内置的 MIB 多方块预览不需要独立结构预览模组。点击模型检查格位；再次点击或点空白处取消。点击材料名称定位，左键点图标查配方，右键查用途；悬停材料可按 JEI 收藏键，按 Esc 返回源结构页。
+- **大型机器**可以同时运行多个配方，各线程独立加工。并行核心提高单个线程的吞吐量，永久工艺记忆可迁移到其他控制器。
+- **工业工程终端**提供结构蓝图、用料清单、全息投影和分批施工。安装 JEI 后，还能分层查看多方块、定位指定方块，并高亮输入输出舱室。
+- **AE2 集成**可通过 ME 工业样板仓下单、自动补货。若要按整座结构发配建材，可在客户端和服务端加装 Multiblock Viewer 0.2.9，将结构清单编码成加工样板，由 ME 网络送到接收容器。[Multiblock Viewer 下载](https://github.com/Yiaex/multiblock-viewer/releases/tag/v0.2.9)
 
-想从 MIB 结构页发配材料，还需在客户端和服务端安装 [独立 Multiblock Viewer 0.2.9](https://github.com/Yiaex/multiblock-viewer/releases/tag/v0.2.9) 和兼容的 AE2（19.2.19 起的 19.x）。从 ME 样板编码终端打开所需 MIB 结构页，选好变体、档位和外观框架，点击 JEI 的 **＋** 填入加工样板，再用终端原生编码。把样板放进兼容供应器，接好容器，以「〈结构名〉· 材料发配请求」下单。容器收齐后原合成 CPU 自动结单，不产生实体回执。流动格与预览水流不额外计量。
+## 安装与升级
 
-如从独立 Viewer 0.2.8 或更早版本升级，先用旧版清空旧材料发配器暂存材料、完成或取消相关订单并备份，再把接收容器迁到样板供应器的输出面。MIB 自身的工程终端和工业样板仓不受该迁移影响。
+1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.3.3-alpha 使用 NeoForge **21.1.267**、Modern Industrialization **2.5.13** 验证。
+2. 安装 Modern Industrialization、GrandPower 和 GuideME，将 **MIB 安装 JAR** 放入 `mods` 目录。联机时客户端与服务端使用同一版 MIB。JEI 和 AE2 按需安装。
+3. 从 **0.2.12-alpha 或更早版本**升级时，先备份存档，并在旧版完成 AE2 工业样板仓中的待处理订单。[AE2 订单迁移说明](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 
-## 从源码构建
+<details>
+<summary>使用 JEI 和 AE2 按结构发配建材</summary>
 
-使用 JDK 21，在项目根目录运行 `./gradlew build`，Windows 使用 `.\gradlew.bat build`。成品在 `build/libs/`。各版本改动见 [更新说明](https://github.com/Yiaex/modern-industrialization-beyond/releases)。
+MIB 自带 JEI 结构预览。点击模型可检查格位，点击材料名称可定位方块。使用材料发配功能时，搭配 Multiblock Viewer 0.2.9 和 AE2 19.2.19 或更高的 19.x 版本。从 ME 样板编码终端打开结构页，选定变体与档位，点 JEI 的 **＋** 填入加工样板，再在终端编码。把样板放入供应器，将容器接到输出面后即可下单。
 
-MIB 采用 [MIT 许可](LICENSE)。Modern Industrialization 的许可与署名见 [第三方许可](src/main/resources/META-INF/LICENSE-Modern-Industrialization.txt)。
+从 Viewer 0.2.8 或更早版本升级时，先在旧版取出发配器暂存的材料，完成或取消订单并备份存档，再将接收容器移到供应器输出面。
+
+</details>
+
+使用 JDK 21 构建源码：运行 `./gradlew build`（Windows 下为 `.\gradlew.bat build`），成品位于 `build/libs/`。[MIT 许可](LICENSE) · [Modern Industrialization 许可与署名](src/main/resources/META-INF/LICENSE-Modern-Industrialization.txt)
