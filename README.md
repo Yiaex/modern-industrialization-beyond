@@ -26,7 +26,7 @@
 
 ## 安装与升级
 
-1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.1-alpha 使用 NeoForge **21.1.267**、Modern Industrialization **2.5.13** 验证。
+1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.1-alpha 建议使用 NeoForge **21.1.267** 和 Modern Industrialization **2.5.13 或 2.5.14**。MI 2.5.0 通过了超频专项测试，部分蒸汽和聚变产线未通过整线验证。
 2. 安装 Modern Industrialization、GrandPower 和 GuideME，将 **MIB 安装 JAR** 放入 `mods` 目录。联机时客户端与服务端使用同一版 MIB。JEI 和 AE2 按需安装。
 3. 从 **0.2.12-alpha 或更早版本**升级时，先备份存档，并在旧版完成 AE2 工业样板仓中的待处理订单。[AE2 订单迁移说明](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 

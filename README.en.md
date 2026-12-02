@@ -26,7 +26,7 @@ After steam come nine voltage tiers, **LV → MV → HV → EV → IV → LuV �
 
 ## Installation and upgrades
 
-1. Use Minecraft **1.21.1**, Java **21** and NeoForge. Version 0.4.1-alpha was tested with NeoForge **21.1.267** and Modern Industrialization **2.5.13**.
+1. Use Minecraft **1.21.1**, Java **21** and NeoForge. For 0.4.1-alpha, use NeoForge **21.1.267** and Modern Industrialization **2.5.13 or 2.5.14**. MI 2.5.0 passed the overclock tests. Some steam and fusion production tests failed on that older release.
 2. Install Modern Industrialization, GrandPower and GuideME. Place the **MIB release JAR** in the `mods` directory and use the same MIB version on the client and server. JEI and AE2 are optional.
 3. When upgrading from **0.2.12-alpha or earlier**, back up the world and finish queued AE2 industrial pattern hatch orders in the old version first. [AE2 order migration](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 
