@@ -2,8 +2,6 @@ package com.mib.modern_industrialization_beyond.gametest;
 
 import aztech.modern_industrialization.MI;
 import aztech.modern_industrialization.MIFluids;
-import aztech.modern_industrialization.MIComponents;
-import aztech.modern_industrialization.MIItem;
 import aztech.modern_industrialization.machines.blockentities.ElectricWaterPumpBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.GeneratorMachineBlockEntity;
 import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatch;
@@ -11,9 +9,7 @@ import aztech.modern_industrialization.machines.blockentities.hatches.FluidHatch
 import aztech.modern_industrialization.machines.blockentities.multiblocks.FusionReactorBlockEntity;
 import aztech.modern_industrialization.machines.components.EnergyComponent;
 import aztech.modern_industrialization.machines.init.MultiblockHatches;
-import aztech.modern_industrialization.pipes.api.PipeConfigType;
 import aztech.modern_industrialization.pipes.api.PipeEndpointType;
-import aztech.modern_industrialization.pipes.api.SavedPipeConfig;
 import aztech.modern_industrialization.pipes.fluid.FluidPipeInterface;
 import aztech.modern_industrialization.pipes.gui.PipeScreenHandler;
 import aztech.modern_industrialization.pipes.electricity.ElectricityNetworkNode;
@@ -38,7 +34,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -785,33 +780,16 @@ public final class MIBNativePlasmaGameTests {
         var pipe = (PipeBlockEntity) h.getBlockEntity(pos);
         var node = pipe.getNodes().stream().filter(FluidNetworkNode.class::isInstance).findFirst().orElseThrow();
         var player = FakePlayerFactory.getMinecraft(h.getLevel());
-        var previous = player.getMainHandItem();
-        boolean shifted = player.isShiftKeyDown();
-        try {
-            player.setShiftKeyDown(false);
-            if (node.getConnections(h.absolutePos(pos))[side.get3DDataValue()] == null) {
-                pipe.addConnection(player, node.getType(), side);
-            }
-            if (!BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(MI.id("saved_config"))) {
-                // Older MI versions expose the same settings through the fluid connection menu.
-                var menu = (PipeScreenHandler) node.getConnectionGui(side, pipe).createMenu(1, player.getInventory(), player);
-                var connection = menu.getInterface(FluidPipeInterface.class);
-                connection.setNetworkFluid(FluidVariant.of(fluid));
-                connection.setConnectionType(type.getId() - PipeEndpointType.BLOCK_IN.getId());
-                h.assertTrue(node.getConnections(h.absolutePos(pos))[side.get3DDataValue()] == type
-                        && connection.getNetworkFluid().equals(FluidVariant.of(fluid)), "Set fluid and direction through MI's pipe menu");
-                return;
-            }
-            var card = new ItemStack(MIItem.CONFIG_CARD.asItem());
-            card.set(MIComponents.SAVED_CONFIG, new SavedPipeConfig(PipeConfigType.FLUID, type,
-                    true, 0, 0, List.of(), ItemStack.EMPTY, FluidVariant.of(fluid)));
-            player.setItemInHand(InteractionHand.MAIN_HAND, card);
-            h.assertTrue(node.customUse(pipe, player, InteractionHand.MAIN_HAND, side),
-                    "Normal MI config card must set " + type + " at " + pos + " toward " + side);
-        } finally {
-            player.setItemInHand(InteractionHand.MAIN_HAND, previous);
-            player.setShiftKeyDown(shifted);
+        if (node.getConnections(h.absolutePos(pos))[side.get3DDataValue()] == null) {
+            pipe.addConnection(player, node.getType(), side);
         }
+        // All MI 2.5 versions expose fluid selection and transfer direction in the pipe menu.
+        var menu = (PipeScreenHandler) node.getConnectionGui(side, pipe).createMenu(1, player.getInventory(), player);
+        var connection = menu.getInterface(FluidPipeInterface.class);
+        connection.setNetworkFluid(FluidVariant.of(fluid));
+        connection.setConnectionType(type.getId() - PipeEndpointType.BLOCK_IN.getId());
+        h.assertTrue(node.getConnections(h.absolutePos(pos))[side.get3DDataValue()] == type
+                && connection.getNetworkFluid().equals(FluidVariant.of(fluid)), "Set fluid and direction through MI's pipe menu");
     }
 
     private static void lock(GameTestHelper h, BlockPos pos, Fluid liquid) {
