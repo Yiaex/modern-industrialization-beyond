@@ -198,7 +198,7 @@
     "gui.modern_industrialization_beyond.status.tier_core":  "机器阶段：%s | 并行核心：%s",
     "gui.modern_industrialization_beyond.status.parallel_threads":  "单线程并行：%s/%s | 逻辑线程：%s/%s",
     "gui.modern_industrialization_beyond.status.active_ops":  "当前总并发：%s | 排队配方：%s",
-    "gui.modern_industrialization_beyond.status.power":  "实时功率：%s / %s EU/t",
+    "gui.modern_industrialization_beyond.status.power":  "实耗 %s EU/t（基础额定 %s）",
     "gui.modern_industrialization_beyond.status.stored_eu":  "能源仓存量：%s EU",
     "gui.modern_industrialization_beyond.status.state":  "运行状态：%s",
     "gui.modern_industrialization_beyond.status.state_paused":  "运行状态：%s [%s]",

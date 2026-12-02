@@ -198,7 +198,7 @@
     "gui.modern_industrialization_beyond.status.tier_core":  "Tier: %s | Parallel Core: %s",
     "gui.modern_industrialization_beyond.status.parallel_threads":  "Parallel/Thread: %s/%s | Threads: %s/%s",
     "gui.modern_industrialization_beyond.status.active_ops":  "Active Ops: %s | Queued Recipes: %s",
-    "gui.modern_industrialization_beyond.status.power":  "Power: %s / %s EU/t",
+    "gui.modern_industrialization_beyond.status.power":  "Draw %s EU/t (base %s)",
     "gui.modern_industrialization_beyond.status.stored_eu":  "Stored Hatch EU: %s",
     "gui.modern_industrialization_beyond.status.state":  "State: %s",
     "gui.modern_industrialization_beyond.status.state_paused":  "State: %s [%s]",

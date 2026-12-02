@@ -1463,7 +1463,7 @@ public final class MIBGameTests {
         return buildLargeAssembler(helper, ctrlRel, casingTier, parallelCoreTier, null);
     }
 
-    private static AssemblerRig buildLargeAssembler(
+    static AssemblerRig buildLargeAssembler(
             GameTestHelper helper,
             BlockPos ctrlRel,
             TechTier casingTier,
@@ -1691,7 +1691,7 @@ public final class MIBGameTests {
         }
     }
 
-    private static long countItemInHatch(ItemHatch hatch, ItemVariant variant) {
+    static long countItemInHatch(ItemHatch hatch, ItemVariant variant) {
         long total = 0L;
         for (ConfigurableItemStack stack : hatch.getInventory().getItemStacks()) {
             if (stack.getResource().equals(variant)) {

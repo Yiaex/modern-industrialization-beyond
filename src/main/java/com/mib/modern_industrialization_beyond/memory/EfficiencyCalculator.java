@@ -28,14 +28,16 @@ public final class EfficiencyCalculator {
         return Math.min(totalEu, computeLaneRate(recipeEu, totalEu, machineBaseEu, machineMaxSingleRecipeEu, efficiencyTicks, 0));
     }
 
-    /** Work available on one hardware lane, before limiting an individual operation to one tick. */
+    /** Per-lane EU/t for the current recipe, including paid same-tick copies once one fits under the casing cap. */
     public static long computeLaneRate(long recipeEu, long totalEu, long machineBaseEu,
             long machineMaxSingleRecipeEu, int efficiencyTicks, long upgradeEu) {
         int clampedTicks = Math.max(0, efficiencyTicks);
         long baseEu = Math.max(machineBaseEu, recipeEu);
         long bonusEu = SafeLongMath.mulDivFloor(clampedTicks, totalEu, EFFICIENCY_DENOMINATOR);
-        long overclockedEu = SafeLongMath.addClamped(baseEu, bonusEu);
-        return Math.min(SafeLongMath.addClamped(overclockedEu, upgradeEu), Math.max(baseEu, machineMaxSingleRecipeEu));
+        long casingCap = Math.max(baseEu, machineMaxSingleRecipeEu);
+        long warmedEu = Math.min(casingCap, SafeLongMath.addClamped(baseEu, bonusEu));
+        long upgradedEu = SafeLongMath.addClamped(warmedEu, upgradeEu);
+        return totalEu <= casingCap ? upgradedEu : Math.min(casingCap, upgradedEu);
     }
 
     /**

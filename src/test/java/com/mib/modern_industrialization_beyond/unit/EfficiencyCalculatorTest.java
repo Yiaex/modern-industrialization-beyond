@@ -29,6 +29,18 @@ class EfficiencyCalculatorTest {
     }
 
     @Test
+    void casingBoundaryAdmitsExcessUpgradePowerOnlyForOneTickRecipes() {
+        long cap = 1_024_000_000L;
+        long stack = 64 * 2_048_000_000L;
+        assertEquals(stack + 8, EfficiencyCalculator.computeLaneRate(8, cap - 1, 8, cap, 0, stack));
+        assertEquals(stack + 8, EfficiencyCalculator.computeLaneRate(8, cap, 8, cap, 0, stack));
+        assertEquals(cap, EfficiencyCalculator.computeLaneRate(8, cap + 1, 8, cap, 0, stack));
+        assertEquals(cap, EfficiencyCalculator.computeLaneRate(8, cap, 8, cap, 600, 0));
+        assertEquals(cap + stack, EfficiencyCalculator.computeLaneRate(8, cap, 8, cap, 600, stack));
+        assertEquals(Long.MAX_VALUE, EfficiencyCalculator.computeLaneRate(8, cap, 8, cap, 0, Long.MAX_VALUE));
+    }
+
+    @Test
     void matchesVanillaMiFormulaExactlyAcrossRepresentativeRecipes() {
         long[][] cases = {
                 // recipeEu, duration, baseMachineEu, maxMachineEu

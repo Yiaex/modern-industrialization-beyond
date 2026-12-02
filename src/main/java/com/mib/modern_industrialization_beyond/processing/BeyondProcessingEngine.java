@@ -389,13 +389,13 @@ public final class BeyondProcessingEngine {
             return false;
         }
 
-        long availableEu = computeAvailableEu(energyInputs);
-        long powerCap = userConfig.effectivePowerCap(caps);
-        long budget = Math.min(powerCap, availableEu);
+        long budget = userConfig.applyPowerCap(computeAvailableEu(energyInputs));
+        // Ordinary batches share the hardware limit. Only a completed one-tick recipe can spend beyond it.
+        long baseBudget = Math.min(budget, caps.structureMaxEuPerTick());
 
         PowerDistributor.AllocationResult allocation = PowerDistributor.allocate(
                 demands,
-                budget,
+                baseBudget,
                 scheduler.getPowerRoundRobinCursor());
         scheduler.setPowerRoundRobinCursor(allocation.nextRoundRobinIndex());
 
@@ -474,8 +474,10 @@ public final class BeyondProcessingEngine {
             for (int i = 0; i < slotCount; i++) {
                 if (spare.allocations()[i] <= 0) continue;
                 var slot = scheduler.getSlot(i);
-                lastTickTotalPower += continueOverclockedRecipe(slot, completed[i], spare.allocations()[i], level,
+                long extraPaid = continueOverclockedRecipe(slot, completed[i], spare.allocations()[i], level,
                         conditionContext, recipeTypes, caps, inventory, energyInputs, memoryDb, userConfig, markDirty);
+                lastTickTotalPower += extraPaid;
+                if (slot.getActiveBatch() != null) slot.setLastTickPower(allocation.allocations()[i] + extraPaid);
                 if (slot.getState() == BatchState.DELIVERING) anyBlockedDelivery = true;
             }
         }
@@ -519,7 +521,6 @@ public final class BeyondProcessingEngine {
             long paid = consumeEuFromHatches(energyInputs, Math.min(remaining, next.getBatchTotalEu()));
             next.addUsedEnergy(paid);
             next.setLastTickSingleRecipeEu(cost);
-            slot.setLastTickPower(paid);
             markDirty.run();
             remaining -= paid;
             copiesLeft -= next.getBatchParallel();
@@ -642,6 +643,14 @@ public final class BeyondProcessingEngine {
                 if (chosenParallel <= 0) {
                     bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);
                     continue;
+                }
+                if (continuation != null && q.getReturnAddress() == null) {
+                    chosenParallel = InventoryBatchAccessor.computeMaxFittableParallel(
+                            recipe, inventory.getItemOutputs(), inventory.getFluidOutputs(), chosenParallel);
+                    if (chosenParallel <= 0) {
+                        bestFailure = maxPauseReason(bestFailure, PauseReason.OUTPUT_BLOCKED);
+                        continue;
+                    }
                 }
                 if (!isolated.consumeAtomic(recipe, chosenParallel, ThreadLocalRandom.current())) {
                     bestFailure = maxPauseReason(bestFailure, PauseReason.MISSING_INPUT);

@@ -53,6 +53,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 @GameTestHolder(MIB.ID)
 public final class MIBOverclockGameTests {
     private static final long QUANTUM_EU = 2_048_000_000L;
+    private static final BlockPos QUANTUM_CONTROLLER = new BlockPos(3, 3, 2);
+    private static final ResourceLocation QUANTUM_RECIPE = MI.id("electric_age/upgrades/quantum");
 
     private MIBOverclockGameTests() {}
 
@@ -60,7 +62,12 @@ public final class MIBOverclockGameTests {
     public static List<TestFunction> tests() {
         return List.of(test("native_one_tick_and_partial_restart", MIBOverclockGameTests::nativeMacerator),
                 test("native_quantum_stacks_and_paid_work", MIBOverclockGameTests::nativeQuantumStacks),
-                test("large_quantum_stack_and_st_power", MIBOverclockGameTests::largeQuantumStack),
+                test("large_quantum_single_and_st_power", h -> largeQuantumStack(h, 1, 7)),
+                test("large_quantum_63_and_st_power", h -> largeQuantumStack(h, 63, 492)),
+                test("large_quantum_stack_and_st_power", h -> largeQuantumStack(h, 64, 500)),
+                test("large_quantum_physical_limits", MIBOverclockGameTests::physicalQuantumLimits),
+                test("large_quantum_below_one_tick", MIBOverclockGameTests::quantumBelowOneTick),
+                test("large_two_recipes_share_overclock_power", MIBOverclockGameTests::sharedOverclockPower),
                 test("quantum_stack_with_energy_specialization", MIBOverclockGameTests::quantumSpecialization),
                 test("small_machine_fluid_and_per_craft_callbacks", MIBOverclockGameTests::smallWasher),
                 test("large_physical_fraction_and_limits", h -> largeAssembler(h, false)),
@@ -239,43 +246,181 @@ public final class MIBOverclockGameTests {
         h.succeed();
     }
 
-    private static void largeQuantumStack(GameTestHelper h) {
-        var pos = new BlockPos(3, 3, 2);
-        var rig = MIBGameTests.buildLargeAssembler(h, pos, TechTier.ST, TechTier.LV);
-        var ctrl = rig.controller();
-        var hatchPos = pos.offset(0, -1, 1);
-        h.setBlock(hatchPos, MIBEnergyHatches.ST_ENERGY.input().block().get());
-        MIBEndgameGameTests.reform(h, ctrl, TechTier.ST);
-        var energy = ((EnergyHatch) h.getBlockEntity(hatchPos)).getEnergyComponent();
+    private static MIBGameTests.AssemblerRig quantumAssembler(GameTestHelper h, TechTier casing, int modules, Player player) {
+        var rig = MIBGameTests.buildLargeAssembler(h, QUANTUM_CONTROLLER, casing, TechTier.LV);
+        h.setBlock(QUANTUM_CONTROLLER.offset(0, -1, 1), MIBEnergyHatches.ST_ENERGY.input().block().get());
+        MIBEndgameGameTests.reform(h, rig.controller(), casing);
         var quantum = BuiltInRegistries.ITEM.get(MI.id("quantum_upgrade"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, modules));
+        use(h, QUANTUM_CONTROLLER, player);
+        h.assertTrue(player.getMainHandItem().isEmpty() && rig.controller().getOverclockBonusEu() == modules * QUANTUM_EU,
+                "Install the rated upgrades in the formed controller");
+        rig.controller().getUserConfig().setLockedRecipeId(QUANTUM_RECIPE);
+        return rig;
+    }
+
+    private static void largeQuantumStack(GameTestHelper h, int modules, int completed) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, 63));
-        use(h, pos, player);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum, 2));
-        use(h, pos, player);
-        h.assertTrue(ctrl.getOverclockBonusEu() == 64 * QUANTUM_EU && player.getMainHandItem().getCount() == 1,
-                "MIB controller installs a full stack and leaves the 65th item");
-        var id = MI.id("electric_age/upgrades/quantum");
-        var recipe = RecipeLookupCache.getById(h.getLevel(), MIMachineRecipeTypes.ASSEMBLER, id).value();
-        ctrl.getUserConfig().setLockedRecipeId(id);
-        MIBGameTests.loadRecipeInputs(rig.itemInput(), recipe, 8);
-        var liquid = recipe.fluidInputs.getFirst();
-        MIBZpmPlasmaGameTests.fill(h, rig.fluidInput().getInventory().fluidStorage.fluidHandler,
-                liquid.fluid().getStacks()[0].copyWithAmount(Math.toIntExact(liquid.amount() * 8)));
-        long supply = energy.insertEu(8 * recipe.getTotalEu(), Simulation.ACT);
+        var rig = quantumAssembler(h, TechTier.ST, modules, player);
+        var ctrl = rig.controller();
+        var energy = ctrl.getEnergyComponents().getFirst();
+        var quantum = BuiltInRegistries.ITEM.get(MI.id("quantum_upgrade"));
+        if (modules == 64) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(quantum));
+            use(h, QUANTUM_CONTROLLER, player);
+            h.assertTrue(player.getMainHandItem().getCount() == 1 && ctrl.getOverclockBonusEu() == 64 * QUANTUM_EU,
+                    "The 65th upgrade stays in the player's hand");
+        }
+        var recipe = RecipeLookupCache.getById(h.getLevel(), MIMachineRecipeTypes.ASSEMBLER, QUANTUM_RECIPE).value();
+        int order = 502;
+        var queue = ctrl.getThreadScheduler().enqueueTask(QUANTUM_RECIPE, order, MIBGameTests.buildIsolatedPoolForRecipe(recipe, order));
+        long cost = recipe.getTotalEu();
+        long supply = energy.insertEu(order * cost + 99, Simulation.ACT);
         ctrl.tick();
         var engine = ctrl.getProcessingEngine();
-        long cap = ctrl.getStructureCapabilities().structureMaxEuPerTick();
-        var output = rig.itemOutput().getInventory().itemStorage.itemHandler.getStackInSlot(0);
-        h.assertTrue(supply > cap && supply - energy.getEu() == cap && engine.getLastTickTotalPower() == cap
-                        && output.is(quantum) && output.getCount() == cap / recipe.getTotalEu()
-                        && engine.getActiveBatch() != null && engine.getActiveBatch().getUsedEnergy() == cap % recipe.getTotalEu(),
-                "ST casing and LV core limit actual paid work to the structure's two lanes");
+        long spent = 2 * (recipe.eu + modules * QUANTUM_EU);
+        int unstarted = order - completed - 1;
+        h.assertTrue(spent > ctrl.getStructureCapabilities().structureMaxEuPerTick() && supply - energy.getEu() == spent
+                        && engine.getLastTickTotalPower() == spent && ctrl.getThreadScheduler().getSlot(0).getLastTickPower() == spent
+                        && engine.getLastTickCompletedOperations() == completed
+                        && MIBGameTests.countItemInHatch(rig.itemOutput(), ItemVariant.of(quantum)) == completed
+                        && engine.getActiveBatch() != null && engine.getActiveBatch().getBatchParallel() == 1
+                        && engine.getActiveBatch().getUsedEnergy() == spent - cost * completed,
+                "Cold ST assembler with " + modules + " modules must deliver " + completed + " and pay the exact fractional next copy");
+        var remaining = MIBGameTests.buildIsolatedPoolForRecipe(recipe, unstarted);
+        h.assertTrue(queue.getPendingOperations() == unstarted && queue.getIsolatedInputs().getItems().equals(remaining.getItems())
+                        && queue.getIsolatedInputs().getFluids().equals(remaining.getFluids()),
+                "Every started operation reserves exactly its own items and fluid");
+        MIB.LOGGER.info("ST assembler with {} Quantum Upgrades: {} outputs, {} EU drawn, {} EU toward the next operation",
+                modules, engine.getLastTickCompletedOperations(), engine.getLastTickTotalPower(), engine.getActiveBatch().getUsedEnergy());
+        for (int i = 0; i < 80 && (engine.getActiveBatch() != null || queue.getPendingOperations() > 0); i++) ctrl.tick();
+        h.assertTrue(engine.getActiveBatch() == null && queue.getIsolatedInputs().isEmpty() && energy.getEu() == 99
+                        && MIBGameTests.countItemInHatch(rig.itemOutput(), ItemVariant.of(quantum)) == order,
+                "The finished order consumes exactly 502 sets of materials and 502 recipe energy costs");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setShiftKeyDown(true);
-        use(h, pos, player);
-        h.assertTrue(player.getMainHandItem().is(quantum) && player.getMainHandItem().getCount() == 64
-                        && ctrl.getOverclockBonusEu() == 0, "Return the whole stack once");
+        use(h, QUANTUM_CONTROLLER, player);
+        h.assertTrue(player.getMainHandItem().is(quantum) && player.getMainHandItem().getCount() == modules
+                        && ctrl.getOverclockBonusEu() == 0, "Return every installed upgrade once");
+        h.succeed();
+    }
+
+    private static MachineRecipe loadQuantumInputs(GameTestHelper h, MIBGameTests.AssemblerRig rig, int copies) {
+        var recipe = RecipeLookupCache.getById(h.getLevel(), MIMachineRecipeTypes.ASSEMBLER, QUANTUM_RECIPE).value();
+        MIBGameTests.loadRecipeInputs(rig.itemInput(), recipe, copies);
+        var fluid = recipe.fluidInputs.getFirst();
+        MIBZpmPlasmaGameTests.fill(h, rig.fluidInput().getInventory().fluidStorage.fluidHandler,
+                fluid.fluid().getStacks()[0].copyWithAmount(Math.toIntExact(fluid.amount() * copies)));
+        return recipe;
+    }
+
+    private static void assertQuantumInputs(GameTestHelper h, MIBGameTests.AssemblerRig rig, MachineRecipe recipe, int copies) {
+        for (var input : recipe.itemInputs) {
+            var variant = ItemVariant.of(input.ingredient().getItems()[0]);
+            h.assertTrue(MIBGameTests.countItemInHatch(rig.itemInput(), variant) == (long) copies * input.amount(),
+                    "Incorrect remaining " + variant + " for " + copies + " unstarted operations");
+        }
+        h.assertTrue(rig.fluidInput().getInventory().getFluidStacks().getFirst().getAmount() == copies * recipe.fluidInputs.getFirst().amount(),
+                "UU consumption matches the number of started operations");
+    }
+
+    private static void physicalQuantumLimits(GameTestHelper h) {
+        var rig = quantumAssembler(h, TechTier.ST, 64, h.makeMockPlayer(GameType.SURVIVAL));
+        var ctrl = rig.controller();
+        var engine = ctrl.getProcessingEngine();
+        var energy = ctrl.getEnergyComponents().getFirst();
+        var recipe = loadQuantumInputs(h, rig, 32);
+        long cost = recipe.getTotalEu();
+        long supply = energy.insertEu(36 * cost, Simulation.ACT);
+        var slots = rig.itemOutput().getInventory().getItemStacks();
+        for (var slot : slots) {
+            slot.setKey(ItemVariant.of(Items.COBBLESTONE));
+            slot.setAmount(64);
+        }
+        slots.getFirst().setKey(recipe.itemOutputs.getFirst().variant());
+        slots.getFirst().setAmount(61);
+        ctrl.tick();
+        ctrl.tick();
+        h.assertTrue(slots.getFirst().getAmount() == 64 && engine.getActiveBatch() == null && engine.getLastTickTotalPower() == 0
+                        && supply - energy.getEu() == 3 * cost, "Three free output spaces admit exactly three paid jobs");
+        assertQuantumInputs(h, rig, recipe, 29);
+        for (var slot : slots) slot.empty();
+        long limit = 10 * cost + cost / 2;
+        ctrl.getUserConfig().setPowerCapEuPerTick(limit);
+        ctrl.tick();
+        h.assertTrue(engine.getLastTickTotalPower() == limit && engine.getLastTickCompletedOperations() == 10
+                        && engine.getActiveBatch() != null && engine.getActiveBatch().getUsedEnergy() == cost / 2,
+                "A manual EU/t limit above hardware rating funds ten recipes and half of the next one");
+        assertQuantumInputs(h, rig, recipe, 18);
+        engine.loadNbt(engine.toNbt(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        ctrl.getUserConfig().setPowerCapEuPerTick(0);
+        energy.consumeEu(energy.getEu() - cost / 2, Simulation.ACT);
+        ctrl.tick();
+        h.assertTrue(energy.getEu() == 0 && engine.getLastTickCompletedOperations() == 1 && engine.getActiveBatch() == null,
+                "After reload, the last half-recipe of stored EU finishes exactly the reserved job");
+        ctrl.tick();
+        assertQuantumInputs(h, rig, recipe, 18);
+        long refill = energy.insertEu(20 * cost, Simulation.ACT);
+        ctrl.tick();
+        h.assertTrue(engine.getLastTickCompletedOperations() == 18 && engine.getLastTickTotalPower() == 18 * cost
+                        && refill - energy.getEu() == 18 * cost && engine.getActiveBatch() == null
+                        && MIBGameTests.countItemInHatch(rig.itemOutput(), recipe.itemOutputs.getFirst().variant()) == 29,
+                "Physical stock limits the final tick to the remaining eighteen copies");
+        assertQuantumInputs(h, rig, recipe, 0);
+        h.succeed();
+    }
+
+    private static void quantumBelowOneTick(GameTestHelper h) {
+        var rig = quantumAssembler(h, TechTier.QT, 64, h.makeMockPlayer(GameType.SURVIVAL));
+        var ctrl = rig.controller();
+        var recipe = loadQuantumInputs(h, rig, 4);
+        var energy = ctrl.getEnergyComponents().getFirst();
+        long supply = energy.insertEu(4 * recipe.getTotalEu(), Simulation.ACT);
+        long cap = ctrl.getStructureCapabilities().structureMaxEuPerTick();
+        ctrl.tick();
+        var engine = ctrl.getProcessingEngine();
+        h.assertTrue(engine.getLastTickTotalPower() == cap && engine.getLastTickCompletedOperations() == 0,
+                "A QT casing cannot run this recipe in one tick even with 64 upgrades and an ST hatch");
+        for (int i = 0; i < 4; i++) ctrl.tick();
+        h.assertTrue(engine.getLastTickCompletedOperations() == 2 && engine.getActiveBatch() == null
+                        && supply - energy.getEu() == 2 * recipe.getTotalEu()
+                        && MIBGameTests.countItemInHatch(rig.itemOutput(), recipe.itemOutputs.getFirst().variant()) == 2,
+                "Finishing a multi-tick batch with spare EU cannot open the one-tick overflow path");
+        assertQuantumInputs(h, rig, recipe, 2);
+        h.succeed();
+    }
+
+    private static void sharedOverclockPower(GameTestHelper h) {
+        var rig = MIBGameTests.buildLargeAssembler(h, QUANTUM_CONTROLLER, TechTier.IV, TechTier.LV, TechTier.IV);
+        var ctrl = rig.controller();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MIBMaterials.IV_OVERCLOCK_UPGRADE.get(), 64));
+        use(h, QUANTUM_CONTROLLER, player);
+        var recipes = List.of(MI.id("electric_age/upgrades/turbo"), MI.id("electric_age/upgrades/highly_advanced")).stream()
+                .map(id -> RecipeLookupCache.getById(h.getLevel(), MIMachineRecipeTypes.ASSEMBLER, id)).toList();
+        for (var holder : recipes) {
+            ctrl.getThreadScheduler().enqueueTask(holder.id(), 64, MIBGameTests.buildIsolatedPoolForRecipe(holder.value(), 64));
+        }
+        long limit = 300_001;
+        ctrl.getUserConfig().setPowerCapEuPerTick(limit);
+        var energy = rig.energyInput().getEnergyComponent();
+        long supply = energy.insertEu(2 * limit, Simulation.ACT);
+        ctrl.tick();
+        long accounted = 0;
+        for (var holder : recipes) {
+            var recipe = holder.value();
+            long completed = ctrl.getMemoryDatabase().getEntry(holder.id()).orElseThrow().totalOperationsCompleted();
+            var output = recipe.itemOutputs.getFirst();
+            h.assertTrue(completed > 2 && MIBGameTests.countItemInHatch(rig.itemOutput(), output.variant()) == completed * output.amount(),
+                    "Each thread delivers paid copies of its own order");
+            accounted += completed * recipe.getTotalEu();
+        }
+        for (var slot : ctrl.getThreadScheduler().getSlots()) {
+            if (slot.getActiveBatch() != null) accounted += slot.getActiveBatch().getUsedEnergy();
+        }
+        h.assertTrue(limit > ctrl.getStructureCapabilities().structureMaxEuPerTick() && accounted == limit
+                        && supply - energy.getEu() == limit && ctrl.getProcessingEngine().getLastTickTotalPower() == limit,
+                "Two threads share one above-base EU/t budget, including both fractional operations");
         h.succeed();
     }
 

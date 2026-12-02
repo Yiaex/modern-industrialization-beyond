@@ -128,11 +128,11 @@ public final class MachineUserConfig {
     }
 
     public long effectivePowerCap(StructureCapabilities caps) {
-        long structMax = Math.max(1L, caps.structureMaxEuPerTick());
-        if (powerCapEuPerTick <= 0L) {
-            return structMax;
-        }
-        return Math.max(1L, Math.min(structMax, powerCapEuPerTick));
+        return applyPowerCap(Math.max(1L, caps.structureMaxEuPerTick()));
+    }
+
+    public long applyPowerCap(long availableEu) {
+        return powerCapEuPerTick > 0L ? Math.min(availableEu, powerCapEuPerTick) : availableEu;
     }
 
     public CompoundTag toNbt() {

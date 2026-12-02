@@ -21,7 +21,7 @@ navigation:
 
 Identical upgrades stack. Turn the previous upgrade into the next one in the precision manufacturing center, nano manufacturing center and plasma processing center respectively. The final Quantum Upgrade unlocks at QT and remains in use at ST. Each adds 2,048,000,000 EU/t. A full stack of 64 in one slot adds 131,072,000,000 EU/t. Existing upgrades gain the new rating and accept additional modules.
 
-A default ST multiblock can use up to 1,024,000,000 EU/t per base parallel lane. One module already reaches that limit. Machines with a higher ceiling can use more modules. Actual throughput depends on the machine, available power and energy per recipe.
+A default ST multiblock can put up to 1,024,000,000 EU into **one operation** per lane per tick. Once an entire operation fits in one tick under that limit, spare upgrade power can run more copies of the same recipe, including the power above the casing limit. Recipes that still take multiple ticks keep their normal per-lane power limit.
 
 <Recipe id="modern_industrialization_beyond:precision_manufacturing/iv_overclock_upgrade" />
 <Recipe id="modern_industrialization_beyond:nano_manufacturing/luv_overclock_upgrade" />
@@ -32,9 +32,11 @@ A default ST multiblock can use up to 1,024,000,000 EU/t per base parallel lane.
 
 **Electric crafters with an MI upgrade slot** accept upgrades in the machine menu or by using them on the machine. Upgrades raise the power ceiling. Run the same recipe to build efficiency. Once a full operation fits in one tick, spare power up to the ceiling can process additional copies. Small MIB mineral machines can use this slot alongside their specialization module.
 
-**MIB multiblocks** accept upgrades by right-clicking the controller. Sneak-use with an empty hand to retrieve the stack. The upgrade bonus and process memory increase power per base parallel lane up to the casing's single-recipe ceiling. The status tab shows the installed rating and the number of operations completed in the previous tick. Automatic parallel mode uses spare power for extra copies. A manually set per-thread parallel limit also caps completions per thread per tick. All threads share the configured machine power budget.
+**MIB multiblocks** accept upgrades by right-clicking the controller. Sneak-use with an empty hand to retrieve the stack. Select automatic parallel mode for extra copies, or set a manual limit on completions per thread per tick. All threads share the energy stored in the hatches and any manually configured EU/t limit. The status tab shows actual EU/t, the structure’s base power rating and the number of operations completed in the previous tick.
 
 ## A worked example
+
+An ST Large Industrial Assembler with an LV Parallel Core has two base lanes. The Quantum Upgrade recipe costs 524,288,000 EU per copy. Starting cold with a stocked order and charged hatch, one installed upgrade delivers **7 upgrades in the first tick**. A stack of 64 delivers **500**. That tick draws 262,145,048,576 EU, including 1,048,576 EU already paid toward the 501st copy. Sustained throughput depends on how quickly the grid refills the hatches.
 
 An electric macerator takes 200 EU to turn one coal into dust. One Highly Advanced Upgrade raises its power ceiling to 544 EU/t. At full efficiency with enough power and inventory space, the first tick produces two dust and pays 144 EU toward the third. After two ticks, five dust are ready and the sixth has 88 EU paid. The reserved inputs and paid work survive a save and restart.
 
