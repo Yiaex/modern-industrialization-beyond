@@ -24,8 +24,6 @@ If upgrading standalone Viewer 0.2.8 or older, use the old release to empty any 
 
 ## Build from source
 
-With JDK 21, run `./gradlew build` from the project root (`.\gradlew.bat build` on Windows). The build places the JAR in `build/libs/`. See the [development log](PROGRESS_REPORT.md) for changes and verification by release.
+With JDK 21, run `./gradlew build` from the project root (`.\gradlew.bat build` on Windows). The build places the JAR in `build/libs/`. See the [release notes](https://github.com/Yiaex/modern-industrialization-beyond/releases) for changes in each version.
 
 MIB uses the [MIT License](LICENSE). See the [third-party license](src/main/resources/META-INF/LICENSE-Modern-Industrialization.txt) for Modern Industrialization attribution.
-
-[0.3.3-alpha development handoff and verification priorities (Chinese)](docs/CODEX_HANDOFF.md)
