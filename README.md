@@ -4,6 +4,8 @@
 
 **Modern Industrialization: Beyond（MIB）** 是 Minecraft 1.21.1 上的 Modern Industrialization（MI）附属模组。用煤和水烧起第一座青铜锅炉，让蒸汽涡轮带动锡缆尽头的研磨机。到了量子时代，水依然是工厂的原料，只是这一次，你要从中提取聚变燃料，为生产 UU 物质的大型电解机供电。
 
+**0.4.4-alpha 新增 18 种能源仓。** 九个电压阶段各有一款汇流输入仓和一款定向耦合仓。汇流仓能接入多张独立电网，耦合仓能跨越最远 16 格的直线空隙取电。默认 ST 耦合仓可接收 **134,217,728,000,000 EU/t**，适合给满组量子升级的大型机器预充和补电。[各档额定输入、配方与接法](src/main/resources/assets/modern_industrialization/mi_guidebook/_zh_cn/beyond/energy_engineering.md)
+
 ## 从蒸汽到时空
 
 蒸汽之后是九个电压等级：**LV → MV → HV → EV → IV → LuV → ZPM → QT → ST**。游戏内的 MI 指南提供中英文工艺说明、配方和多方块结构图。
@@ -26,7 +28,7 @@
 
 ## 安装与升级
 
-1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.3-alpha 建议使用 NeoForge **21.1.267** 和 Modern Industrialization **2.5.13 或 2.5.14**。MI 2.5.0 通过了超频专项测试，部分蒸汽和聚变产线未通过整线验证。
+1. 准备 Minecraft **1.21.1**、Java **21** 和 NeoForge。0.4.4-alpha 建议使用 NeoForge **21.1.267** 和 Modern Industrialization **2.5.13 或 2.5.14**。MI 2.5.0 通过了能源仓和超频专项测试，部分蒸汽和聚变产线未通过整线验证。
 2. 安装 Modern Industrialization、GrandPower 和 GuideME，将 **MIB 安装 JAR** 放入 `mods` 目录。联机时客户端与服务端使用同一版 MIB。JEI 和 AE2 按需安装。
 3. 从 **0.2.12-alpha 或更早版本**升级时，先备份存档，并在旧版完成 AE2 工业样板仓中的待处理订单。[AE2 订单迁移说明](docs/overhaul_0_2/AE2_ORDER_OWNERSHIP.md)
 

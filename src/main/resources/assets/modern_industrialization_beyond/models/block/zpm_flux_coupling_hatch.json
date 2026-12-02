@@ -1,0 +1,8 @@
+{
+  "casing": "zpm",
+  "default_overlays": {
+    "output": "modern_industrialization_beyond:block/overlays/flux_aperture",
+    "side": "modern_industrialization_beyond:block/overlays/flux_coupler"
+  },
+  "loader": "modern_industrialization:machine"
+}

@@ -118,7 +118,7 @@ public final class MIBClient {
         for (var bet : MIBMachines.allBlockEntityTypes()) {
             event.registerBlockEntityRenderer(bet.get(), MachineBlockEntityRenderer::new);
         }
-        for (MIBEnergyHatches.RegisteredEnergyHatch hatch : MIBEnergyHatches.all()) {
+        for (var hatch : MIBEnergyHatches.all()) {
             event.registerBlockEntityRenderer(hatch.bet().get(), MachineBlockEntityRenderer::new);
         }
     }

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WCW",
+    "PHP",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "modern_industrialization_beyond:nano_superconductor_wire"
+    },
+    "C": {
+      "item": "modern_industrialization_beyond:fusion_control_core"
+    },
+    "P": {
+      "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate"
+    },
+    "H": {
+      "item": "modern_industrialization_beyond:zpm_energy_input_hatch"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:zpm_busbar_input_hatch",
+    "count": 1
+  }
+}

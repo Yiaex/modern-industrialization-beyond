@@ -1,0 +1,7 @@
+{
+  "casing": "luv",
+  "default_overlays": {
+    "side": "modern_industrialization_beyond:block/overlays/busbar"
+  },
+  "loader": "modern_industrialization:machine"
+}

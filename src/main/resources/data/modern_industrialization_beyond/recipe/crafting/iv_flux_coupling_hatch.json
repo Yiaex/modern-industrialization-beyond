@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WLW",
+    "CHC",
+    "PLP"
+  ],
+  "key": {
+    "W": {
+      "item": "modern_industrialization:annealed_copper_cable"
+    },
+    "L": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "modern_industrialization_beyond:photolithography_microprocessor"
+    },
+    "H": {
+      "item": "modern_industrialization_beyond:iv_busbar_input_hatch"
+    },
+    "P": {
+      "item": "modern_industrialization:titanium_plate"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:iv_flux_coupling_hatch",
+    "count": 1
+  }
+}

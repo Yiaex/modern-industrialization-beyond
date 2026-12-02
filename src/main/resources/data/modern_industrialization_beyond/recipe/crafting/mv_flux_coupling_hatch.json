@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WLW",
+    "CHC",
+    "PLP"
+  ],
+  "key": {
+    "W": {
+      "item": "modern_industrialization:electrum_cable"
+    },
+    "L": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "modern_industrialization:electronic_circuit"
+    },
+    "H": {
+      "item": "modern_industrialization_beyond:mv_busbar_input_hatch"
+    },
+    "P": {
+      "item": "modern_industrialization:aluminum_plate"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:mv_flux_coupling_hatch",
+    "count": 1
+  }
+}

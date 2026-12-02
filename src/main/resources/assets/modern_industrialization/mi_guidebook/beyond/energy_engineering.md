@@ -66,6 +66,35 @@ After the first platinum electrolysis, keep its 8,100 mB of returned acid. Addin
 <Recipe id="modern_industrialization:petrochem/sulfuric_purification/heavy_fuel" />
 <Recipe id="modern_industrialization:oil/mixer/diesel" />
 
+## Busbar Input Hatches and Flux Couplers
+
+At each tier from LV through ST, upgrade a **standard Energy Input Hatch** into a **Busbar Input Hatch** at a crafting table. Use the busbar to craft a **Flux Coupler** of the same tier. QT uses MI’s Superconductor Energy Input Hatch as its base. Both fit multiblock positions that accept energy inputs.
+
+**Busbar Input Hatches** receive power on all six faces from cables at or below their voltage. To combine circuits, bring independent networks to different faces and keep cables of the same type apart. One MI network carries at most eight times its tier voltage per tick. An LV tin cable network carries 256 EU/t, so two independent loaded networks deliver 512 EU/t to a single LV busbar.
+
+**Flux Couplers** have a cyan aperture. Once installed in a formed machine, the aperture draws from a same-tier source along its axis. Sneak-use an MI wrench on the desired face to aim it, including up and down. Place the endpoints 1–16 blocks apart, measured between block centers, with only air in between. Aim a matching MI energy output at the aperture, or set up a standalone coupler of the same tier with its aperture facing the receiver. Charge the standalone unit through any of its five other faces. The installed unit can also receive wired power on those five faces.
+
+| Tier | Busbar input (EU/t) | Coupler input (EU/t) |
+| --- | ---: | ---: |
+| LV | 512 | 2,048 |
+| MV | 4,096 | 16,384 |
+| HV | 65,536 | 262,144 |
+| EV | 1,048,576 | 4,194,304 |
+| IV | 16,777,216 | 134,217,728 |
+| LuV | 268,435,456 | 4,294,967,296 |
+| ZPM | 8,589,934,592 | 274,877,906,944 |
+| QT | 262,144,000,000 | 8,388,608,000,000 |
+| ST | 4,194,304,000,000 | 134,217,728,000,000 |
+
+A busbar stores **60 ticks** of rated input and a coupler stores **32 ticks**. These figures use default voltages. The item tooltip shows the configured rating and capacity. Every cable face and the link share the receiver’s tick limit. The source loses exactly the EU delivered. A charged buffer supports short bursts. Continuous processing requires an upstream supply that can keep up.
+
+**ST example.** Twenty precharged MI Superconductor Storage Units held 12,800,000,000,000 EU each. They charged a standalone ST coupler facing the assembler’s ST coupler three blocks away. The first link tick delivered 134,217,728,000,000 EU. With an ST parallel core, 64 Quantum Upgrades and a stocked quantum-upgrade order, one thread produced 128,000 upgrades on its first cold tick and used 67,109,132,435,456 EU. At full process memory, two consecutive ticks produced 128,512 and 128,513 upgrades, respectively, for 67,377,567,891,456 EU each. Work already paid toward the next upgrade accounts for the difference of one.
+
+<Recipe id="modern_industrialization_beyond:crafting/lv_busbar_input_hatch" />
+<Recipe id="modern_industrialization_beyond:crafting/lv_flux_coupling_hatch" />
+<Recipe id="modern_industrialization_beyond:crafting/st_busbar_input_hatch" />
+<Recipe id="modern_industrialization_beyond:crafting/st_flux_coupling_hatch" />
+
 ## Energy hatches and multithreading
 
 - **64-bit `long` Safe Power Architecture**: All EU calculations across LV (`32 EU/t`) through ST (`1,024,000,000 EU/t`, capacity > 600 billion EU) use clamped 64-bit `long` arithmetic with zero overflow.

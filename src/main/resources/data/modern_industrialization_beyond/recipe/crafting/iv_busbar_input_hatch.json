@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WCW",
+    "PHP",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "modern_industrialization:annealed_copper_cable"
+    },
+    "C": {
+      "item": "modern_industrialization_beyond:photolithography_microprocessor"
+    },
+    "P": {
+      "item": "modern_industrialization:titanium_plate"
+    },
+    "H": {
+      "item": "modern_industrialization_beyond:iv_energy_input_hatch"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:iv_busbar_input_hatch",
+    "count": 1
+  }
+}

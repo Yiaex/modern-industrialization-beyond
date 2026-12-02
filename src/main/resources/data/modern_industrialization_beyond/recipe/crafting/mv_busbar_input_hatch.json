@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WCW",
+    "PHP",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "modern_industrialization:electrum_cable"
+    },
+    "C": {
+      "item": "modern_industrialization:electronic_circuit"
+    },
+    "P": {
+      "item": "modern_industrialization:aluminum_plate"
+    },
+    "H": {
+      "item": "modern_industrialization:mv_energy_input_hatch"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:mv_busbar_input_hatch",
+    "count": 1
+  }
+}

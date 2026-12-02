@@ -6,14 +6,19 @@ import aztech.modern_industrialization.machines.BEP;
 import aztech.modern_industrialization.machines.MachineBlock;
 import aztech.modern_industrialization.machines.blockentities.hatches.EnergyHatch;
 import aztech.modern_industrialization.machines.gui.MachineGuiParameters;
+import aztech.modern_industrialization.machines.multiblocks.HatchBlockEntity;
 import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.core.MIBRegistries;
+import com.mib.modern_industrialization_beyond.progression.TechTier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -25,21 +30,17 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 
-/**
- * Registers IV, LuV, ZPM, and ST Energy Input/Output Hatches powered by MIBCableTiers
- * and native MI EnergyHatch / EnergyApi.SIDED capabilities. (QT reuses MI's Superconductor hatch.)
- */
 public final class MIBEnergyHatches {
-    public record RegisteredEnergyHatch(
+    public record RegisteredEnergyHatch<T extends HatchBlockEntity>(
             DeferredBlock<MachineBlock> block,
             DeferredItem<BlockItem> item,
-            DeferredHolder<BlockEntityType<?>, BlockEntityType<EnergyHatch>> bet,
+            DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> bet,
             boolean input,
             CableTier tier) {}
 
-    public record EnergyHatchPair(RegisteredEnergyHatch input, RegisteredEnergyHatch output) {}
+    public record EnergyHatchPair(RegisteredEnergyHatch<EnergyHatch> input, RegisteredEnergyHatch<EnergyHatch> output) {}
 
-    private static final List<RegisteredEnergyHatch> ALL = new ArrayList<>();
+    private static final List<RegisteredEnergyHatch<?>> ALL = new ArrayList<>();
 
     public static EnergyHatchPair IV_ENERGY;
     public static EnergyHatchPair LUV_ENERGY;
@@ -62,6 +63,12 @@ public final class MIBEnergyHatches {
         ZPM_ENERGY = registerPair("zpm", MIBCableTiers.ZPM);
         ST_ENERGY = registerPair("st", MIBCableTiers.ST);
 
+        for (TechTier tier : TechTier.values()) {
+            for (PowerIntake kind : PowerIntake.values()) {
+                register(kind.id(tier), true, MIBCableTiers.of(tier), bep -> new PowerIntakeBlockEntity(bep, tier, kind),
+                        (block, properties) -> new PowerIntakeItem(block, properties, tier, kind));
+            }
+        }
         modBus.addListener(RegisterCapabilitiesEvent.class, MIBEnergyHatches::registerCapabilities);
     }
 
@@ -71,14 +78,16 @@ public final class MIBEnergyHatches {
                 registerOne(prefix + "_energy_output_hatch", false, tier));
     }
 
+    private static RegisteredEnergyHatch<EnergyHatch> registerOne(String id, boolean input, CableTier tier) {
+        return register(id, input, tier, bep -> new EnergyHatch(bep,
+                new MachineGuiParameters.Builder(MIB.id(id), false).build(), input, tier), BlockItem::new);
+    }
+
     @SuppressWarnings("unchecked")
-    private static RegisteredEnergyHatch registerOne(String id, boolean input, CableTier tier) {
-        BlockEntityType<EnergyHatch>[] betHolder = new BlockEntityType[1];
-        BiFunction<BlockPos, BlockState, EnergyHatch> ctor = (pos, state) -> new EnergyHatch(
-                new BEP(betHolder[0], pos, state),
-                new MachineGuiParameters.Builder(MIB.id(id), false).build(),
-                input,
-                tier);
+    private static <T extends HatchBlockEntity> RegisteredEnergyHatch<T> register(String id, boolean input, CableTier tier,
+            Function<BEP, T> factory, BiFunction<Block, Item.Properties, BlockItem> itemFactory) {
+        BlockEntityType<T>[] betHolder = new BlockEntityType[1];
+        BiFunction<BlockPos, BlockState, T> ctor = (pos, state) -> factory.apply(new BEP(betHolder[0], pos, state));
 
         DeferredBlock<MachineBlock> block = MIBRegistries.BLOCKS.registerBlock(
                 id,
@@ -90,33 +99,35 @@ public final class MIBEnergyHatches {
                         .requiresCorrectToolForDrops()
                         .isValidSpawn((state, getter, pos, type) -> false)
                         .isRedstoneConductor((state, getter, pos) -> false));
-        DeferredItem<BlockItem> item = MIBRegistries.ITEMS.registerSimpleBlockItem(id, block);
-        DeferredHolder<BlockEntityType<?>, BlockEntityType<EnergyHatch>> bet =
+        DeferredItem<BlockItem> item = MIBRegistries.ITEMS.register(id, () -> itemFactory.apply(block.get(), new Item.Properties()));
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> bet =
                 MIBRegistries.BLOCK_ENTITIES.register(id, () -> {
                     betHolder[0] = BlockEntityType.Builder.of(ctor::apply, block.get()).build(null);
                     return betHolder[0];
                 });
 
-        RegisteredEnergyHatch reg = new RegisteredEnergyHatch(block, item, bet, input, tier);
+        var reg = new RegisteredEnergyHatch<>(block, item, bet, input, tier);
         ALL.add(reg);
         return reg;
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        for (RegisteredEnergyHatch hatch : ALL) {
+        for (var hatch : ALL) {
             CableTier tier = hatch.tier();
             event.registerBlockEntity(EnergyApi.SIDED, hatch.bet().get(), (be, direction) -> {
+                if (be instanceof PowerIntakeBlockEntity intake) return intake.wiredPort(direction);
+                var stock = (EnergyHatch) be;
                 if (hatch.input()) {
-                    return be.getEnergyComponent().buildInsertable(t -> t == tier);
+                    return stock.getEnergyComponent().buildInsertable(t -> t == tier);
                 } else if (be.orientation.outputDirection == direction) {
-                    return be.getEnergyComponent().buildExtractable(t -> t == tier);
+                    return stock.getEnergyComponent().buildExtractable(t -> t == tier);
                 }
                 return null;
             });
         }
     }
 
-    public static List<RegisteredEnergyHatch> all() {
+    public static List<RegisteredEnergyHatch<?>> all() {
         return Collections.unmodifiableList(ALL);
     }
 }
