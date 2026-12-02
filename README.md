@@ -27,3 +27,5 @@ JEI 内置的 MIB 多方块预览不需要独立结构预览模组。点击模�
 使用 JDK 21，在项目根目录运行 `./gradlew build`，Windows 使用 `.\gradlew.bat build`。成品在 `build/libs/`。各版本的变更和验证结果见 [开发进度](PROGRESS_REPORT.md)。继续开发可从 [Codex 交接文档](docs/CODEX_HANDOFF.md) 开始。
 
 MIB 采用 [MIT 许可](LICENSE)。Modern Industrialization 的许可与署名见 [第三方许可](src/main/resources/META-INF/LICENSE-Modern-Industrialization.txt)。
+
+[0.3.3-alpha 开发交接与后续验收](docs/CODEX_HANDOFF.md)

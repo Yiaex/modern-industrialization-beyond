@@ -2,9 +2,17 @@
 
 这是交接基线，不是终局正式版。用户希望从此版接着完善 Minecraft 1.21.1 / NeoForge 的 Modern Industrialization: Beyond（MIB），参考 GTNH 的工业依赖关系，但保留 MI 的玩法与数值体系。后续以可玩的阶段闭环验收，不要每做一点就发一版。
 
+## GitHub 同步与本地复验
+
+公开交接基线为 [v0.3.3-alpha](https://github.com/Yiaex/modern-industrialization-beyond/releases/tag/v0.3.3-alpha)，源码提交 [2e4d399](https://github.com/Yiaex/modern-industrialization-beyond/commit/2e4d3990af79a84afcfeb439502103aed427a04b)。从 0.2.26-alpha 接续的九个交付版本各有独立标签和安装 JAR。0.2.29 的增量补丁直接以 0.2.27 为基线，包含中间的 LuV 处理器进展。
+
+在 Windows / JDK 21 上逐版重建并复跑 JUnit 和两套服务端 GameTest。0.3.3-alpha 通过 63 项 JUnit，启用 AE2 与 JEI 通过 130 项 GameTest，均未安装时通过 115 项。交接包中的完整源码快照已与发布标签逐文件核对，公开安装 JAR 的 SHA-256 与交付原包一致。新版图形客户端实玩及生产存档迁移仍待复验。
+
+获取 [完整交接包](https://github.com/Yiaex/modern-industrialization-beyond/releases/download/v0.3.3-alpha/MIB-0.3.3-alpha.zip) 可查看交付时的 BUILD-INFO、原始补丁和源码快照。下文的原始提交号用于核对这些补丁。各版变更见[开发进度](../PROGRESS_REPORT.md)。
+
 ## 1. 从哪里接手
 
-- 仓库：[Yiaex/modern-industrialization-beyond](https://github.com/Yiaex/modern-industrialization-beyond)。**本次没有推送 GitHub。** 至少应从随包源码或补丁接手，不能假定 GitHub 已有这些改动。
+- 仓库：[Yiaex/modern-industrialization-beyond](https://github.com/Yiaex/modern-industrialization-beyond)。公开标签、完整交接包均可用作开发起点。
 - ZIP 内 `source.zip` 是完整源码快照，含 Gradle Wrapper、代码、资源、许可证、测试和本交接文档，不含缓存、游戏存档或依赖 JAR。最快的方法：解压到一个新目录，用 Codex 打开。若要保留 Git 历史，优先在现有仓库的**新分支**上应用对应原始提交的补丁。不要覆盖用户本地改动。
 - `from-0.3.2-alpha.patch` 对应此前交付的源码提交 `e167e23da7052beb63604b9a3df1415f69e39007`。`from-public-0.2.26-alpha.patch` 对应公开仓库基线 `6ca1f2b91ca2902cf042f8e77f9c7f33739a56fa`。**二选一，不叠加。** 先用 `git status --short`、`git rev-parse HEAD` 核实，在新分支执行 `git apply --check <补丁>`，通过后再应用；不匹配则用独立源码快照对照，人工整合。该版源码的精确提交由 ZIP 内 `BUILD-INFO.txt` 记录。
 - 保留所有注册 ID、已有配方 ID、存档数据版本兼容。**小机器升压件叫机器框架 (Machine Frame)，大型多方块结构件叫机器外壳 (Machine Casing)**。原版 MI 英文物品 `Quantum Machine Hull` 就是原版量子机器框架；`Quantum Machine Casing` 是另一个方块。MI 的 Superconductor 对应 MIB 的 QT。
