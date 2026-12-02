@@ -1,7 +1,9 @@
 package com.mib.modern_industrialization_beyond.client.integration.jei;
 
 import com.mib.modern_industrialization_beyond.client.structure.Multiblock3DRenderer;
+import com.mib.modern_industrialization_beyond.structure.PreviewMaterialPlan;
 import com.mib.modern_industrialization_beyond.progression.TechTier;
+import com.mib.modern_industrialization_beyond.visual.VisualFrameProfile;
 import com.mib.modern_industrialization_beyond.structure.StructureCell;
 import com.mib.modern_industrialization_beyond.structure.StructureChamberAnalyzer;
 import com.mib.modern_industrialization_beyond.structure.StructureReplacementResolver;
@@ -87,6 +89,7 @@ public final class MIBMultiblockJeiRecipe {
             int next = previewFrame.ordinal() + 1;
             previewFrame = next < vals.length ? vals[next] : null;
         }
+        if (selectedBomItem != null) selectBomItem(selectedBomItem);
     }
     public float yaw() { return yaw; }
     public float pitch() { return pitch; }
@@ -220,6 +223,32 @@ public final class MIBMultiblockJeiRecipe {
         revalidateSelectionAfterStructureChange();
     }
 
+    private StructureVariant materialVariant;
+    private TechTier materialTier;
+    private VisualFrameProfile materialFrame;
+    private PreviewMaterialPlan materials;
+
+    PreviewMaterialPlan materials() {
+        var v = currentVariant();
+        if (materials == null || materialVariant != v || materialTier != previewTier || materialFrame != previewFrame) {
+            materialVariant = v;
+            materialTier = previewTier;
+            materialFrame = previewFrame;
+            materials = PreviewMaterialPlan.create(definition, v,
+                    cell -> Multiblock3DRenderer.resolveState(definition, previewTier, previewFrame, cell));
+        }
+        return materials;
+    }
+
+    void selectInView(@org.jetbrains.annotations.Nullable StructureCell cell) {
+        if (cell == null || cell.relativePos().equals(selectedPos)) {
+            clearAllSelection();
+            inspectorTab = false;
+        } else {
+            selectCell(cell);
+        }
+    }
+
     public void selectCell(StructureCell cell) {
         this.selectedPos = cell.relativePos();
         this.selectedInspection = StructureReplacementResolver.inspectCell(
@@ -247,9 +276,17 @@ public final class MIBMultiblockJeiRecipe {
             clearBomSelection();
             return;
         }
+        this.bomMatches = currentVariant().cells().values().stream()
+                .filter(cell -> !cell.requiredAir() && Multiblock3DRenderer.resolveState(
+                        definition, previewTier, previewFrame, cell).getBlock().asItem() == item)
+                .map(StructureCell::relativePos)
+                .sorted(java.util.Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ))
+                .toList();
+        if (bomMatches.isEmpty()) {
+            clearBomSelection();
+            return;
+        }
         this.selectedBomItem = item;
-        this.bomMatches = StructureReplacementResolver.findPositionsForItem(
-                definition, currentVariant(), previewTier, item);
         this.bomMatchSet = new LinkedHashSet<>(this.bomMatches);
         this.bomMatchIndex = 0;
         if (!bomMatches.isEmpty()) {

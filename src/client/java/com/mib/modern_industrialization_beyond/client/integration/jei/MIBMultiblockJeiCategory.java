@@ -2,17 +2,23 @@ package com.mib.modern_industrialization_beyond.client.integration.jei;
 
 import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.client.structure.Multiblock3DRenderer;
+import com.mib.modern_industrialization_beyond.structure.PreviewMaterialPlan;
 import com.mib.modern_industrialization_beyond.client.structure.MultiblockPreviewScreen;
 import com.mib.modern_industrialization_beyond.core.MIBItems;
-import com.mib.modern_industrialization_beyond.structure.MaterialCalculator;
 import com.mib.modern_industrialization_beyond.structure.StructureCell;
 import com.mib.modern_industrialization_beyond.structure.StructureReplacementResolver;
 import com.mib.modern_industrialization_beyond.structure.StructureVariant;
 import com.mib.modern_industrialization_beyond.structure.UnifiedMultiblockDefinition;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.neoforge.NeoForgeTypes;
+import net.neoforged.neoforge.fluids.FluidStack;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -40,6 +46,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -138,10 +146,13 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
         builder.addInvisibleIngredients(RecipeIngredientRole.CATALYST)
                 .addItemStack(ctrlStack);
 
-        // Bottom strip: 14 native JEI clickable BOM ingredient slots for instant R / U lookup
-        MaterialCalculator.MaterialBill bill = MaterialCalculator.calculate(def, def.defaultVariant(), def.minTier(), null);
+        new PreviewIngredientWidget(recipe).addSlots(builder);
+
+        // Bottom strip keeps native slots for the baseline, distinguished from the live BOM.
+        var baseline = PreviewMaterialPlan.create(def, def.defaultVariant(),
+                cell -> Multiblock3DRenderer.resolveState(def, def.minTier(), cell));
         int idx = 0;
-        for (Map.Entry<Item, Integer> e : bill.totalRequired().entrySet()) {
+        for (Map.Entry<Item, Integer> e : baseline.items().entrySet()) {
             Item item = e.getKey();
             int count = Math.max(1, e.getValue());
             ItemStack displayStack = new ItemStack(item, Math.min(count, Math.max(64, item.getDefaultMaxStackSize())));
@@ -178,7 +189,7 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                 }
                 if (isInsideRightPanel(mouseX, mouseY)) {
                     if (!recipe.isInspectorTab()) {
-                        List<Map.Entry<Item, Integer>> rows = computeLiveBom(recipe);
+                        List<MaterialRow> rows = computeLiveBom(recipe);
                         recipe.scrollBom(scrollDeltaY > 0 ? -1 : 1, rows.size(), BOM_VISIBLE_ROWS);
                         return true;
                     } else if (recipe.selectedInspection() != null) {
@@ -195,18 +206,11 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                     return false;
                 }
                 int mouseButton = input.getKey().getValue();
-                // Right-click a replacement candidate block -> open its JEI crafting recipes directly!
-                if (mouseButton == 1 && recipe.isInspectorTab() && recipe.selectedInspection() != null) {
-                    int hit = hitTestCandidateGrid(recipe, mouseX, mouseY);
-                    if (hit >= 0) {
-                        if (!input.isSimulate()) {
-                            playClick();
-                            var rc = recipe.selectedInspection().candidates().get(hit);
-                            MIBJeiPlugin.showRecipesFor(new ItemStack(rc.block()), RecipeIngredientRole.OUTPUT);
-                        }
+                if (mouseButton == 1) {
+                    return ingredientAt(recipe, mouseX, mouseY).map(hit -> {
+                        if (!input.isSimulate()) MIBJeiPlugin.showIngredient(hit, RecipeIngredientRole.INPUT);
                         return true;
-                    }
-                    return false;
+                    }).orElse(false);
                 }
                 if (mouseButton != 0) {
                     return false;
@@ -265,7 +269,7 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                 return true;
             }
         }
-        List<Map.Entry<Item, Integer>> rows = computeLiveBom(recipe);
+        List<MaterialRow> rows = computeLiveBom(recipe);
         int listTop = RY + 18;
         int rowH = 18;
         for (int i = 0; i < BOM_VISIBLE_ROWS; i++) {
@@ -275,7 +279,12 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
             if (mouseX >= RX + 2 && mouseX <= RX + RW - 2 && mouseY >= ry && mouseY < ry + rowH) {
                 if (!simulate) {
                     playClick();
-                    Item clicked = rows.get(dataIdx).getKey();
+                    var row = rows.get(dataIdx);
+                    Item clicked = row.item();
+                    if (clicked == null || mouseX < RX + 20) {
+                        row.typed().ifPresent(value -> MIBJeiPlugin.showIngredient(value, RecipeIngredientRole.OUTPUT));
+                        return true;
+                    }
                     if (clicked == recipe.selectedBomItem()) {
                         recipe.stepBomMatch(1);
                     } else {
@@ -371,10 +380,8 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                 recipe.jumpToSelectedLayer();
             } else {
                 StructureCell picked = pickCell(recipe, x, y);
-                if (picked != null) {
-                    playClick();
-                    recipe.selectCell(picked);
-                }
+                if (picked != null || recipe.hasActiveSelection()) playClick();
+                recipe.selectInView(picked);
             }
         });
 
@@ -480,15 +487,15 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
     }
 
     private void drawBomTab(GuiGraphics g, Font font, MIBMultiblockJeiRecipe recipe, double mouseX, double mouseY) {
-        List<Map.Entry<Item, Integer>> rows = computeLiveBom(recipe);
+        List<MaterialRow> rows = computeLiveBom(recipe);
         int listTop = RY + 18;
         int rowH = 18;
         for (int i = 0; i < BOM_VISIBLE_ROWS; i++) {
             int dataIdx = recipe.bomScrollOffset() + i;
             if (dataIdx >= rows.size()) break;
-            Map.Entry<Item, Integer> e = rows.get(dataIdx);
+            var row = rows.get(dataIdx);
             int ry = listTop + i * rowH;
-            boolean selected = e.getKey() == recipe.selectedBomItem();
+            boolean selected = row.item() != null && row.item() == recipe.selectedBomItem();
             boolean hover = mouseX >= RX + 2 && mouseX <= RX + RW - 2 && mouseY >= ry && mouseY < ry + rowH;
             if (selected || hover) {
                 g.fill(RX + 2, ry, RX + RW - 2, ry + rowH - 1, selected ? 0xFF1D3B2C : 0xFF1E293B);
@@ -496,9 +503,9 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                     g.renderOutline(RX + 2, ry, RW - 4, rowH - 1, 0xFF4ADE80);
                 }
             }
-            ItemStack iconStack = new ItemStack(e.getKey());
-            g.renderFakeItem(iconStack, RX + 3, ry + 1);
-            String label = e.getValue() + "x " + iconStack.getHoverName().getString();
+            row.drawIcon(g, RX + 3, ry + 1);
+            String quantity = row.item() != null ? row.count() + "x " : row.count() + "B ";
+            String label = quantity + row.name().getString();
             g.drawString(font, trim(font, label, RW - 24), RX + 21, ry + 5, selected ? 0xFF86EFAC : 0xFFE2E8F0, false);
         }
 
@@ -583,6 +590,10 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
 
     @Override
     public void getTooltip(ITooltipBuilder tooltip, MIBMultiblockJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
+        addHoverTooltip(tooltip, recipe, mouseX, mouseY);
+    }
+
+    static void addHoverTooltip(ITooltipBuilder tooltip, MIBMultiblockJeiRecipe recipe, double mouseX, double mouseY) {
         // 1. Toolbar tooltips
         int btn = hitTestToolbar(mouseX, mouseY);
         if (btn >= 0) {
@@ -635,6 +646,20 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
             }
         }
 
+        if (!recipe.isInspectorTab()) {
+            var row = bomRowAt(recipe, mouseX, mouseY);
+            if (row != null) {
+                tooltip.add(row.name().copy().withStyle(ChatFormatting.GOLD));
+                if (row.item() != null) {
+                    tooltip.add(Component.translatable("jei." + MIB.ID + ".multiblock.bom_live", row.count()));
+                    tooltip.add(Component.translatable("jei." + MIB.ID + ".multiblock.bom_navigation"));
+                } else {
+                    tooltip.add(Component.translatable("jei." + MIB.ID + ".multiblock.bom_fluid", row.count(), row.flowing()));
+                }
+                return;
+            }
+        }
+
         // 3. Live 3D hovered block tooltip (compact, only when hovering an actual block — never covers empty viewport!)
         if (isInsideViewport(mouseX, mouseY)) {
             if (recipe.isSelectedPosHiddenBySlice() && JUMP_LAYER.contains(mouseX, mouseY)) {
@@ -643,10 +668,10 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
             }
             StructureCell hovered = pickCell(recipe, mouseX, mouseY);
             if (hovered != null) {
-                BlockState st = Multiblock3DRenderer.resolveState(recipe.definition(), recipe.previewTier(), hovered);
+                BlockState st = Multiblock3DRenderer.resolveState(recipe.definition(), recipe.previewTier(), recipe.previewFrame(), hovered);
                 ItemStack stack = new ItemStack(st.getBlock());
                 BlockPos p = hovered.relativePos();
-                tooltip.add(stack.getHoverName().copy().withStyle(ChatFormatting.GOLD));
+                tooltip.add((stack.isEmpty() ? st.getBlock().getName() : stack.getHoverName()).copy().withStyle(ChatFormatting.GOLD));
                 tooltip.add(Component.literal("XYZ(" + p.getX() + ", " + p.getY() + ", " + p.getZ() + ") | "
                         + Component.translatable(hovered.roleHintKey()).getString()).withStyle(ChatFormatting.AQUA));
                 var chmReg = recipe.chamberAnalysis().regionAt(p);
@@ -656,10 +681,44 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                             Component.translatable(chmReg.nameKey()),
                             chmReg.totalCellCount()).withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
-                tooltip.add(Component.translatable("gui." + MIB.ID + ".inspect.click_to_inspect")
-                        .withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable(p.equals(recipe.selectedPos())
+                        ? "jei." + MIB.ID + ".multiblock.deselect"
+                        : "gui." + MIB.ID + ".inspect.click_to_inspect").withStyle(ChatFormatting.GRAY));
             }
         }
+    }
+
+    static Optional<ITypedIngredient<?>> ingredientAt(MIBMultiblockJeiRecipe recipe, double x, double y) {
+        if (isInsideViewport(x, y)) {
+            if (recipe.isSelectedPosHiddenBySlice() && JUMP_LAYER.contains(x, y)) return Optional.empty();
+            var cell = pickCell(recipe, x, y);
+            if (cell != null) {
+                var state = Multiblock3DRenderer.resolveState(recipe.definition(), recipe.previewTier(), recipe.previewFrame(), cell);
+                var stack = new ItemStack(state.getBlock());
+                if (!stack.isEmpty()) return MIBJeiPlugin.typed(VanillaTypes.ITEM_STACK, stack);
+                var fluid = state.getFluidState();
+                if (!fluid.isEmpty()) return MIBJeiPlugin.typed(NeoForgeTypes.FLUID_STACK, new FluidStack(PreviewMaterialPlan.sourceType(fluid.getType()), 1000));
+            }
+        } else if (recipe.isInspectorTab()) {
+            int index = hitTestCandidateGrid(recipe, x, y);
+            if (index >= 0) {
+                return MIBJeiPlugin.typed(VanillaTypes.ITEM_STACK,
+                        new ItemStack(recipe.selectedInspection().candidates().get(index).block()));
+            }
+        } else {
+            var row = bomRowAt(recipe, x, y);
+            if (row != null) return row.typed();
+        }
+        return Optional.empty();
+    }
+
+    @Nullable
+    private static MaterialRow bomRowAt(MIBMultiblockJeiRecipe recipe, double x, double y) {
+        int firstY = RY + 18;
+        if (x < RX + 2 || x > RX + RW - 2 || y < firstY || y >= firstY + 18 * BOM_VISIBLE_ROWS) return null;
+        int index = recipe.bomScrollOffset() + (int) ((y - firstY) / 18);
+        var rows = computeLiveBom(recipe);
+        return index < rows.size() ? rows.get(index) : null;
     }
 
     @Nullable
@@ -675,10 +734,42 @@ public final class MIBMultiblockJeiCategory implements IRecipeCategory<MIBMultib
                 mouseX, mouseY);
     }
 
-    private static List<Map.Entry<Item, Integer>> computeLiveBom(MIBMultiblockJeiRecipe recipe) {
-        MaterialCalculator.MaterialBill bill = MaterialCalculator.calculate(
-                recipe.definition(), recipe.currentVariant(), recipe.previewTier(), null);
-        return new ArrayList<>(bill.totalRequired().entrySet());
+    private record MaterialRow(@Nullable Item item, @Nullable Fluid fluid, int count, int flowing) {
+        Component name() {
+            return item != null ? new ItemStack(item).getHoverName() : fluid().getFluidType().getDescription();
+        }
+
+        Optional<ITypedIngredient<?>> typed() {
+            return item != null ? MIBJeiPlugin.typed(VanillaTypes.ITEM_STACK, new ItemStack(item))
+                    : MIBJeiPlugin.typed(NeoForgeTypes.FLUID_STACK, new FluidStack(fluid(), 1000));
+        }
+
+        void drawIcon(GuiGraphics g, int x, int y) {
+            if (item != null) {
+                g.renderFakeItem(new ItemStack(item), x, y);
+                return;
+            }
+            var stack = new FluidStack(fluid(), 1000);
+            var ext = IClientFluidTypeExtensions.of(fluid());
+            var texture = ext.getStillTexture(stack);
+            if (texture == null) return;
+            int tint = ext.getTintColor(stack);
+            var mc = Minecraft.getInstance();
+            var sprite = mc.getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS).apply(texture);
+            g.blit(x, y, 0, 16, 16, sprite, (tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f,
+                    (tint & 255) / 255f, (tint >>> 24) / 255f);
+        }
+    }
+
+    private static List<MaterialRow> computeLiveBom(MIBMultiblockJeiRecipe recipe) {
+        var plan = recipe.materials();
+        var rows = new ArrayList<MaterialRow>();
+        plan.items().forEach((item, amount) -> rows.add(new MaterialRow(item, null, amount, 0)));
+        var liquids = new LinkedHashSet<>(plan.sources().keySet());
+        liquids.addAll(plan.flowing().keySet());
+        liquids.forEach(fluid -> rows.add(new MaterialRow(null, fluid, plan.sources().getOrDefault(fluid, 0),
+                plan.flowing().getOrDefault(fluid, 0))));
+        return rows;
     }
 
     private static int hitTestCandidateGrid(MIBMultiblockJeiRecipe recipe, double mouseX, double mouseY) {

@@ -36,3 +36,6 @@ type="optional"
 versionRange="${ae2_version_range}"
 ordering="AFTER"
 side="BOTH"
+
+[[mixins]]
+config="modern_industrialization_beyond.preview.mixins.json"

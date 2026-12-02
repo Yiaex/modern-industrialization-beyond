@@ -2,6 +2,9 @@ package com.mib.modern_industrialization_beyond.client.integration.jei;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.runtime.IRecipesGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -102,6 +105,18 @@ final class PreviewMouse {
         var bottomRight = pose.transformPosition(new Vector3f(x + width, y + height, 0));
         viewports.add(new Viewport(recipe, recipe.currentVariant(), recipe.singleLayerOnly(), x, y, width, height,
                 topLeft.x, topLeft.y, bottomRight.x, bottomRight.y, selection));
+    }
+
+    static Optional<ITypedIngredient<?>> typedIngredientAt(double x, double y) {
+        if (!(screen instanceof IRecipesGui) || Minecraft.getInstance().screen != screen) return Optional.empty();
+        for (int i = viewports.size() - 1; i >= 0; i--) {
+            var v = viewports.get(i);
+            double localX = v.localX + (x - v.left) * v.width / (v.right - v.left);
+            double localY = v.localY + (y - v.top) * v.height / (v.bottom - v.top);
+            var hit = MIBMultiblockJeiCategory.ingredientAt(v.recipe, localX, localY);
+            if (hit.isPresent()) return hit;
+        }
+        return Optional.empty();
     }
 
     private static void beginFrame(ScreenEvent.Render.Pre event) {

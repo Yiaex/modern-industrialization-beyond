@@ -48,6 +48,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -80,14 +81,48 @@ final class PreviewWorld implements LevelAccessor {
         }
     }, false, false);
 
-    PreviewWorld(ClientLevel level, Map<BlockPos, BlockState> visibleStates) {
+    private final Map<BlockPos, PreviewStreams.Segment> streams;
+    private final LinkedHashMap<Set<BlockPos>, Map<BlockPos, PreviewVertices>> liquidMeshes =
+            new LinkedHashMap<>(8, 0.75f, true);
+    private Set<BlockPos> visibleDuringLiquidBake;
+
+    PreviewWorld(ClientLevel level, Map<BlockPos, BlockState> blueprintStates) {
         registries = level.registryAccess();
         features = level.enabledFeatures();
         biome = registries.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS);
         biomes = new BiomeManager((x, y, z) -> biome, 0L);
         dimension = level.dimensionType();
-        states.putAll(visibleStates);
+        states.putAll(blueprintStates);
         resolveConnections();
+        streams = PreviewStreams.find(this, states.keySet());
+    }
+
+    Map<BlockPos, PreviewStreams.Segment> streams() {
+        return streams;
+    }
+
+    Map<BlockPos, PreviewVertices> liquidMeshes(Set<BlockPos> visible) {
+        var cached = liquidMeshes.get(visible);
+        if (cached != null) return cached;
+        var previous = visibleDuringLiquidBake;
+        var meshes = new LinkedHashMap<BlockPos, PreviewVertices>();
+        visibleDuringLiquidBake = visible;
+        try {
+            for (var pos : visible) {
+                if (getFluidState(pos).isEmpty()) continue;
+                try {
+                    var mesh = PreviewVertices.liquid(this, pos);
+                    if (!mesh.isEmpty()) meshes.put(pos, mesh);
+                } catch (RuntimeException | LinkageError error) {
+                    Multiblock3DRenderer.reportModel(getBlockState(pos), "fluid model", error);
+                }
+            }
+        } finally {
+            visibleDuringLiquidBake = previous;
+        }
+        if (liquidMeshes.size() >= 4) liquidMeshes.pollFirstEntry();
+        liquidMeshes.put(Set.copyOf(visible), meshes);
+        return meshes;
     }
 
     private void resolveConnections() {
@@ -143,11 +178,21 @@ final class PreviewWorld implements LevelAccessor {
 
     @Override
     public BlockState getBlockState(BlockPos pos) {
+        if (visibleDuringLiquidBake != null) {
+            if (!visibleDuringLiquidBake.contains(pos)) return Blocks.AIR.defaultBlockState();
+            var stream = streams.get(pos);
+            if (stream != null) return stream.fluid().createLegacyBlock();
+        }
         return states.getOrDefault(pos, Blocks.AIR.defaultBlockState());
     }
 
     @Override
     public FluidState getFluidState(BlockPos pos) {
+        if (visibleDuringLiquidBake != null) {
+            if (!visibleDuringLiquidBake.contains(pos)) return Fluids.EMPTY.defaultFluidState();
+            var stream = streams.get(pos);
+            if (stream != null) return stream.fluid();
+        }
         return getBlockState(pos).getFluidState();
     }
 

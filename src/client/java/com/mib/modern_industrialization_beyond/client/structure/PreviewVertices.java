@@ -7,7 +7,13 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.client.textures.FluidSpriteCache;
 
 /** Records vertices until a model draw completes. */
 // Adapted from Yiaex/multiblock-viewer (MIT); see project LICENSE.
@@ -24,6 +30,7 @@ final class PreviewVertices implements VertexConsumer {
     private final int y;
     private final int z;
     private Vertex last;
+    private Set<TextureAtlasSprite> sprites = Set.of();
 
     PreviewVertices(BlockPos pos) {
         x = pos.getX() & 15;
@@ -33,12 +40,18 @@ final class PreviewVertices implements VertexConsumer {
 
     static PreviewVertices liquid(PreviewWorld world, BlockPos pos) {
         var mesh = new PreviewVertices(pos);
+        mesh.sprites = Arrays.stream(FluidSpriteCache.getFluidSprites(world, pos, world.getFluidState(pos)))
+                .filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
         Minecraft.getInstance().getBlockRenderer().renderLiquid(pos, world, mesh,
                 world.getBlockState(pos), world.getFluidState(pos));
         if (mesh.vertices.size() % 4 != 0) {
             throw new IllegalArgumentException("Fluid renderer emitted an incomplete quad");
         }
         return mesh;
+    }
+
+    void markSpritesVisible() {
+        PreviewFluidSprites.markVisible(sprites);
     }
 
     boolean isEmpty() {

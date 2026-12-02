@@ -67,10 +67,7 @@ public final class Multiblock3DRenderer {
     private static final Set<String> WARNED_MODELS = new java.util.HashSet<>();
 
     private record PreviewKey(UnifiedMultiblockDefinition definition, StructureVariant variant, TechTier tier,
-                              @Nullable VisualFrameProfile frame, int slice, boolean oneLayer, boolean hideCasings,
-                              @Nullable StructureSlotRole role,
-                              @Nullable StructureChamberAnalyzer.ChamberAnalysis chambers,
-                              @Nullable StructureChamberAnalyzer.HighlightState highlight) {}
+                              @Nullable VisualFrameProfile frame) {}
 
     // JEI calls pick and draw separately, often for the same few recipe pages every frame.
     private static final java.util.LinkedHashMap<PreviewKey, PreviewWorld> PREVIEW_WORLDS = new java.util.LinkedHashMap<>(8, .75f, true);
@@ -114,27 +111,19 @@ public final class Multiblock3DRenderer {
 
     @Nullable
     private static PreviewWorld makeWorld(UnifiedMultiblockDefinition def, StructureVariant variant, TechTier tier,
-                                          @Nullable VisualFrameProfile frame, int slice, boolean oneLayer,
-                                          boolean hideCasings, @Nullable StructureSlotRole role,
-                                          @Nullable StructureChamberAnalyzer.ChamberAnalysis chambers,
-                                          @Nullable StructureChamberAnalyzer.HighlightState highlight) {
+                                          @Nullable VisualFrameProfile frame) {
         var level = Minecraft.getInstance().level;
         if (level == null) return null;
         if (lastLevel.get() != level) {
             clearPreviewCache();
             lastLevel = new java.lang.ref.WeakReference<>(level);
         }
-        boolean isolated = highlight != null && highlight.enabled() && highlight.hideNonChamberBlocks()
-                && chambers != null && chambers.hasChambers();
-        var key = new PreviewKey(def, variant, tier, frame, slice, oneLayer, hideCasings, role,
-                isolated ? chambers : null, isolated ? highlight : null);
+        var key = new PreviewKey(def, variant, tier, frame);
         var cached = PREVIEW_WORLDS.get(key);
         if (cached != null) return cached;
         Map<BlockPos, BlockState> states = new HashMap<>();
         for (StructureCell cell : variant.cells().values()) {
-            if (shown(cell, slice, oneLayer, hideCasings, role, chambers, highlight)) {
-                states.put(previewPos(cell.relativePos()), previewState(def, tier, frame, cell));
-            }
+            states.put(previewPos(cell.relativePos()), previewState(def, tier, frame, cell));
         }
         var world = new PreviewWorld(level, states);
         PREVIEW_WORLDS.put(key, world);
@@ -284,8 +273,7 @@ public final class Multiblock3DRenderer {
         }
         rayDir.div(len);
 
-        var world = makeWorld(def, v, previewTier, previewFrame, sliceMaxY, singleLayerOnly, hideCasings,
-                highlightRole, chambers, chamberHighlight);
+        var world = makeWorld(def, v, previewTier, previewFrame);
         StructureCell closest = null;
         float bestT = Float.POSITIVE_INFINITY;
 
@@ -482,8 +470,7 @@ public final class Multiblock3DRenderer {
         boolean chamberMode = chamberHighlight != null && chamberHighlight.enabled()
                 && chambers != null && chambers.hasChambers();
 
-        var world = makeWorld(def, v, previewTier, effectiveFrame, sliceMaxY, singleLayerOnly, hideCasings,
-                highlightRole, chambers, chamberHighlight);
+        var world = makeWorld(def, v, previewTier, effectiveFrame);
         Map<BlockPos, SurfaceMaterialProfile> previewSurfaces = new HashMap<>();
         Map<BlockPos, BlockState> states = new HashMap<>();
         for (StructureCell cell : v.cells().values()) {
@@ -506,7 +493,38 @@ public final class Multiblock3DRenderer {
                 if (state == null) continue;
                 boolean dim = chamberMode && !chamberHighlight.matchesRegion(chambers.regionAt(cell.relativePos()));
                 renderCellBlock(brd, pose, g, state, previewCasing, effectiveFrame, previewSurfaces,
-                        cell, pos, world, random, translucent, dim ? 0.42f : 1f);
+                        cell, pos, world, states, random, translucent, dim ? 0.42f : 1f);
+            }
+            if (translucent && world != null) {
+                var liquidPositions = new java.util.HashSet<>(states.keySet());
+                // Derived streams never participate in placement, BOM, or picking.
+                // Use source eligibility without the slice so a lower channel still appears on its layer.
+                if (!world.streams().isEmpty()) {
+                    var eligibleSources = new java.util.HashSet<BlockPos>();
+                    for (var cell : v.cells().values()) {
+                        if (shown(cell, Integer.MAX_VALUE, false, hideCasings, highlightRole, chambers, chamberHighlight)) {
+                            eligibleSources.add(previewPos(cell.relativePos()));
+                        }
+                    }
+                    world.streams().forEach((pos, stream) -> {
+                        if ((singleLayerOnly ? pos.getY() == sliceMaxY : pos.getY() <= sliceMaxY)
+                                && stream.sources().stream().anyMatch(eligibleSources::contains)) {
+                            liquidPositions.add(pos);
+                        }
+                    });
+                }
+                world.liquidMeshes(liquidPositions).forEach((pos, mesh) -> {
+                    mesh.markSpritesVisible();
+                    var stream = world.streams().get(pos);
+                    var fluid = stream == null ? world.getFluidState(pos) : stream.fluid();
+                    pose.pushPose();
+                    try {
+                        pose.translate(pos.getX(), pos.getY(), pos.getZ());
+                        mesh.draw(pose.last(), g.bufferSource().getBuffer(ItemBlockRenderTypes.getRenderLayer(fluid)));
+                    } finally {
+                        pose.popPose();
+                    }
+                });
             }
             g.flush();
         }
@@ -617,7 +635,7 @@ public final class Multiblock3DRenderer {
             BlockRenderDispatcher brd, PoseStack pose, GuiGraphics graphics, BlockState state,
             MachineCasing previewCasing, @Nullable VisualFrameProfile previewFrame,
             Map<BlockPos, SurfaceMaterialProfile> surfaces, StructureCell cell, BlockPos pos,
-            @Nullable PreviewWorld world, RandomSource random, boolean translucent, float brightness) {
+            @Nullable PreviewWorld world, Map<BlockPos, BlockState> visible, RandomSource random, boolean translucent, float brightness) {
         var surface = surfaces.get(pos);
         var modelData = ModelData.builder();
         if (state.getBlock() instanceof MachineBlock block) {
@@ -663,7 +681,8 @@ public final class Multiblock3DRenderer {
                     if (translucent != (layer == RenderType.translucent() || layer == RenderType.tripwire())) continue;
                     var buffer = graphics.bufferSource().getBuffer(layer);
                     for (Direction side : aztech.modern_industrialization.client.util.ModelHelper.DIRECTIONS_WITH_NULL) {
-                        if (side != null && !Block.shouldRenderFace(state, world, pos, side, pos.relative(side))) continue;
+                        if (side != null && visible.containsKey(pos.relative(side))
+                                && !Block.shouldRenderFace(state, world, pos, side, pos.relative(side))) continue;
                         random.setSeed(seed);
                         for (var quad : model.getQuads(state, side, random, data, layer)) {
                             int color = quad.isTinted() ? Minecraft.getInstance().getBlockColors()
@@ -681,19 +700,6 @@ public final class Multiblock3DRenderer {
             pose.popPose();
         }
 
-        if (translucent && !world.getFluidState(pos).isEmpty()) {
-            pose.pushPose();
-            pose.translate(pos.getX(), pos.getY(), pos.getZ());
-            try {
-                var mesh = PreviewVertices.liquid(world, pos);
-                if (!mesh.isEmpty()) mesh.draw(pose.last(),
-                        graphics.bufferSource().getBuffer(ItemBlockRenderTypes.getRenderLayer(world.getFluidState(pos))));
-            } catch (RuntimeException | LinkageError error) {
-                reportModel(state, "fluid model", error);
-            } finally {
-                pose.popPose();
-            }
-        }
     }
 
     public static BlockState resolveState(UnifiedMultiblockDefinition def, TechTier previewTier, StructureCell cell) {

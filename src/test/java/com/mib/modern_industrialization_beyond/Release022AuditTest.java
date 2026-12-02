@@ -51,8 +51,13 @@ public class Release022AuditTest {
                 if (norm.startsWith("src/test/")) return;
                 try {
                     String content = Files.readString(p, StandardCharsets.UTF_8);
-                    boolean inAe2Pkg = norm.contains("/integration/ae2/") || norm.contains("/client/ae2/");
-                    boolean inJeiPkg = norm.contains("/client/integration/jei/");
+                    boolean inAe2Pkg = norm.contains("/integration/ae2/") || norm.contains("/client/ae2/")
+                            || norm.endsWith("/client/integration/jei/ViewerDispatchTransfer.java");
+                    boolean inJeiPkg = norm.contains("/client/integration/jei/")
+                            || norm.endsWith("/client/mixin/JeiLookupHistoryMixin.java");
+                    if (norm.endsWith("/client/mixin/JeiLookupHistoryMixin.java")) {
+                        assertTrue(content.contains("@Pseudo"), "JEI lookup mixin must be safe when JEI is absent");
+                    }
                     if (!inAe2Pkg) {
                         assertFalse(content.contains("import appeng."),
                                 "Leaked appeng.* import outside isolated AE2 package in " + norm);
