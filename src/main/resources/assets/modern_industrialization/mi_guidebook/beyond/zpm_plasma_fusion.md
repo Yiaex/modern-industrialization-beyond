@@ -35,3 +35,14 @@ To run one batch without a ZPM generator, install **11 EV input hatches** in the
 Add **500 mB deuterium and 500 mB tritium** through separate fluid input hatches. At base speed the reactor uses **52,428,800 EU** in 100 work ticks, producing **1,000 mB high-energy plasma** and leaving 1,638,400 EU in its input hatches. In the test the generators were out of fuel before work began. This is one buffered batch. Recharge before repeating; this does not power the more demanding high-yield recipe or generate net electricity.
 
 <Recipe id="modern_industrialization_beyond:large_fusion/high_energy_plasma" />
+
+## Turn actual fusion plasma into components
+
+Start with **1,500 mB deuterium**. Feed 1,000 mB into a formed **HV Large Industrial Centrifuge** with rotor tier 1 or higher. Lock the industrial tritium separation recipe: one batch takes 180 ticks at **256 EU/t** and yields **500 mB tritium**. Put that actual output and the spare 500 mB deuterium into the two Tokamak fluid input hatches.
+
+Build the ZPM Plasma Processing Center with **16 installed 5,400 K Superalloy Coils** and **16 Magnetic Confinement Coils** in its structure. It needs a separate charge of **52,428,800 EU** for its first alloy-and-core batch. The tested center used the same eleven-hatch EV storage design as the Tokamak on its own cable line. Set the center to single parallel and **262,144 EU/t**. Add 4 tungsten plates and 2 nano superconductor wires, then move **500 mB of the plasma you made** from the Tokamak output to the center's fluid input. The center runs for 200 work ticks and makes **2 neutron-resistant alloy plates and 1 fusion control core**. The other 500 mB plasma remains at the Tokamak.
+
+The complete test started with prepared deuterium, diesel, structure parts and the two solid recipe inputs. The three separate circuits supplied 104,903,680 EU of work. Fluid was moved between actual hatches, not spawned, but the test does not require automation or claim continuous power.
+
+<Recipe id="modern_industrialization_beyond:centrifuge/industrial_tritium_separation" />
+<Recipe id="modern_industrialization_beyond:plasma_processing/neutron_alloy_and_fusion_core" />
