@@ -2,6 +2,7 @@ package com.mib.modern_industrialization_beyond.core;
 
 import com.mib.modern_industrialization_beyond.MIB;
 import com.mib.modern_industrialization_beyond.energy.MIBEnergyHatches;
+import com.mib.modern_industrialization_beyond.energy.MIBSpacetimePower;
 import com.mib.modern_industrialization_beyond.machine.BeyondMachineMenu;
 import com.mib.modern_industrialization_beyond.material.MIBFluids;
 import com.mib.modern_industrialization_beyond.material.MIBMaterials;
@@ -84,6 +85,8 @@ public final class MIBRegistries {
                         ModuleBlocks.allSpecialModules().forEach(b -> output.accept(b.get()));
                         IndustrialArchBlocks.all().forEach(b -> output.accept(b.get()));
                         MIBEnergyHatches.all().forEach(h -> output.accept(h.block().get()));
+                        output.accept(MIBSpacetimePower.TRANSFORMER.get());
+                        output.accept(MIBSpacetimePower.CABLE.get());
                         MIBMaterials.all().forEach(i -> output.accept(i.get()));
                         MIBOres.allOreBlocks().forEach(b -> output.accept(b.get()));
                         MIBOres.allItems().forEach(i -> output.accept(i.get()));

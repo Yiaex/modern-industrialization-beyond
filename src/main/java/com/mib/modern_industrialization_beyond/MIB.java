@@ -10,6 +10,7 @@ import com.mib.modern_industrialization_beyond.core.MIBItems;
 import com.mib.modern_industrialization_beyond.core.MIBRegistries;
 import com.mib.modern_industrialization_beyond.energy.MIBCableTiers;
 import com.mib.modern_industrialization_beyond.energy.MIBEnergyHatches;
+import com.mib.modern_industrialization_beyond.energy.MIBSpacetimePower;
 import com.mib.modern_industrialization_beyond.engineering.ConstructionTaskManager;
 import com.mib.modern_industrialization_beyond.gametest.MIBGameTests;
 import com.mib.modern_industrialization_beyond.gametest.MIBOverhaulPhase3GameTests;
@@ -83,6 +84,7 @@ public final class MIB {
         MIBIndustrialCasings.init();
         MIBVisualFrames.init();
         MIBEnergyHatches.init(modBus);
+        MIBSpacetimePower.init(modBus);
         MIBHatchTypes.init();
         IndustrialArchBlocks.init();
         ModuleBlocks.init();

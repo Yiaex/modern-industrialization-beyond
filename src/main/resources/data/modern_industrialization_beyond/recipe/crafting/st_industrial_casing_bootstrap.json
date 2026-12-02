@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BAB",
+    "ACA",
+    "BAB"
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization_beyond:dense_uu_crystal"
+    },
+    "C": {
+      "item": "modern_industrialization_beyond:st_machine_hull"
+    },
+    "B": {
+      "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:st_industrial_casing",
+    "count": 16
+  }
+}

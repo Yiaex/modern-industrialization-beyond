@@ -1,6 +1,7 @@
 {
     "replace":  false,
     "values":  [
+                   "modern_industrialization_beyond:qt_st_transformer",
                    "modern_industrialization_beyond:spodumene_ore",
                    "modern_industrialization_beyond:deepslate_spodumene_ore",
                    "modern_industrialization_beyond:bastnasite_ore",

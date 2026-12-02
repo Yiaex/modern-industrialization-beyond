@@ -47,7 +47,7 @@ public final class MIBQtBootstrapGameTests {
     @GameTestGenerator
     public static List<TestFunction> generateQt() {
         return List.of(new TestFunction("defaultBatch", MIB.ID + ".voltage_bootstrap_first_qt_machine_hull",
-                MIB.id("empty_industrial_line").toString(), Rotation.NONE, 9_500, 0, true, false, 1, 1, false,
+                MIB.id("empty_industrial_line").toString(), Rotation.NONE, 14_000, 0, true, false, 1, 1, false,
                 MIBQtBootstrapGameTests::verifyQt));
     }
 
@@ -106,6 +106,7 @@ public final class MIBQtBootstrapGameTests {
             if (d == 65_536) boardWork[0] += d;
         });
 
+        var controllerStage = new EndgameControllerStage(helper);
         var plasma = MIBFluids.HIGH_ENERGY_PLASMA.source().get();
         var core = mib("quantum_compute_core");
         var qubit = mi("qubit");
@@ -204,8 +205,61 @@ public final class MIBQtBootstrapGameTests {
                     MIB.LOGGER.info("QT first native hull t{}: 4 actual cores, 2 qubits and 1 board; core {} EU, board {} EU, "
                                     + "qubits {} EU, with {} EU remaining across the two circuits",
                             helper.getTick(), coreDraw.paid, boardWork[0], 16_000, coreBank.stored() + assemblyBank.stored());
+                    controllerStage.start(hull);
                 })
+                .thenWaitUntil(controllerStage::verify)
                 .thenSucceed();
+    }
+
+    private static final class EndgameControllerStage {
+        private final GameTestHelper helper;
+        private final IItemHandler items;
+        private final IItemHandler output;
+        private final net.neoforged.neoforge.fluids.capability.IFluidHandler fluidInput;
+        private final MIBZpmPlasmaGameTests.Bank bank;
+        private final MIBZpmPlasmaGameTests.Draw draw;
+
+        EndgameControllerStage(GameTestHelper helper) {
+            this.helper = helper;
+            var id = MIBMachines.PLASMA_PROCESSING_CENTER.block().getId();
+            var machine = MIBOverhaulPhase3GameTests.buildVariantInWorld(helper, new BlockPos(39, 5, 5), id,
+                    UnifiedStructureRegistry.get(id).getVariant("v2_standard"), TechTier.ZPM, TechTier.LUV,
+                    null, ModuleBlocks.SUPERALLOY_COIL.get());
+            var power = List.of(new BlockPos(39, 4, 6), new BlockPos(38, 4, 6));
+            for (var p : power) energy(helper, p);
+            items = item(helper, new BlockPos(38, 4, 7), true);
+            var extras = item(helper, new BlockPos(40, 4, 7), true);
+            output = item(helper, new BlockPos(40, 4, 6), false);
+            fluidInput = fluid(helper, new BlockPos(39, 4, 7), true);
+            put(helper, items, 1, mib("quantum_compute_core"), 4);
+            put(helper, items, 2, mi("quantum_circuit"), 2);
+            put(helper, extras, 0, mib("zpm_multicore_processor"), 1);
+            machine.unlink();
+            machine.tick();
+            helper.assertTrue(machine.isShapeValid() && machine.getEnergyComponents().size() == 2,
+                    "QT controller bootstrap only uses two EV hatches");
+            configure(machine, MIB.id("plasma_processing/quantum_manufacturing_center"), 65_536);
+            bank = connectBank(helper, 39, power);
+            draw = new MIBZpmPlasmaGameTests.Draw(helper, machine, 65_536);
+        }
+
+        void start(ItemStack hull) {
+            bank.assertCold();
+            helper.assertTrue(items.insertItem(0, hull, false).isEmpty(), "Actual QT hull must enter the controller recipe");
+            fill(helper, fluidInput, new FluidStack(MIBFluids.HIGH_ENERGY_PLASMA.source().get(), 1_000));
+            bank.charge(78_644);
+        }
+
+        void verify() {
+            var result = mib("quantum_manufacturing_center");
+            helper.assertTrue(count(output, result) == 1 && bank.sourceAndCable() == 0 && bank.dieselRemaining() == 0,
+                    "First QT controller still cooking; work=" + draw.paid + " stored=" + bank.stored());
+            helper.assertTrue(draw.paid == 251_658_240 && items.getStackInSlot(0).isEmpty(),
+                    "Controller must use the full energy and the actual .32 hull; draw=" + draw.paid);
+            bank.assertBalance(78_644, draw.paid);
+            MIB.LOGGER.info("QT controller from actual hull: t{}, {} EU, {} paid samples on two EV inlets ({}/t cap), {} EU left",
+                    helper.getTick(), draw.paid, draw.ticks, 65_536, bank.stored());
+        }
     }
 
     private static ItemStack craft(GameTestHelper helper, ResourceLocation id, Item expected, ItemStack... cells) {

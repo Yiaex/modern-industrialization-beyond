@@ -396,7 +396,15 @@ public final class MIBEvPowerGameTests {
         }
     }
 
-    private static void faceOutputHatchSouth(GameTestHelper helper, BlockPos pos) {
+    static void faceOutputHatchSouth(GameTestHelper helper, BlockPos pos) {
+        faceOutputHatchSouth(helper, pos, CableTier.EV);
+    }
+
+    static void faceOutputHatchSouth(GameTestHelper helper, BlockPos pos, CableTier tier) {
+        faceEnergyOutput(helper, pos, Direction.SOUTH, tier);
+    }
+
+    static void faceEnergyOutput(GameTestHelper helper, BlockPos pos, Direction side, CableTier tier) {
         var level = helper.getLevel();
         var abs = helper.absolutePos(pos);
         var player = FakePlayerFactory.getMinecraft(level);
@@ -405,13 +413,13 @@ public final class MIBEvPowerGameTests {
         try {
             player.setShiftKeyDown(true);
             player.setItemInHand(InteractionHand.MAIN_HAND, miItem("wrench").getDefaultInstance());
-            var hit = new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0, 0.5), Direction.SOUTH, abs, false);
+            var hit = new BlockHitResult(Vec3.atCenterOf(abs).add(side.getStepX() * 0.5, side.getStepY() * 0.5, side.getStepZ() * 0.5), side, abs, false);
             var click = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, abs, hit);
             NeoForge.EVENT_BUS.post(click);
-            var exposed = level.getCapability(EnergyApi.SIDED, abs, Direction.SOUTH);
-            helper.assertTrue(click.isCanceled() && exposed != null && exposed.canConnect(CableTier.EV)
+            var exposed = level.getCapability(EnergyApi.SIDED, abs, side);
+            helper.assertTrue(click.isCanceled() && exposed != null && exposed.canConnect(tier)
                             && !exposed.canConnect(CableTier.HV),
-                    "Sneak-wrench must expose the rear output to annealed copper, not aluminum");
+                    "Sneak-wrench must expose the rear output at its own voltage");
         } finally {
             player.setItemInHand(InteractionHand.MAIN_HAND, previous);
             player.setShiftKeyDown(previousShift);

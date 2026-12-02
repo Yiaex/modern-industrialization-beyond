@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "modern_industrialization_beyond:qt_st_transformer",
+    "modern_industrialization_beyond:spacetime_cable",
+    "modern_industrialization_beyond:qt_industrial_casing",
+    "modern_industrialization_beyond:st_industrial_casing",
+    "modern_industrialization_beyond:st_energy_input_hatch",
+    "modern_industrialization_beyond:st_energy_output_hatch",
     "modern_industrialization_beyond:large_industrial_assembler",
     "modern_industrialization_beyond:large_industrial_macerator",
     "modern_industrialization_beyond:large_industrial_compressor",

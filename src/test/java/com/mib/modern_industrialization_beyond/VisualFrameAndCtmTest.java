@@ -264,6 +264,15 @@ class VisualFrameAndCtmTest {
         JsonObject en = JsonParser.parseString(Files.readString(mibAssets.resolve("lang/en_us.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         JsonObject zh = JsonParser.parseString(Files.readString(mibAssets.resolve("lang/zh_cn.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         assertEquals(en.keySet(), zh.keySet(), "en_us.json and zh_cn.json must maintain strict 1:1 key parity");
+        for (String tier : List.of("iv", "luv", "zpm", "st")) {
+            String prefix = "block.modern_industrialization_beyond." + tier;
+            assertTrue(zh.get(prefix + "_machine_hull").getAsString().endsWith("机器框架"));
+            assertTrue(zh.get(prefix + "_industrial_casing").getAsString().endsWith("机器外壳"));
+        }
+        assertTrue(pickaxeTag.contains("modern_industrialization_beyond:qt_st_transformer"));
+        assertTrue(Files.isRegularFile(mibAssets.resolve("models/block/small_qt_st_transformer.json")));
+        assertTrue(Files.isRegularFile(mibAssets.resolve("models/item/spacetime_cable.json")));
+
         for (VisualFrameProfile p : VisualFrameProfile.values()) {
             assertTrue(en.has("block.modern_industrialization_beyond." + p.blockPath()));
             assertTrue(en.has("visual_group.modern_industrialization_beyond." + p.id()));

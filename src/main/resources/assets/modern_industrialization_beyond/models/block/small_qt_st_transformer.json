@@ -1,0 +1,9 @@
+{
+  "casing": "st",
+  "default_overlays": {
+    "top": "modern_industrialization:block/machines/transformer/overlay_top",
+    "side": "modern_industrialization:block/machines/transformer/overlay_side",
+    "output": "modern_industrialization:block/overlays/output_energy"
+  },
+  "loader": "modern_industrialization:machine"
+}

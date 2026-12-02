@@ -1,0 +1,24 @@
+{
+  "type": "modern_industrialization:electrolyzer",
+  "eu": 1048576,
+  "duration": 100,
+  "item_inputs": [
+    {
+      "item": "modern_industrialization:singularity",
+      "amount": 1,
+      "probability": 0
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "modern_industrialization:uu_matter",
+      "amount": 1000
+    }
+  ],
+  "process_conditions": [
+    {
+      "type": "modern_industrialization_beyond:min_tier",
+      "tier": "qt"
+    }
+  ]
+}

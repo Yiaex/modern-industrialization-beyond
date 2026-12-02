@@ -28,3 +28,17 @@ Craft the Quantum Circuit with the real board, both Qubits, 2 of the 4 cores and
 <Recipe id="modern_industrialization:electric_age/circuit/assembler/quantum_circuit_board" />
 <Recipe id="modern_industrialization:electric_age/circuit/craft/quantum_circuit_asbl" />
 <Recipe id="modern_industrialization:electric_age/hull/quantum_machine_hull_asbl" />
+
+## Commission the factory and let it make dense UU
+
+Build the QT controller in a ZPM Plasma Processing Center. If you are still on EV cabling, four Large Diesel Generators and two EV input hatches can do it at **65,536 EU/t**. The nominal recipe is 524,288 EU/t for 480 ticks; at the lower limit it takes **3,840 paid ticks** and still uses **251,658,240 EU**. In the test each generator used 78,644 mB diesel. This is the slow construction route, not a requirement for 26 storage hatches.
+
+A new **QT starter casing recipe** makes eight structure casings from one native Quantum Machine Casing and four neutron-resistant alloy plates. Unlike the old recipe, it does not ask for dense UU before the first QT machine. You still need the structure's compute matrices and a ZPM or higher parallel core. The native Quantum Machine Hull remains a separate recipe component and small-machine voltage upgrade.
+
+Make normal UU in a QT Large Industrial Electrolyzer: **1,000 mB per batch** with an unconsumed Singularity. The original MI small-batch recipe remains. Send normal UU to the formed QT center for the matrix-assisted route (1 compute core + 2,000 mB UU gives **4 dense crystals and 1,000 mB dense UU**). Use the two products together; neither substitutes for the other.
+
+The standard MI Plasma Turbine makes power from **MI helium plasma**, not MIB high-energy plasma. Use its Superconductor output hatch and cable to feed QT. Four turbines on a shared cable supplied **4,194,304 EU/t** in the test. The center can work at that supply rate by taking longer; lowering actual input does not lower the recipe's total EU.
+
+<Recipe id="modern_industrialization_beyond:crafting/qt_industrial_casing_bootstrap" />
+<Recipe id="modern_industrialization_beyond:electrolyzer/bulk_uu_matter" />
+<Recipe id="modern_industrialization_beyond:quantum_manufacturing/quantum_matrix_dense_uu" />

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "ACA",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "modern_industrialization_beyond:neutron_resistant_alloy_plate"
+    },
+    "C": {
+      "item": "modern_industrialization:quantum_machine_casing"
+    }
+  },
+  "result": {
+    "id": "modern_industrialization_beyond:qt_industrial_casing",
+    "count": 8
+  }
+}
